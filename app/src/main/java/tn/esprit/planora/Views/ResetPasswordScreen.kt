@@ -1,11 +1,10 @@
-package tn.esprit.planora.Screens
+package tn.esprit.planora.Views
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
@@ -19,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import tn.esprit.planora.ModelViews.resetPassword
 import tn.esprit.planora.ui.theme.LightPurple
 import tn.esprit.planora.ui.theme.Purple
 
@@ -36,6 +36,12 @@ fun ResetPasswordScreen(navController: NavHostController) {
 
     var passwordError by remember { mutableStateOf<String?>(null) }
     var confirmPasswordError by remember { mutableStateOf<String?>(null) }
+
+    val resetToken = navController.previousBackStackEntry
+        ?.savedStateHandle
+        ?.get<String>("resetToken")
+
+    val scope = rememberCoroutineScope()
 
     // Validation function
     fun validate() {
@@ -206,7 +212,7 @@ fun ResetPasswordScreen(navController: NavHostController) {
         Button(
             onClick = {
                 if (isValid) {
-                    resetPassword(navController, password)
+                    resetPassword(navController,scope,resetToken ,password)
                 }
             },
             modifier = Modifier
@@ -226,15 +232,6 @@ fun ResetPasswordScreen(navController: NavHostController) {
                 color = Color.White
             )
         }
-    }
-}
-
-fun resetPassword(navCon: NavHostController, password: String) {
-    // Add your password reset logic here
-    println("✅ Password reset successfully!")
-    // Navigate to login or success screen
-    navCon.navigate("login") {
-        popUpTo("login") { inclusive = true }
     }
 }
 

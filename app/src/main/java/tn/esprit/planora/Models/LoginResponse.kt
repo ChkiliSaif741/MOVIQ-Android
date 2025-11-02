@@ -1,4 +1,4 @@
-package tn.esprit.planora.entities
+package tn.esprit.planora.Models
 
 import kotlinx.serialization.Serializable
 

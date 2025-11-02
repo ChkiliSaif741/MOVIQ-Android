@@ -1,4 +1,4 @@
-package tn.esprit.planora.Screens
+package tn.esprit.planora.Views
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image

@@ -1,7 +1,6 @@
-package tn.esprit.planora.Screens
+package tn.esprit.planora.Views
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,7 +10,6 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -23,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import tn.esprit.planora.ModelViews.*
 import tn.esprit.planora.ui.theme.LightPurple
 import tn.esprit.planora.ui.theme.Purple
 
@@ -33,6 +32,8 @@ fun ForgotPasswordScreen(navController: NavHostController) {
     var inputValue by remember { mutableStateOf("") }
     var hasEdited by remember { mutableStateOf(false) }
     var inputError by remember { mutableStateOf<String?>(null) }
+
+    val scope = rememberCoroutineScope()
 
     // Validation functions
     fun validateEmail(): String? {
@@ -217,13 +218,13 @@ fun ForgotPasswordScreen(navController: NavHostController) {
 
         Button(
             onClick = {
-                if (isValid) {
-                    if (selectedMethod == "Email") {
-                        sendResetEmail(navController, inputValue)
-                    } else {
-                        sendResetSMS(navController, inputValue)
-                    }
-                }
+                onButtonSendClick(
+                    scope,
+                    navController,
+                    isValid,
+                    selectedMethod,
+                    inputValue
+                )
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -267,24 +268,6 @@ fun ForgotPasswordScreen(navController: NavHostController) {
 
         Spacer(modifier = Modifier.height(24.dp))
     }
-}
-
-// === Helper Functions ===
-
-// Empty placeholder functions
-fun sendResetEmail(navCon: NavHostController, email: String) {
-    println("📧 Sending reset email to $email")
-    navCon.navigate("verify-code")
-}
-
-fun sendResetSMS(navCon: NavHostController, phone: String) {
-    println("📱 Sending reset SMS to $phone")
-    navCon.navigate("verify-code")
-}
-
-fun isValidPhone(phone: String): Boolean {
-    val phoneRegex = "^[0-9]{8,15}\$".toRegex() // accepts 8–15 digits
-    return phoneRegex.matches(phone)
 }
 
 @Preview(showBackground = true)

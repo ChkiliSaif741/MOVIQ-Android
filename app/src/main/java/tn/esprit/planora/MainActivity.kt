@@ -9,15 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -25,13 +21,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import tn.esprit.gamerapp.utils.CustomBottomNavigationBar
 import tn.esprit.gamerapp.utils.CustomTopAppBar
-import tn.esprit.planora.Screens.ForgotPasswordScreen
-import tn.esprit.planora.Screens.HomeScreen
-import tn.esprit.planora.Screens.LoginScreen
-import tn.esprit.planora.Screens.ResetPasswordScreen
-import tn.esprit.planora.Screens.SignUpScreen
-import tn.esprit.planora.Screens.SplashScreen
-import tn.esprit.planora.Screens.VerifyCodeScreen
+import tn.esprit.planora.Views.ForgotPasswordScreen
+import tn.esprit.planora.Views.HomeScreen
+import tn.esprit.planora.Views.LoginScreen
+import tn.esprit.planora.Views.ResetPasswordScreen
+import tn.esprit.planora.Views.SignUpScreen
+import tn.esprit.planora.Views.SplashScreen
+import tn.esprit.planora.Views.VerifyCodeScreen
 import tn.esprit.planora.ui.theme.PlanoraTheme
 
 class MainActivity : ComponentActivity() {
@@ -77,11 +73,14 @@ class MainActivity : ComponentActivity() {
                             showTopBar = false
                             ForgotPasswordScreen(navController)
                         }
-                        composable("verify-code") {
+                        composable("verify-code/{email}", arguments = listOf(navArgument("email") {
+                            type = NavType.StringType
+                        })) { entry ->
+                            val email = entry.arguments!!.getString("email", "")
                             showBottomBar = false
                             showTopBar = false
 
-                            VerifyCodeScreen(navController)
+                            VerifyCodeScreen(navController,email)
                         }
                         composable("reset-password") {
                             showBottomBar = false

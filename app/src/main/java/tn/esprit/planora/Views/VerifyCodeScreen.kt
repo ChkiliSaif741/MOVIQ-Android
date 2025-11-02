@@ -1,4 +1,4 @@
-package tn.esprit.planora.Screens
+package tn.esprit.planora.Views
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,13 +23,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import tn.esprit.planora.ModelViews.onVerifyCodeClick
+import tn.esprit.planora.ModelViews.resendCode
 import tn.esprit.planora.ui.theme.LightPurple
 import tn.esprit.planora.ui.theme.Purple
 
 @Composable
 fun VerifyCodeScreen(navController: NavHostController, email: String = "test@example.com") {
     var code by remember { mutableStateOf(List(6) { "" }) }
-
+    var resetToken by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     // Check if all boxes are filled
     val isCodeComplete = code.all { it.isNotEmpty() }
 
@@ -100,9 +103,7 @@ fun VerifyCodeScreen(navController: NavHostController, email: String = "test@exa
         // Verify button
         Button(
             onClick = {
-                if (isCodeComplete) {
-                    verifyCode(navController, code.joinToString(""))
-                }
+                onVerifyCodeClick(navController,scope,email,isCodeComplete,code,mutableStateOf(resetToken))
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -174,17 +175,6 @@ fun CodeInputBox(
     )
 }
 
-fun verifyCode(navCon: NavHostController, code: String) {
-    // Add your verification logic here
-    println("✅ Verifying code: $code")
-    // Navigate to success screen or home
-    navCon.navigate("reset-password")
-}
-
-fun resendCode(email: String) {
-    // Add your resend code logic here
-    println("✅ Resending code to: $email")
-}
 
 @Preview(showBackground = true)
 @Composable

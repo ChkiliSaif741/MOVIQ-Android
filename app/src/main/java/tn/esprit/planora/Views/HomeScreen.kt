@@ -1,4 +1,4 @@
-package tn.esprit.planora.Screens
+package tn.esprit.planora.Views
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview

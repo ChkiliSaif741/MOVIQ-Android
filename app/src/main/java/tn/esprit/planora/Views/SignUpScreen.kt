@@ -1,13 +1,12 @@
-package tn.esprit.planora.Screens
+package tn.esprit.planora.Views
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -16,50 +15,67 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import kotlinx.coroutines.launch
-import tn.esprit.planora.R
-import tn.esprit.planora.entities.UserLogin
-import tn.esprit.planora.repositories.UserRepository
+import tn.esprit.planora.Models.UserSignUp
+import tn.esprit.planora.services.AuthService
 import tn.esprit.planora.ui.theme.LightPurple
 import tn.esprit.planora.ui.theme.Purple
+import tn.esprit.planora.ModelViews.isValidEmail
+import tn.esprit.planora.ModelViews.onCreateAccountClick
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LoginScreen(navController: NavHostController) {
+fun SignUpScreen(navController: NavHostController) {
+    var fullName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var passwordVisible by remember { mutableStateOf(false) }
+    var confirmPassword by remember { mutableStateOf("") }
 
+    var passwordVisible by remember { mutableStateOf(false) }
+    var confirmPasswordVisible by remember { mutableStateOf(false) }
+
+    var hasEditedName by remember { mutableStateOf(false) }
     var hasEditedEmail by remember { mutableStateOf(false) }
     var hasEditedPassword by remember { mutableStateOf(false) }
+    var hasEditedConfirm by remember { mutableStateOf(false) }
 
+    var fullNameError by remember { mutableStateOf<String?>(null) }
     var emailError by remember { mutableStateOf<String?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
+    var confirmPasswordError by remember { mutableStateOf<String?>(null) }
 
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val userRepository = remember { UserRepository() }
+    val authService = remember { AuthService() }
 
     // Validation function
     fun validate() {
+        fullNameError = null
         emailError = null
         passwordError = null
+        confirmPasswordError = null
 
-        // Validate email in real-time if user has started typing
+        // Validate full name
+        if (hasEditedName) {
+            when {
+                fullName.isEmpty() -> fullNameError = "Full name is required."
+                fullName.length < 3 -> fullNameError = "Name too short."
+                else -> fullNameError = null
+            }
+        }
+
+        // Validate email
         if (hasEditedEmail) {
             when {
                 email.isEmpty() -> emailError = "Email is required."
@@ -68,7 +84,7 @@ fun LoginScreen(navController: NavHostController) {
             }
         }
 
-        // Validate password in real-time if user has started typing
+        // Validate password
         if (hasEditedPassword) {
             when {
                 password.isEmpty() -> passwordError = "Password is required."
@@ -76,12 +92,29 @@ fun LoginScreen(navController: NavHostController) {
                 else -> passwordError = null
             }
         }
+
+        // Validate confirm password
+        if (hasEditedConfirm) {
+            when {
+                confirmPassword.isEmpty() -> confirmPasswordError = "Please confirm your password."
+                confirmPassword != password -> confirmPasswordError = "Passwords do not match."
+                else -> confirmPasswordError = null
+            }
+        }
     }
 
     // Check if form is valid
-    val isValid = emailError == null && passwordError == null &&
-            email.isNotEmpty() && password.isNotEmpty() &&
-            hasEditedEmail && hasEditedPassword
+    val isValid = fullNameError == null && emailError == null &&
+            passwordError == null && confirmPasswordError == null &&
+            fullName.isNotEmpty() && email.isNotEmpty() &&
+            password.isNotEmpty() && confirmPassword.isNotEmpty() &&
+            hasEditedName && hasEditedEmail && hasEditedPassword && hasEditedConfirm
+
+    // Email validation regex
+    fun isValidEmail(email: String): Boolean {
+        val emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\$".toRegex()
+        return emailRegex.matches(email)
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -93,21 +126,36 @@ fun LoginScreen(navController: NavHostController) {
                 .padding(paddingValues)
                 .padding(24.dp)
         ) {
-            Spacer(modifier = Modifier.height(60.dp))
+            Spacer(modifier = Modifier.height(40.dp))
+
+            // Back button
+            IconButton(
+                onClick = { navController.popBackStack() },
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ArrowBack,
+                    contentDescription = "Back",
+                    tint = Purple
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
 
             // Title
             Text(
-                text = "Log in to Planora",
+                text = "Create your\nPlanora account",
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
-                color = Purple
+                color = Purple,
+                lineHeight = 40.sp
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
             // Subtitle
             Text(
-                text = "Enter your existing account details below",
+                text = "Join us and start planning smarter",
                 fontSize = 16.sp,
                 color = Color.Gray
             )
@@ -132,6 +180,49 @@ fun LoginScreen(navController: NavHostController) {
                     )
                 }
             }
+
+            // Full Name field
+            OutlinedTextField(
+                value = fullName,
+                onValueChange = {
+                    fullName = it
+                    hasEditedName = true
+                    errorMessage = null
+                    validate()
+                },
+                label = { Text("Full name", color = Color.Gray) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                isError = fullNameError != null,
+                enabled = !isLoading,
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedBorderColor = if (fullNameError != null) Color.Red else Color(0xFFE0E0E0),
+                    focusedBorderColor = if (fullNameError != null) Color.Red else Purple,
+                    unfocusedContainerColor = Color.White,
+                    focusedContainerColor = Color.White,
+                    errorBorderColor = Color.Red
+                ),
+                trailingIcon = {
+                    if (hasEditedName && fullNameError == null && fullName.isNotEmpty()) {
+                        Icon(
+                            Icons.Default.Check,
+                            contentDescription = "Valid",
+                            tint = Color(0xFF4CAF50)
+                        )
+                    }
+                },
+                supportingText = {
+                    if (fullNameError != null) {
+                        Text(
+                            text = fullNameError!!,
+                            color = Color.Red,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Email field
             OutlinedTextField(
@@ -175,7 +266,7 @@ fun LoginScreen(navController: NavHostController) {
                 }
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Password field
             OutlinedTextField(
@@ -185,6 +276,10 @@ fun LoginScreen(navController: NavHostController) {
                     hasEditedPassword = true
                     errorMessage = null
                     validate()
+                    // Re-validate confirm password if it has been edited
+                    if (hasEditedConfirm) {
+                        validate()
+                    }
                 },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Password", color = Color.Gray) },
@@ -201,7 +296,7 @@ fun LoginScreen(navController: NavHostController) {
                     errorBorderColor = Color.Red
                 ),
                 trailingIcon = {
-                    Row {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
                             Icon(
                                 if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
@@ -222,53 +317,68 @@ fun LoginScreen(navController: NavHostController) {
                 }
             )
 
-            Spacer(modifier = Modifier.height(25.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Forgot password
-            Text(
-                text = "Forgot password?",
-                color = Purple,
-                fontSize = 16.sp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { navController.navigate("forgot-password") },
-                textAlign = TextAlign.Center,
-                fontWeight = FontWeight.SemiBold,
-                style = TextStyle(textDecoration = TextDecoration.Underline)
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Login button
-            Button(
-                onClick = {
-                    if (isValid && !isLoading) {
-                        scope.launch {
-                            isLoading = true
-                            errorMessage = null
-                            try {
-                                val userLogin = UserLogin(email = email, password = password)
-                                val response = userRepository.login(userLogin)
-
-                                // Save token or user data if needed
-                                // For example: SharedPreferences or DataStore
-
-                                snackbarHostState.showSnackbar("Login successful!")
-                                navController.navigate("home") {
-                                    popUpTo("login") { inclusive = true }
-                                }
-                            } catch (e: Exception) {
-                                print(e)
-                                errorMessage = when {
-                                    e.message?.contains("401") == true -> "Incorrect email or password."
-                                    e.message?.contains("Network") == true -> "Network error. Please check your connection."
-                                    else -> "Login failed. Please try again."
-                                }
-                            } finally {
-                                isLoading = false
-                            }
+            // Confirm Password field
+            OutlinedTextField(
+                value = confirmPassword,
+                onValueChange = {
+                    confirmPassword = it
+                    hasEditedConfirm = true
+                    errorMessage = null
+                    validate()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Confirm password", color = Color.Gray) },
+                shape = RoundedCornerShape(12.dp),
+                isError = confirmPasswordError != null,
+                enabled = !isLoading,
+                visualTransformation = if (confirmPasswordVisible) androidx.compose.ui.text.input.VisualTransformation.None
+                else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedBorderColor = if (confirmPasswordError != null) Color.Red else Color(0xFFE0E0E0),
+                    focusedBorderColor = if (confirmPasswordError != null) Color.Red else Purple,
+                    unfocusedContainerColor = Color.White,
+                    focusedContainerColor = Color.White,
+                    errorBorderColor = Color.Red
+                ),
+                trailingIcon = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
+                            Icon(
+                                if (confirmPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                contentDescription = "Toggle password visibility",
+                                tint = Purple
+                            )
                         }
                     }
+                },
+                supportingText = {
+                    if (confirmPasswordError != null) {
+                        Text(
+                            text = confirmPasswordError!!,
+                            color = Color.Red,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            )
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            // Create Account button
+            Button(
+                onClick = {
+                    onCreateAccountClick(
+                        navController,
+                        mutableStateOf(isValid),
+                        mutableStateOf(isLoading),
+                        mutableStateOf(errorMessage),
+                        scope,
+                        UserSignUp(fullName,email,password),
+                        authService,
+                        snackbarHostState
+                    )
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -288,7 +398,7 @@ fun LoginScreen(navController: NavHostController) {
                     )
                 } else {
                     Text(
-                        text = "Log in",
+                        text = "Create account",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White
@@ -296,121 +406,35 @@ fun LoginScreen(navController: NavHostController) {
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.weight(1f))
 
-            // OR divider
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Divider(
-                    modifier = Modifier.weight(1f),
-                    color = Color.Gray.copy(alpha = 0.3f),
-                    thickness = 1.dp
-                )
-                Text(
-                    text = "or",
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    style = TextStyle(
-                        color = Color.Gray,
-                        fontSize = 16.sp
-                    )
-                )
-                Divider(
-                    modifier = Modifier.weight(1f),
-                    color = Color.Gray.copy(alpha = 0.3f),
-                    thickness = 1.dp
-                )
-            }
-
-            Spacer(modifier = Modifier.height(30.dp))
-
-            // Sign in with Facebook
-            OutlinedButton(
-                onClick = { /* Handle Facebook sign in */ },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = Color.White
-                ),
-                shape = RoundedCornerShape(25.dp),
-                border = BorderStroke(1.dp, Color.Gray)
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.facebook),
-                    modifier = Modifier.size(24.dp),
-                    contentDescription = "facebook"
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = "Sign in with Facebook",
-                    color = Color.Black,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Sign in with Google
-            OutlinedButton(
-                onClick = { /* Handle Google sign in */ },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = Color.White
-                ),
-                shape = RoundedCornerShape(25.dp),
-                border = BorderStroke(1.dp, Color.Gray)
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.google),
-                    modifier = Modifier.size(24.dp),
-                    contentDescription = "Google"
-                )
-                Spacer(modifier = Modifier.width(17.dp))
-                Text(
-                    text = "Sign in with Google",
-                    color = Color.Black,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-
-            Spacer(modifier = Modifier.height(70.dp))
-
-            // Sign up link
+            // Login link
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "Want to join Planora? ",
+                    text = "Already have an account? ",
                     color = Color.Black,
                     fontSize = 16.sp
                 )
                 Text(
-                    text = "Sign up",
+                    text = "Log in",
                     color = Purple,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     style = TextStyle(textDecoration = TextDecoration.Underline),
-                    modifier = Modifier.clickable { navController.navigate("register") }
+                    modifier = Modifier.clickable { navController.navigate("login") }
                 )
             }
+
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
 
-fun isValidEmail(email: String): Boolean {
-    val emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\$".toRegex()
-    return emailRegex.matches(email)
-}
-
 @Preview(showBackground = true)
 @Composable
-fun LoginScreenPreview() {
-    LoginScreen(rememberNavController())
+fun SignUpScreenPreview() {
+    SignUpScreen(rememberNavController())
 }
