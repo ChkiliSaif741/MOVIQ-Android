@@ -13,12 +13,12 @@ fun sendResetEmail(scope: CoroutineScope,navCon: NavHostController, email: Strin
     scope.launch {
         authService.sendOtp(OtpSend(email))
     }
-    navCon.navigate("verify-code/$email")
+    navCon.navigate("verify-code/$email/${true}")
 }
 
 fun sendResetSMS(scope: CoroutineScope,navCon: NavHostController, phone: String) {
     println("📱 Sending reset SMS to $phone")
-    navCon.navigate("verify-code")
+    navCon.navigate("verify-code/$phone/${false}")
 }
 
 fun isValidPhone(phone: String): Boolean {
