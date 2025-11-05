@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -36,6 +37,7 @@ import tn.esprit.planora.ModelViews.isValidEmail
 import tn.esprit.planora.ModelViews.onLoginButtonClick
 import tn.esprit.planora.ModelViews.signInWithFacebook
 import tn.esprit.planora.ModelViews.signInWithGmail
+import tn.esprit.planora.ui.theme.LocalAppDimens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,6 +58,29 @@ fun LoginScreen(navController: NavHostController) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val authService = remember { AuthService() }
+
+    // Get dimensions from LocalAppDimens
+    val dimens = LocalAppDimens.current
+
+    // Get screen height for adaptive font sizing
+    val configuration = LocalConfiguration.current
+    val screenHeightDp = configuration.screenHeightDp.dp
+    val isSmallScreen = screenHeightDp < 700.dp
+
+    val titleFontSize = when {
+        isSmallScreen -> 24.sp
+        else -> 32.sp
+    }
+
+    val subtitleFontSize = when {
+        isSmallScreen -> 14.sp
+        else -> 16.sp
+    }
+
+    val buttonFontSize = when {
+        isSmallScreen -> 15.sp
+        else -> 16.sp
+    }
 
     // Validation function
     fun validate() {
@@ -89,122 +114,123 @@ fun LoginScreen(navController: NavHostController) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { paddingValues ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(LightPurple)
                 .padding(paddingValues)
-                .padding(24.dp)
         ) {
-            Spacer(modifier = Modifier.height(60.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = dimens.medium2)
+                    .padding(vertical = dimens.medium2)
+            ) {
+                // Title Section
+                Text(
+                    text = "Log in to Planora",
+                    fontSize = titleFontSize,
+                    fontWeight = FontWeight.Bold,
+                    color = Purple
+                )
 
-            // Title
-            Text(
-                text = "Log in to Planora",
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Bold,
-                color = Purple
-            )
+                Spacer(modifier = Modifier.height(dimens.small1))
 
-            Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Enter your existing account details below",
+                    fontSize = subtitleFontSize,
+                    color = Color.Gray
+                )
 
-            // Subtitle
-            Text(
-                text = "Enter your existing account details below",
-                fontSize = 16.sp,
-                color = Color.Gray
-            )
+                Spacer(modifier = Modifier.height(dimens.small3))
 
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // Error message display
-            if (errorMessage != null) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFFFFEBEE)
-                    )
-                ) {
-                    Text(
-                        text = errorMessage!!,
-                        color = Color.Red,
-                        fontSize = 14.sp,
-                        modifier = Modifier.padding(12.dp)
-                    )
-                }
-            }
-
-            // Email field
-            OutlinedTextField(
-                value = email,
-                onValueChange = {
-                    email = it
-                    hasEditedEmail = true
-                    errorMessage = null
-                    validate()
-                },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                label = { Text("Email", color = Color.Gray) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                isError = emailError != null,
-                enabled = !isLoading,
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = if (emailError != null) Color.Red else Color(0xFFE0E0E0),
-                    focusedBorderColor = if (emailError != null) Color.Red else Purple,
-                    unfocusedContainerColor = Color.White,
-                    focusedContainerColor = Color.White,
-                    errorBorderColor = Color.Red
-                ),
-                trailingIcon = {
-                    if (hasEditedEmail && emailError == null && email.isNotEmpty()) {
-                        Icon(
-                            Icons.Default.Check,
-                            contentDescription = "Valid",
-                            tint = Color(0xFF4CAF50)
+                // Error message display
+                if (errorMessage != null) {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = dimens.small2),
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color(0xFFFFEBEE)
                         )
-                    }
-                },
-                supportingText = {
-                    if (emailError != null) {
+                    ) {
                         Text(
-                            text = emailError!!,
+                            text = errorMessage!!,
                             color = Color.Red,
-                            fontSize = 12.sp
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(10.dp)
                         )
                     }
                 }
-            )
 
-            Spacer(modifier = Modifier.height(20.dp))
+                // Email field
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = {
+                        email = it
+                        hasEditedEmail = true
+                        errorMessage = null
+                        validate()
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    label = { Text("Email", color = Color.Gray) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    isError = emailError != null,
+                    enabled = !isLoading,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedBorderColor = if (emailError != null) Color.Red else Color(0xFFE0E0E0),
+                        focusedBorderColor = if (emailError != null) Color.Red else Purple,
+                        unfocusedContainerColor = Color.White,
+                        focusedContainerColor = Color.White,
+                        errorBorderColor = Color.Red
+                    ),
+                    trailingIcon = {
+                        if (hasEditedEmail && emailError == null && email.isNotEmpty()) {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = "Valid",
+                                tint = Color(0xFF4CAF50)
+                            )
+                        }
+                    },
+                    supportingText = {
+                        if (emailError != null) {
+                            Text(
+                                text = emailError!!,
+                                color = Color.Red,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                )
 
-            // Password field
-            OutlinedTextField(
-                value = password,
-                onValueChange = {
-                    password = it
-                    hasEditedPassword = true
-                    errorMessage = null
-                    validate()
-                },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Password", color = Color.Gray) },
-                shape = RoundedCornerShape(12.dp),
-                isError = passwordError != null,
-                enabled = !isLoading,
-                visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None
-                else androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = if (passwordError != null) Color.Red else Color(0xFFE0E0E0),
-                    focusedBorderColor = if (passwordError != null) Color.Red else Purple,
-                    unfocusedContainerColor = Color.White,
-                    focusedContainerColor = Color.White,
-                    errorBorderColor = Color.Red
-                ),
-                trailingIcon = {
-                    Row {
+                Spacer(modifier = Modifier.height(dimens.small2))
+
+                // Password field
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = {
+                        password = it
+                        hasEditedPassword = true
+                        errorMessage = null
+                        validate()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Password", color = Color.Gray) },
+                    shape = RoundedCornerShape(12.dp),
+                    isError = passwordError != null,
+                    enabled = !isLoading,
+                    visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None
+                    else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedBorderColor = if (passwordError != null) Color.Red else Color(0xFFE0E0E0),
+                        focusedBorderColor = if (passwordError != null) Color.Red else Purple,
+                        unfocusedContainerColor = Color.White,
+                        focusedContainerColor = Color.White,
+                        errorBorderColor = Color.Red
+                    ),
+                    trailingIcon = {
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
                             Icon(
                                 if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
@@ -212,179 +238,180 @@ fun LoginScreen(navController: NavHostController) {
                                 tint = Purple
                             )
                         }
+                    },
+                    supportingText = {
+                        if (passwordError != null) {
+                            Text(
+                                text = passwordError!!,
+                                color = Color.Red,
+                                fontSize = 12.sp
+                            )
+                        }
                     }
-                },
-                supportingText = {
-                    if (passwordError != null) {
+                )
+
+                Spacer(modifier = Modifier.height(dimens.small3))
+
+                // Forgot password
+                Text(
+                    text = "Forgot password?",
+                    color = Purple,
+                    fontSize = subtitleFontSize,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { navController.navigate("forgot-password") },
+                    textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.SemiBold,
+                    style = TextStyle(textDecoration = TextDecoration.Underline)
+                )
+
+                Spacer(modifier = Modifier.height(dimens.small3))
+
+                // Login button
+                Button(
+                    onClick = {
+                        onLoginButtonClick(
+                            navController,
+                            mutableStateOf(isValid),
+                            mutableStateOf(isLoading),
+                            mutableStateOf(errorMessage),
+                            scope,
+                            UserLogin(email, password),
+                            authService,
+                            snackbarHostState
+                        )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(dimens.buttonHeight),
+                    enabled = isValid && !isLoading,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isValid && !isLoading) Purple else Color(0xFFC8A2FF),
+                        disabledContainerColor = Color(0xFFC8A2FF)
+                    ),
+                    shape = RoundedCornerShape(25.dp)
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
                         Text(
-                            text = passwordError!!,
-                            color = Color.Red,
-                            fontSize = 12.sp
+                            text = "Log in",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
                         )
                     }
                 }
-            )
 
-            Spacer(modifier = Modifier.height(25.dp))
+                // Flexible spacer - pushes bottom content down
+                Spacer(modifier = Modifier.height(dimens.small2))
 
-            // Forgot password
-            Text(
-                text = "Forgot password?",
-                color = Purple,
-                fontSize = 16.sp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { navController.navigate("forgot-password") },
-                textAlign = TextAlign.Center,
-                fontWeight = FontWeight.SemiBold,
-                style = TextStyle(textDecoration = TextDecoration.Underline)
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Login button
-            Button(
-                onClick = {
-                    onLoginButtonClick(
-                        navController,
-                        mutableStateOf(isValid),
-                        mutableStateOf(isLoading),
-                        mutableStateOf(errorMessage),
-                        scope,
-                        UserLogin(email,password),
-                        authService,
-                        snackbarHostState
+                // OR divider
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Divider(
+                        modifier = Modifier.weight(1f),
+                        color = Color.Gray.copy(alpha = 0.3f),
+                        thickness = 1.dp
                     )
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                enabled = isValid && !isLoading,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isValid && !isLoading) Purple else Color(0xFFC8A2FF),
-                    disabledContainerColor = Color(0xFFC8A2FF)
-                ),
-                shape = RoundedCornerShape(25.dp)
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = Color.White,
-                        strokeWidth = 2.dp
-                    )
-                } else {
                     Text(
-                        text = "Log in",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White
+                        text = "or",
+                        modifier = Modifier.padding(horizontal = dimens.small2),
+                        style = TextStyle(
+                            color = Color.Gray,
+                            fontSize = subtitleFontSize
+                        )
+                    )
+                    Divider(
+                        modifier = Modifier.weight(1f),
+                        color = Color.Gray.copy(alpha = 0.3f),
+                        thickness = 1.dp
                     )
                 }
-            }
 
-            Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(dimens.small3))
 
-            // OR divider
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Divider(
-                    modifier = Modifier.weight(1f),
-                    color = Color.Gray.copy(alpha = 0.3f),
-                    thickness = 1.dp
-                )
-                Text(
-                    text = "or",
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    style = TextStyle(
-                        color = Color.Gray,
-                        fontSize = 16.sp
+                // Sign in with Facebook
+                OutlinedButton(
+                    onClick = { signInWithFacebook() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(dimens.buttonHeight),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(25.dp),
+                    border = BorderStroke(1.dp, Color.Gray)
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.facebook),
+                        modifier = Modifier.size(22.dp),
+                        contentDescription = "facebook"
                     )
-                )
-                Divider(
-                    modifier = Modifier.weight(1f),
-                    color = Color.Gray.copy(alpha = 0.3f),
-                    thickness = 1.dp
-                )
-            }
+                    Spacer(modifier = Modifier.width(dimens.small1))
+                    Text(
+                        text = "Sign in with Facebook",
+                        color = Color.Black,
+                        fontSize = buttonFontSize,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
 
-            Spacer(modifier = Modifier.height(30.dp))
+                Spacer(modifier = Modifier.height(dimens.small2))
 
-            // Sign in with Facebook
-            OutlinedButton(
-                onClick = { signInWithFacebook() },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = Color.White
-                ),
-                shape = RoundedCornerShape(25.dp),
-                border = BorderStroke(1.dp, Color.Gray)
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.facebook),
-                    modifier = Modifier.size(24.dp),
-                    contentDescription = "facebook"
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = "Sign in with Facebook",
-                    color = Color.Black,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
+                // Sign in with Google
+                OutlinedButton(
+                    onClick = { signInWithGmail() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(dimens.buttonHeight),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(25.dp),
+                    border = BorderStroke(1.dp, Color.Gray)
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.google),
+                        modifier = Modifier.size(22.dp),
+                        contentDescription = "Google"
+                    )
+                    Spacer(modifier = Modifier.width(dimens.small1))
+                    Text(
+                        text = "Sign in with Google",
+                        color = Color.Black,
+                        fontSize = buttonFontSize,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(dimens.small3))
 
-            // Sign in with Google
-            OutlinedButton(
-                onClick = { signInWithGmail() },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = Color.White
-                ),
-                shape = RoundedCornerShape(25.dp),
-                border = BorderStroke(1.dp, Color.Gray)
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.google),
-                    modifier = Modifier.size(24.dp),
-                    contentDescription = "Google"
-                )
-                Spacer(modifier = Modifier.width(17.dp))
-                Text(
-                    text = "Sign in with Google",
-                    color = Color.Black,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-
-            Spacer(modifier = Modifier.height(70.dp))
-
-            // Sign up link
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = "Want to join Planora? ",
-                    color = Color.Black,
-                    fontSize = 16.sp
-                )
-                Text(
-                    text = "Sign up",
-                    color = Purple,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    style = TextStyle(textDecoration = TextDecoration.Underline),
-                    modifier = Modifier.clickable { navController.navigate("register") }
-                )
+                // Sign up link
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "Want to join Planora? ",
+                        color = Color.Black,
+                        fontSize = subtitleFontSize
+                    )
+                    Text(
+                        text = "Sign up",
+                        color = Purple,
+                        fontSize = subtitleFontSize,
+                        fontWeight = FontWeight.SemiBold,
+                        style = TextStyle(textDecoration = TextDecoration.Underline),
+                        modifier = Modifier.clickable { navController.navigate("register") }
+                    )
+                }
             }
         }
     }

@@ -37,7 +37,6 @@ private val LightColorScheme = lightColorScheme(
 @Composable
 fun PlanoraTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
@@ -46,14 +45,18 @@ fun PlanoraTheme(
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+        darkTheme -> darkColorScheme()
+        else -> lightColorScheme()
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    // Get adaptive dimensions based on screen size
+    val appDimens = rememberWindowSize()
+
+    ProvideAppUtils(appDimens = appDimens) {
+        MaterialTheme(
+            colorScheme = LightColorScheme, //light mode for now
+            typography = Typography,
+            content = content
+        )
+    }
 }

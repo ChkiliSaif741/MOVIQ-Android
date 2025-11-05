@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -30,6 +31,7 @@ import tn.esprit.planora.ui.theme.LightPurple
 import tn.esprit.planora.ui.theme.Purple
 import tn.esprit.planora.ModelViews.isValidEmail
 import tn.esprit.planora.ModelViews.onCreateAccountClick
+import tn.esprit.planora.ui.theme.LocalAppDimens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,15 +60,21 @@ fun SignUpScreen(navController: NavHostController) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val authService = remember { AuthService() }
+    val dimens = LocalAppDimens.current
 
-    // Validation function
+    val configuration = LocalConfiguration.current
+    val screenHeightDp = configuration.screenHeightDp.dp
+    val isSmallScreen = screenHeightDp < 700.dp
+
+    val titleFontSize = if (isSmallScreen) 24.sp else 32.sp
+    val subtitleFontSize = if (isSmallScreen) 14.sp else 16.sp
+
     fun validate() {
         fullNameError = null
         emailError = null
         passwordError = null
         confirmPasswordError = null
 
-        // Validate full name
         if (hasEditedName) {
             when {
                 fullName.isEmpty() -> fullNameError = "Full name is required."
@@ -75,7 +83,6 @@ fun SignUpScreen(navController: NavHostController) {
             }
         }
 
-        // Validate email
         if (hasEditedEmail) {
             when {
                 email.isEmpty() -> emailError = "Email is required."
@@ -84,7 +91,6 @@ fun SignUpScreen(navController: NavHostController) {
             }
         }
 
-        // Validate password
         if (hasEditedPassword) {
             when {
                 password.isEmpty() -> passwordError = "Password is required."
@@ -93,7 +99,6 @@ fun SignUpScreen(navController: NavHostController) {
             }
         }
 
-        // Validate confirm password
         if (hasEditedConfirm) {
             when {
                 confirmPassword.isEmpty() -> confirmPasswordError = "Please confirm your password."
@@ -103,18 +108,11 @@ fun SignUpScreen(navController: NavHostController) {
         }
     }
 
-    // Check if form is valid
     val isValid = fullNameError == null && emailError == null &&
             passwordError == null && confirmPasswordError == null &&
             fullName.isNotEmpty() && email.isNotEmpty() &&
             password.isNotEmpty() && confirmPassword.isNotEmpty() &&
             hasEditedName && hasEditedEmail && hasEditedPassword && hasEditedConfirm
-
-    // Email validation regex
-    fun isValidEmail(email: String): Boolean {
-        val emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\$".toRegex()
-        return emailRegex.matches(email)
-    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -124,11 +122,11 @@ fun SignUpScreen(navController: NavHostController) {
                 .fillMaxSize()
                 .background(LightPurple)
                 .padding(paddingValues)
-                .padding(24.dp)
+                .padding(horizontal = dimens.medium2)
+                .padding(vertical = dimens.medium2)
         ) {
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(dimens.small3))
 
-            // Back button
             IconButton(
                 onClick = { navController.popBackStack() },
                 modifier = Modifier.size(40.dp)
@@ -140,34 +138,31 @@ fun SignUpScreen(navController: NavHostController) {
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(dimens.small3))
 
-            // Title
             Text(
                 text = "Create your\nPlanora account",
-                fontSize = 32.sp,
+                fontSize = titleFontSize,
                 fontWeight = FontWeight.Bold,
                 color = Purple,
-                lineHeight = 40.sp
+                lineHeight = if (isSmallScreen) 30.sp else 40.sp
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(dimens.small1))
 
-            // Subtitle
             Text(
                 text = "Join us and start planning smarter",
-                fontSize = 16.sp,
+                fontSize = subtitleFontSize,
                 color = Color.Gray
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(dimens.small3))
 
-            // Error message display
             if (errorMessage != null) {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 16.dp),
+                        .padding(bottom = dimens.small2),
                     colors = CardDefaults.cardColors(
                         containerColor = Color(0xFFFFEBEE)
                     )
@@ -175,13 +170,12 @@ fun SignUpScreen(navController: NavHostController) {
                     Text(
                         text = errorMessage!!,
                         color = Color.Red,
-                        fontSize = 14.sp,
-                        modifier = Modifier.padding(12.dp)
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(10.dp)
                     )
                 }
             }
 
-            // Full Name field
             OutlinedTextField(
                 value = fullName,
                 onValueChange = {
@@ -222,9 +216,8 @@ fun SignUpScreen(navController: NavHostController) {
                 }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(dimens.small2))
 
-            // Email field
             OutlinedTextField(
                 value = email,
                 onValueChange = {
@@ -266,9 +259,8 @@ fun SignUpScreen(navController: NavHostController) {
                 }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(dimens.small2))
 
-            // Password field
             OutlinedTextField(
                 value = password,
                 onValueChange = {
@@ -276,7 +268,6 @@ fun SignUpScreen(navController: NavHostController) {
                     hasEditedPassword = true
                     errorMessage = null
                     validate()
-                    // Re-validate confirm password if it has been edited
                     if (hasEditedConfirm) {
                         validate()
                     }
@@ -317,9 +308,8 @@ fun SignUpScreen(navController: NavHostController) {
                 }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(dimens.small2))
 
-            // Confirm Password field
             OutlinedTextField(
                 value = confirmPassword,
                 onValueChange = {
@@ -364,9 +354,8 @@ fun SignUpScreen(navController: NavHostController) {
                 }
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(dimens.medium1))
 
-            // Create Account button
             Button(
                 onClick = {
                     onCreateAccountClick(
@@ -375,14 +364,14 @@ fun SignUpScreen(navController: NavHostController) {
                         mutableStateOf(isLoading),
                         mutableStateOf(errorMessage),
                         scope,
-                        UserSignUp(fullName,email,password),
+                        UserSignUp(fullName, email, password),
                         authService,
                         snackbarHostState
                     )
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
+                    .height(dimens.buttonHeight),
                 enabled = isValid && !isLoading,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (isValid && !isLoading) Purple else Color(0xFFC8A2FF),
@@ -408,7 +397,6 @@ fun SignUpScreen(navController: NavHostController) {
 
             Spacer(modifier = Modifier.weight(1f))
 
-            // Login link
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center
@@ -416,19 +404,19 @@ fun SignUpScreen(navController: NavHostController) {
                 Text(
                     text = "Already have an account? ",
                     color = Color.Black,
-                    fontSize = 16.sp
+                    fontSize = subtitleFontSize
                 )
                 Text(
                     text = "Log in",
                     color = Purple,
-                    fontSize = 16.sp,
+                    fontSize = subtitleFontSize,
                     fontWeight = FontWeight.SemiBold,
                     style = TextStyle(textDecoration = TextDecoration.Underline),
                     modifier = Modifier.clickable { navController.navigate("login") }
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(dimens.small3))
         }
     }
 }
@@ -438,3 +426,4 @@ fun SignUpScreen(navController: NavHostController) {
 fun SignUpScreenPreview() {
     SignUpScreen(rememberNavController())
 }
+

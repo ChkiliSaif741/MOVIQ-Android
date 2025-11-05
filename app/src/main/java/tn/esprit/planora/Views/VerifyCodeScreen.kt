@@ -13,9 +13,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -23,28 +30,44 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.launch
 import tn.esprit.planora.ModelViews.onVerifyCodeClick
 import tn.esprit.planora.ModelViews.resendCode
 import tn.esprit.planora.ui.theme.LightPurple
 import tn.esprit.planora.ui.theme.Purple
+import tn.esprit.planora.ui.theme.LocalAppDimens
 
 @Composable
 fun VerifyCodeScreen(navController: NavHostController, email: String = "test@example.com") {
-    var code by remember { mutableStateOf(List(6) { "" }) }
+    // Use mutableStateListOf so recomposition works when updating individual digits
+    val code = remember { mutableStateListOf("", "", "", "", "", "") }
     var resetToken by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    // Check if all boxes are filled
+    val dimens = LocalAppDimens.current
+
+    val configuration = LocalConfiguration.current
+    val screenHeightDp = configuration.screenHeightDp.dp
+    val isSmallScreen = screenHeightDp < 700.dp
+
+    val titleFontSize = if (isSmallScreen) 24.sp else 32.sp
+    val subtitleFontSize = if (isSmallScreen) 14.sp else 16.sp
+    val codeBoxSize = if (isSmallScreen) 45.dp else 50.dp
+
     val isCodeComplete = code.all { it.isNotEmpty() }
+
+    // Create focus requesters for each box
+    val focusRequesters = remember { List(6) { FocusRequester() } }
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(LightPurple)
-            .padding(24.dp)
+            .padding(horizontal = dimens.medium2)
+            .padding(vertical = dimens.medium2)
     ) {
-        Spacer(modifier = Modifier.height(40.dp))
+        Spacer(modifier = Modifier.height(dimens.small3))
 
-        // Back button
         IconButton(
             onClick = { navController.popBackStack() },
             modifier = Modifier.size(40.dp)
@@ -56,29 +79,26 @@ fun VerifyCodeScreen(navController: NavHostController, email: String = "test@exa
             )
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(dimens.small3))
 
-        // Title
         Text(
             text = "Verify your code",
-            fontSize = 32.sp,
+            fontSize = titleFontSize,
             fontWeight = FontWeight.Bold,
             color = Purple
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(dimens.small1))
 
-        // Subtitle with email
         Text(
             text = "Enter the 6-digit code sent to your email:\n$email",
-            fontSize = 16.sp,
+            fontSize = subtitleFontSize,
             color = Color.Gray,
-            lineHeight = 24.sp
+            lineHeight = if (isSmallScreen) 20.sp else 24.sp
         )
 
-        Spacer(modifier = Modifier.height(40.dp))
+        Spacer(modifier = Modifier.height(dimens.medium3))
 
-        // 6-digit code input boxes
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
@@ -87,27 +107,47 @@ fun VerifyCodeScreen(navController: NavHostController, email: String = "test@exa
                 CodeInputBox(
                     value = digit,
                     onValueChange = { newValue ->
-                        if (newValue.length <= 1 && newValue.all { it.isDigit() }) {
-                            val newCode = code.toMutableList()
-                            newCode[index] = newValue
-                            code = newCode
+                        // Only keep digits and at most 1 char. If user pastes >1 char, take first digit.
+                        val filtered = newValue.filter { it.isDigit() }
+                        val finalChar = if (filtered.isNotEmpty()) filtered.first().toString() else ""
+                        code[index] = finalChar
+
+                        if (finalChar.isNotEmpty()) {
+                            // move focus to next if exists
+                            if (index < focusRequesters.size - 1) {
+                                focusRequesters[index + 1].requestFocus()
+                            } else {
+                                // last box — hide keyboard optionally
+                                keyboardController?.hide()
+                            }
                         }
                     },
-                    isFilled = digit.isNotEmpty()
+                    isFilled = digit.isNotEmpty(),
+                    boxSize = codeBoxSize,
+                    focusRequester = focusRequesters[index],
+                    onBackspaceWhenEmpty = {
+                        // move focus to previous and clear it
+                        if (index > 0) {
+                            code[index - 1] = ""
+                            focusRequesters[index - 1].requestFocus()
+                        }
+                    },
+                    imeAction = if (index == 5) ImeAction.Done else ImeAction.Next
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(40.dp))
+        Spacer(modifier = Modifier.height(dimens.medium3))
 
-        // Verify button
         Button(
             onClick = {
-                onVerifyCodeClick(navController,scope,email,isCodeComplete,code,mutableStateOf(resetToken))
+                // Collect code and call verify
+                val otp = code.joinToString("")
+                onVerifyCodeClick(navController, scope, email, isCodeComplete, code, mutableStateOf(resetToken))
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp),
+                .height(dimens.buttonHeight),
             enabled = isCodeComplete,
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (isCodeComplete) Purple else Color(0xFFC8A2FF),
@@ -123,13 +163,12 @@ fun VerifyCodeScreen(navController: NavHostController, email: String = "test@exa
             )
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(dimens.small3))
 
-        // Resend code link
         Text(
             text = "Didn't receive the code? Resend",
             color = Purple,
-            fontSize = 14.sp,
+            fontSize = subtitleFontSize,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,
             modifier = Modifier
@@ -137,32 +176,60 @@ fun VerifyCodeScreen(navController: NavHostController, email: String = "test@exa
                 .clickable { resendCode(email) }
         )
     }
+
+    // Focus first field when screen opens
+    LaunchedEffect(Unit) {
+        focusRequesters.first().requestFocus()
+    }
 }
 
 @Composable
 fun CodeInputBox(
     value: String,
     onValueChange: (String) -> Unit,
-    isFilled: Boolean
+    isFilled: Boolean,
+    boxSize: androidx.compose.ui.unit.Dp,
+    focusRequester: FocusRequester,
+    onBackspaceWhenEmpty: () -> Unit,
+    imeAction: androidx.compose.ui.text.input.ImeAction
 ) {
+    val keyboardController = LocalSoftwareKeyboardController.current
+
     BasicTextField(
         value = value,
-        onValueChange = onValueChange,
+        onValueChange = { newValue ->
+            // keep logic minimal here — real logic handled by caller; still sanitize here
+            onValueChange(newValue)
+        },
         modifier = Modifier
-            .size(50.dp)
+            .size(boxSize)
+            .focusRequester(focusRequester)
             .background(Color.White, RoundedCornerShape(12.dp))
             .border(
                 width = 2.dp,
                 color = if (isFilled) Purple else Color(0xFFE0E0E0),
                 shape = RoundedCornerShape(12.dp)
-            ),
+            )
+            // catch backspace when field is empty to move focus back
+            .onKeyEvent { keyEvent ->
+                if (keyEvent.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_DEL) {
+                    // Using Key.Backspace is also possible, but some platforms differ; this works on Android
+                    if (value.isEmpty()) {
+                        onBackspaceWhenEmpty()
+                        true
+                    } else false
+                } else false
+            },
         textStyle = TextStyle(
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = Color.Black,
             textAlign = TextAlign.Center
         ),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Number,
+            imeAction = imeAction
+        ),
         singleLine = true,
         decorationBox = { innerTextField ->
             Box(
@@ -174,7 +241,6 @@ fun CodeInputBox(
         }
     )
 }
-
 
 @Preview(showBackground = true)
 @Composable
