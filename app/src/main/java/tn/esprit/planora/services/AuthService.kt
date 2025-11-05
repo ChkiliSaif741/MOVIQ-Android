@@ -10,6 +10,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import tn.esprit.planora.Models.LoginResponse
+import tn.esprit.planora.Models.LogoutResponse
 import tn.esprit.planora.Models.OtpSend
 import tn.esprit.planora.Models.OtpVerify
 import tn.esprit.planora.Models.Reset
@@ -23,11 +24,22 @@ class AuthService {
     private val baseUrl = KtorConfig.BASE_URL + "/auth"
 
     suspend fun login(user: UserLogin): LoginResponse {
-        return client.post("$baseUrl/login") {
-            contentType(ContentType.Application.Json)
-            accept(ContentType.Application.Json)
-            setBody(user)
-        }.body()
+        try {
+            val response = client.post("$baseUrl/login") {
+                contentType(ContentType.Application.Json)
+                accept(ContentType.Application.Json)
+                setBody(user)
+            }
+            
+            // Check if response is successful
+            if (response.status.value !in 200..299) {
+                throw Exception("Login failed with status: ${response.status.value}")
+            }
+            
+            return response.body()
+        } catch (e: Exception) {
+            throw Exception("Login failed: ${e.message}")
+        }
     }
 
     suspend fun signUp(user: UserSignUp) {
@@ -61,26 +73,9 @@ class AuthService {
             setBody(resetPassword)
         }.body()
     }
-    /*reset Password
-    * /auth/send-otp
 
-User enters email (or phone)
-
-Server sends OTP
-
-/auth/verify-otp
-
-User enters OTP
-
-Server verifies it → returns resetToken
-
-/auth/reset-password
-
-User sends resetToken + newPassword
-
-Password is updated
-    *
-    *
-    * */
+    suspend fun logout(): LogoutResponse {
+        return client.post("$baseUrl/logout").body()
+    }
 
 }

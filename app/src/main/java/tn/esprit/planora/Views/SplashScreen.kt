@@ -22,9 +22,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import tn.esprit.planora.R
+import tn.esprit.planora.utils.KtorConfig
 
 @Composable
 fun SplashScreen(navController: NavHostController) {
@@ -115,10 +118,16 @@ fun SplashScreen(navController: NavHostController) {
             }
         }
 
-        // Navigate to login after 3 seconds
+        // Check if user is logged in and navigate after 3 seconds
         delay(3000)
+        val hasTokens = withContext(Dispatchers.IO) {
+            val accessToken = KtorConfig.tokenManager?.getAccessToken()
+            val refreshToken = KtorConfig.tokenManager?.getRefreshToken()
+            !accessToken.isNullOrEmpty() && !refreshToken.isNullOrEmpty()
+        }
         isActive = true
-        navController.navigate("login") {
+        val destination = if (hasTokens) "home" else "login"
+        navController.navigate(destination) {
             popUpTo("splash") { inclusive = true }
         }
     }
