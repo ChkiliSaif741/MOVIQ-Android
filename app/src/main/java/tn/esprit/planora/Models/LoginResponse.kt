@@ -3,4 +3,8 @@ package tn.esprit.planora.Models
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class LoginResponse(val data: UserLogin,val message: String,val isError: Boolean)
+data class LoginResponse(
+    val accessToken: String,
+    val refreshToken: String,
+    val userId: String? = null
+)

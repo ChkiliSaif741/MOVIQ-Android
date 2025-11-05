@@ -1,17 +1,115 @@
 package tn.esprit.planora.utils
 
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.cio.CIO
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.serialization.gson.gson
-
+import android.content.Context
+import io.ktor.client.*
+import io.ktor.client.call.*
+import io.ktor.client.engine.cio.*
+import io.ktor.client.plugins.contentnegotiation.*
+import io.ktor.client.plugins.auth.*
+import io.ktor.client.plugins.auth.providers.*
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
+import io.ktor.http.*
+import io.ktor.serialization.gson.*
+import kotlinx.coroutines.runBlocking
+import tn.esprit.planora.Models.TokenResponse
 
 object KtorConfig {
-    const val BASE_URL = "http://10.108.96.198:3000"
+    const val BASE_URL = "http://10.210.204.198:3000"
+    var tokenManager: TokenManager? = null
+
+    fun initialize(context: Context) {
+        tokenManager = TokenManager(context)
+    }
 
     val client = HttpClient(CIO) {
         install(ContentNegotiation) {
             gson()
+        }
+
+        install(Auth) {
+            bearer {
+                // Load tokens from TokenManager
+                loadTokens {
+                    val accessToken = runBlocking { tokenManager?.getAccessToken() }
+                    val refreshToken = runBlocking { tokenManager?.getRefreshToken() }
+                    
+                    if (accessToken != null && refreshToken != null) {
+                        BearerTokens(accessToken, refreshToken)
+                    } else {
+                        null
+                    }
+                }
+
+                // Refresh tokens when needed
+                refreshTokens {
+                    try {
+                        // Get the current refresh token
+                        val currentRefreshToken = runBlocking { tokenManager?.getRefreshToken() }
+                        
+                        if (currentRefreshToken == null) {
+                            null
+                        } else {
+                            // Call your refresh token endpoint
+                            val response: HttpResponse = client.post("$BASE_URL/auth/refresh") {
+                                headers {
+                                    append(HttpHeaders.Authorization, "Bearer $currentRefreshToken")
+                                }
+                            }
+
+                            // Parse the response and get new tokens
+                            if (response.status.value in 200..299) {
+                                val tokenResponse: TokenResponse = response.body()
+                                
+                                // Save new tokens
+                                runBlocking {
+                                    tokenManager?.saveTokens(
+                                        tokenResponse.accessToken,
+                                        tokenResponse.refreshToken,
+                                        null  // expiresIn not provided by backend
+                                    )
+                                }
+
+                                // Return new tokens
+                                BearerTokens(
+                                    accessToken = tokenResponse.accessToken,
+                                    refreshToken = tokenResponse.refreshToken
+                                )
+                            } else {
+                                // If refresh fails, clear tokens and return null
+                                runBlocking { tokenManager?.clearTokens() }
+                                null
+                            }
+                        }
+                    } catch (e: Exception) {
+                        // Handle refresh token error
+                        println("Token refresh failed: ${e.message}")
+                        runBlocking { tokenManager?.clearTokens() }
+                        null
+                    }
+                }
+
+                // Only send auth headers for protected routes
+                sendWithoutRequest { request -> 
+                    // Don't send auth headers for auth routes (login, signup, etc)
+                    !request.url.pathSegments.contains("auth") ||
+                    request.url.encodedPath.endsWith("refresh")
+                }
+            }
+        }
+
+        defaultRequest {
+            // Set default headers for all requests
+            header(HttpHeaders.ContentType, ContentType.Application.Json)
+            header(HttpHeaders.Accept, ContentType.Application.Json)
+            
+            // Add base URL to all requests
+            url {
+                protocol = URLProtocol.HTTP
+                host = "10.108.96.198"
+                port = 3000
+            }
         }
     }
 }
