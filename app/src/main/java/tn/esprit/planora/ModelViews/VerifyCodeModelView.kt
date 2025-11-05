@@ -12,8 +12,15 @@ import tn.esprit.planora.Models.OtpVerify
 import tn.esprit.planora.Models.Reset
 import tn.esprit.planora.services.AuthService
 
-fun resendCode(email: String) {
+fun resendCode(email: String,isEmail: Boolean) {
     // Add your resend code logic here
+
+    if (isEmail){
+        //Service Send Mail
+    }
+    else{
+        // Service Send to Phone Number
+    }
     println("✅ Resending code to: $email")
 }
 

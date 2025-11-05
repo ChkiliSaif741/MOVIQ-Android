@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -30,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import kotlinx.coroutines.launch
 import tn.esprit.planora.ModelViews.onVerifyCodeClick
 import tn.esprit.planora.ModelViews.resendCode
 import tn.esprit.planora.ui.theme.LightPurple
@@ -38,7 +36,11 @@ import tn.esprit.planora.ui.theme.Purple
 import tn.esprit.planora.ui.theme.LocalAppDimens
 
 @Composable
-fun VerifyCodeScreen(navController: NavHostController, email: String = "test@example.com") {
+fun VerifyCodeScreen(
+    navController: NavHostController,
+    email: String = "test@example.com",
+    isEmail: Boolean
+) {
     // Use mutableStateListOf so recomposition works when updating individual digits
     val code = remember { mutableStateListOf("", "", "", "", "", "") }
     var resetToken by remember { mutableStateOf<String?>(null) }
@@ -54,6 +56,7 @@ fun VerifyCodeScreen(navController: NavHostController, email: String = "test@exa
     val codeBoxSize = if (isSmallScreen) 45.dp else 50.dp
 
     val isCodeComplete = code.all { it.isNotEmpty() }
+    val emailOrPhone = if (isEmail) {"email"} else {"phone"}
 
     // Create focus requesters for each box
     val focusRequesters = remember { List(6) { FocusRequester() } }
@@ -91,7 +94,7 @@ fun VerifyCodeScreen(navController: NavHostController, email: String = "test@exa
         Spacer(modifier = Modifier.height(dimens.small1))
 
         Text(
-            text = "Enter the 6-digit code sent to your email:\n$email",
+            text = "Enter the 6-digit code sent to your $emailOrPhone:\n$email",
             fontSize = subtitleFontSize,
             color = Color.Gray,
             lineHeight = if (isSmallScreen) 20.sp else 24.sp
@@ -173,7 +176,7 @@ fun VerifyCodeScreen(navController: NavHostController, email: String = "test@exa
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { resendCode(email) }
+                .clickable { resendCode(email,isEmail) }
         )
     }
 
@@ -245,5 +248,5 @@ fun CodeInputBox(
 @Preview(showBackground = true)
 @Composable
 fun VerifyCodeScreenPreview() {
-    VerifyCodeScreen(rememberNavController(), "test@example.com")
+    VerifyCodeScreen(rememberNavController(), isEmail = true )
 }

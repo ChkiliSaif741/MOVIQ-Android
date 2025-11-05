@@ -57,7 +57,11 @@ class MainActivity : ComponentActivity() {
                     snackbarHost = {
                         SnackbarHost(snackbarHostState)
                     }) { innerPadding ->
-                    NavHost(navController = navController, startDestination = "splash", modifier = Modifier.padding(innerPadding)) {
+                    NavHost(
+                        navController = navController,
+                        startDestination = "splash",
+                        modifier = Modifier.padding(innerPadding)
+                    ) {
                         composable("splash") {
                             showBottomBar = false
                             showTopBar = false
@@ -73,14 +77,16 @@ class MainActivity : ComponentActivity() {
                             showTopBar = false
                             ForgotPasswordScreen(navController)
                         }
-                        composable("verify-code/{email}", arguments = listOf(navArgument("email") {
-                            type = NavType.StringType
-                        })) { entry ->
-                            val email = entry.arguments!!.getString("email", "")
-                            showBottomBar = false
-                            showTopBar = false
-
-                            VerifyCodeScreen(navController,email)
+                        composable(
+                            route = "verify-code/{contact}/{isEmail}",
+                            arguments = listOf(
+                                navArgument("contact") { type = NavType.StringType },
+                                navArgument("isEmail") { type = NavType.BoolType }
+                            )
+                        ) { entry ->
+                            val contact = entry.arguments?.getString("contact") ?: ""
+                            val isEmail = entry.arguments?.getBoolean("isEmail") ?: true
+                            VerifyCodeScreen(navController, contact, isEmail)
                         }
                         composable("reset-password") {
                             showBottomBar = false
@@ -94,7 +100,7 @@ class MainActivity : ComponentActivity() {
                             showTopBar = false
                             LoginScreen(navController)
                         }
-                        composable("home"){
+                        composable("home") {
                             showBottomBar = true
 
                             showTopBar = true
