@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Planora"
+rootProject.name = "MOVIQ"
 include(":app")

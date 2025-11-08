@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "tn.esprit.planora"
+    namespace = "tn.esprit.MOVIQ"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "tn.esprit.planora"
+        applicationId = "tn.esprit.MOVIQ"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
@@ -63,7 +63,7 @@ dependencies {
     implementation(libs.ktor.client.content.negotiation)
     implementation("io.ktor:ktor-client-auth:2.3.7")
     implementation(libs.ktor.serialization.gson)
-    
+
     // Security
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
@@ -76,4 +76,21 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
+
+
+
+    val media3_version = "1.4.0" // You can check for the latest version
+
+    // For media playback using ExoPlayer
+    implementation("androidx.media3:media3-exoplayer:$media3_version")
+
+    // For UI components like PlayerView
+    implementation("androidx.media3:media3-ui:$media3_version")
+
+    // For DASH playback support (optional)
+    implementation("androidx.media3:media3-exoplayer-dash:$media3_version")
+
+    // For HLS playback support (optional)
+    implementation("androidx.media3:media3-exoplayer-hls:$media3_version")
+
 }

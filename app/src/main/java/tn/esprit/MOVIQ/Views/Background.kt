@@ -1,0 +1,50 @@
+package tn.esprit.MOVIQ.Views
+
+import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalContext
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+
+@OptIn(UnstableApi::class)
+@Composable
+fun VideoBackground(videoUri: Uri) {
+    val context = LocalContext.current
+
+    // Create and remember ExoPlayer instance
+    val exoPlayer = remember {
+        ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(videoUri))
+            repeatMode = ExoPlayer.REPEAT_MODE_ALL
+            volume = 0f // Mute background video
+            playWhenReady = true
+            prepare()
+        }
+    }
+
+    // Display video as background
+    AndroidView(
+        factory = {
+            PlayerView(context).apply {
+                player = exoPlayer
+                useController = false // Hide play/pause UI
+                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
+            }
+        },
+        modifier = Modifier.fillMaxSize()
+    )
+
+    // Release player when composable leaves composition
+    DisposableEffect(Unit) {
+        onDispose {
+            exoPlayer.release()
+        }
+    }
+}
