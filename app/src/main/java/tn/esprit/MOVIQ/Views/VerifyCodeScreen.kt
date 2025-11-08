@@ -35,6 +35,7 @@ import tn.esprit.MOVIQ.ModelViews.resendCode
 import tn.esprit.MOVIQ.ui.theme.LightPurple
 import tn.esprit.MOVIQ.ui.theme.Purple
 import tn.esprit.MOVIQ.ui.theme.LocalAppDimens
+import tn.esprit.MOVIQ.ui.theme.previewColor
 
 @Composable
 fun VerifyCodeScreen(
@@ -251,7 +252,7 @@ fun CodeInputBox(
     )
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, backgroundColor = previewColor)
 @Composable
 fun VerifyCodeScreenPreview() {
     VerifyCodeScreen(rememberNavController(), isEmail = true )

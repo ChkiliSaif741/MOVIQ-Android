@@ -11,5 +11,7 @@ val PurpleGrey40 = Color(0xFF625b71)
 val Pink40 = Color(0xFF7D5260)
 
 val LightPurple = Color(0xFFF7F2FF) //background
+//AppColors
+val Purple = Color(0xFF7D3C98) // buttons colors
 
-val Purple = Color(0xFFA259FF) // buttons colors
+const val previewColor = 0xFF491288

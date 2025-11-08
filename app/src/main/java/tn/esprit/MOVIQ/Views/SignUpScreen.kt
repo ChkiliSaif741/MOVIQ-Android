@@ -35,6 +35,7 @@ import tn.esprit.MOVIQ.ui.theme.Purple
 import tn.esprit.MOVIQ.ModelViews.isValidEmail
 import tn.esprit.MOVIQ.ModelViews.onCreateAccountClick
 import tn.esprit.MOVIQ.ui.theme.LocalAppDimens
+import tn.esprit.MOVIQ.ui.theme.previewColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -153,7 +154,7 @@ fun SignUpScreen(navController: NavHostController) {
             Spacer(modifier = Modifier.height(dimens.small3))
 
             Text(
-                text = "Create your\nPlanora account",
+                text = "Create your\nMOVIQ account",
                 fontSize = titleFontSize,
                 fontWeight = FontWeight.Bold,
                 color = Purple,
@@ -431,7 +432,8 @@ fun SignUpScreen(navController: NavHostController) {
             Spacer(modifier = Modifier.height(dimens.small3))
         }
     }
-}@Preview(showBackground = true)
+}
+@Preview(showBackground = true, backgroundColor = previewColor)
 @Composable
 fun SignUpScreenPreview() {
     SignUpScreen(rememberNavController())

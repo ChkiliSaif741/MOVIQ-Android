@@ -22,6 +22,7 @@ import androidx.navigation.compose.rememberNavController
 import tn.esprit.MOVIQ.ModelViews.resetPassword
 import tn.esprit.MOVIQ.ui.theme.LightPurple
 import tn.esprit.MOVIQ.ui.theme.Purple
+import tn.esprit.MOVIQ.ui.theme.previewColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -241,7 +242,7 @@ fun ResetPasswordScreen(navController: NavHostController) {
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, backgroundColor = previewColor)
 @Composable
 fun ResetPasswordScreenPreview() {
     ResetPasswordScreen(rememberNavController())

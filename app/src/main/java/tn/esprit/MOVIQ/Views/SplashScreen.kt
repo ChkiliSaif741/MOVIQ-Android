@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tn.esprit.MOVIQ.utils.KtorConfig
 import tn.esprit.MOVIQ.R
+import tn.esprit.MOVIQ.ui.theme.previewColor
 
 @Composable
 fun SplashScreen(navController: NavHostController) {
@@ -189,7 +190,7 @@ fun SplashScreen(navController: NavHostController) {
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, backgroundColor = previewColor)
 @Composable
 fun SplashScreenPreview() {
     SplashScreen(rememberNavController())
