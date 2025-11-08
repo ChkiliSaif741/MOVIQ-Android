@@ -93,4 +93,13 @@ dependencies {
     // For HLS playback support (optional)
     implementation("androidx.media3:media3-exoplayer-hls:$media3_version")
 
+    // Coil for image loading
+    implementation("io.coil-kt:coil-compose:2.5.0")
+    
+    // Accompanist Pager for swipeable pages
+    implementation("com.google.accompanist:accompanist-pager:0.32.0")
+    implementation("com.google.accompanist:accompanist-pager-indicators:0.32.0")
+
+    // Jetpack Compose Coil integration (for loading network images)
+    implementation("io.coil-kt:coil-compose:2.7.0")
 }

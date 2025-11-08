@@ -42,7 +42,7 @@ class MyNavItem(val icon: ImageVector, val title: String, val route: String)
 val bottomNavigationItems = listOf(
     MyNavItem(Icons.Outlined.Home, "Home", "home"),
     MyNavItem(Icons.Outlined.ShoppingCart, "Store", "home"),
-    MyNavItem(Icons.Outlined.AccountCircle, "Profile", "home")
+    MyNavItem(Icons.Outlined.AccountCircle, "Profile", "profile")
 )
 
 @Composable

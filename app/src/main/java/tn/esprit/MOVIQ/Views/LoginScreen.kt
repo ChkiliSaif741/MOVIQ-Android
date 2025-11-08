@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import tn.esprit.MOVIQ.ModelViews.AppViewModel
 import tn.esprit.MOVIQ.Models.UserLogin
 import tn.esprit.MOVIQ.services.AuthService
 import tn.esprit.MOVIQ.ui.theme.Purple
@@ -43,7 +44,7 @@ import tn.esprit.MOVIQ.ui.theme.previewColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LoginScreen(navController: NavHostController) {
+fun LoginScreen(navController: NavHostController, appViewModel: tn.esprit.MOVIQ.ModelViews.AppViewModel) {
 
 
     var email by remember { mutableStateOf("") }
@@ -62,6 +63,7 @@ fun LoginScreen(navController: NavHostController) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val authService = remember { AuthService() }
+    val userService = remember { tn.esprit.MOVIQ.services.UserService() }
 
     // Get dimensions from LocalAppDimens
     val dimens = LocalAppDimens.current
@@ -287,7 +289,9 @@ fun LoginScreen(navController: NavHostController) {
                             scope,
                             UserLogin(email, password),
                             authService,
-                            snackbarHostState
+                            snackbarHostState,
+                            appViewModel,
+                            userService
                         )
                     },
                     modifier = Modifier
@@ -429,5 +433,5 @@ fun LoginScreen(navController: NavHostController) {
 @Preview(showBackground = true, backgroundColor = previewColor)
 @Composable
 fun LoginScreenPreview() {
-    LoginScreen(rememberNavController())
+    //LoginScreen(rememberNavController())
 }

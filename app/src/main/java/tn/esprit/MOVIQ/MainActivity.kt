@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -23,15 +24,21 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import tn.esprit.gamerapp.utils.CustomBottomNavigationBar
 import tn.esprit.gamerapp.utils.CustomTopAppBar
+import tn.esprit.MOVIQ.ModelViews.AppViewModel
 import tn.esprit.MOVIQ.Views.ForgotPasswordScreen
 import tn.esprit.MOVIQ.Views.HomeScreen
 import tn.esprit.MOVIQ.Views.LoginScreen
+import tn.esprit.MOVIQ.Views.OnboardingScreen
+import tn.esprit.MOVIQ.Views.ProfileScreen
 import tn.esprit.MOVIQ.Views.ResetPasswordScreen
 import tn.esprit.MOVIQ.Views.SignUpScreen
 import tn.esprit.MOVIQ.Views.SplashScreen
 import tn.esprit.MOVIQ.Views.VerifyCodeScreen
 import tn.esprit.MOVIQ.Views.VideoBackground
+import tn.esprit.MOVIQ.Views.WelcomeScreen
 import tn.esprit.MOVIQ.ui.theme.PlanoraTheme
+import tn.esprit.MOVIQ.utils.KtorConfig
+import tn.esprit.MOVIQ.utils.TokenManager
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,72 +54,107 @@ class MainActivity : ComponentActivity() {
                 val scope = rememberCoroutineScope()
                 val videoUri = Uri.parse("android.resource://tn.esprit.MOVIQ/raw/background_video")
                 
+                // Initialize TokenManager
+                val tokenManager = remember { TokenManager(applicationContext) }
+                KtorConfig.tokenManager = tokenManager
+                
+                // Initialize AppViewModel
+                val appViewModel = remember { AppViewModel(tokenManager) }
+
                 Scaffold(
-                        modifier = Modifier.fillMaxSize(),
-                        bottomBar = {
-                            if (showBottomBar)
-                                CustomBottomNavigationBar(navController = navController) { text ->
-                                    title = text
-                                }
-                        },
-                        topBar = {
-                            if (showTopBar)
-                                CustomTopAppBar(navController)
-                        },
-                        snackbarHost = {
-                            SnackbarHost(snackbarHostState)
-                        }) { innerPadding ->
-                        VideoBackground(videoUri)
-                        NavHost(
-                            navController = navController,
-                            startDestination = "splash",
-                            modifier = Modifier.padding(innerPadding)
-                        ) {
-                            composable("splash") {
-                                showBottomBar = false
-                                showTopBar = false
-                                SplashScreen(navController)
+                    modifier = Modifier.fillMaxSize(),
+                    bottomBar = {
+                        if (showBottomBar)
+                            CustomBottomNavigationBar(navController = navController) { text ->
+                                title = text
                             }
-                            composable("register") {
-                                showBottomBar = false
-                                showTopBar = false
-                                SignUpScreen(navController)
-                            }
-                            composable("forgot-password") {
-                                showBottomBar = false
-                                showTopBar = false
-                                ForgotPasswordScreen(navController)
-                            }
-                            composable(
-                                route = "verify-code/{contact}/{isEmail}",
-                                arguments = listOf(
-                                    navArgument("contact") { type = NavType.StringType },
-                                    navArgument("isEmail") { type = NavType.BoolType }
-                                )
-                            ) { entry ->
-                                val contact = entry.arguments?.getString("contact") ?: ""
-                                val isEmail = entry.arguments?.getBoolean("isEmail") ?: true
-                                VerifyCodeScreen(navController, contact, isEmail)
-                            }
-                            composable("reset-password") {
-                                showBottomBar = false
-                                showTopBar = false
-
-                                ResetPasswordScreen(navController)
-                            }
-                            composable("login") {
-                                showBottomBar = false
-
-                                showTopBar = false
-                                LoginScreen(navController)
-                            }
-                            composable("home") {
-                                showBottomBar = true
-                                showTopBar = true
-                                HomeScreen(navController)
-                            }
+                    },
+                    topBar = {
+                        if (showTopBar)
+                            CustomTopAppBar(navController)
+                    },
+                    snackbarHost = {
+                        SnackbarHost(snackbarHostState)
+                    }) { innerPadding ->
+                    VideoBackground(videoUri)
+                    NavHost(
+                        navController = navController,
+                        startDestination = "splash",
+                        modifier = Modifier.padding(innerPadding)
+                    ) {
+                        composable("splash") {
+                            showBottomBar = false
+                            showTopBar = false
+                            SplashScreen(navController, appViewModel)
+                        }
+                        composable("register") {
+                            showBottomBar = false
+                            showTopBar = false
+                            SignUpScreen(navController)
+                        }
+                        composable("forgot-password") {
+                            showBottomBar = false
+                            showTopBar = false
+                            ForgotPasswordScreen(navController)
+                        }
+                        composable(
+                            route = "verify-code/{contact}/{isEmail}",
+                            arguments = listOf(
+                                navArgument("contact") { type = NavType.StringType },
+                                navArgument("isEmail") { type = NavType.BoolType }
+                            )
+                        ) { entry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            val contact = entry.arguments?.getString("contact") ?: ""
+                            val isEmail = entry.arguments?.getBoolean("isEmail") ?: true
+                            VerifyCodeScreen(navController, contact, isEmail)
+                        }
+                        composable("reset-password") {
+                            showBottomBar = false
+                            showTopBar = false
+                            ResetPasswordScreen(navController)
+                        }
+                        composable("login") {
+                            showBottomBar = false
+                            showTopBar = false
+                            LoginScreen(navController, appViewModel)
+                        }
+                        composable("home") {
+                            showBottomBar = true
+                            showTopBar = true
+                            HomeScreen(navController)
+                        }
+                        composable("onboarding/{username}") { entry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            val username = entry.arguments?.getString("username") ?: ""
+                            OnboardingScreen(navController, username, appViewModel)
+                        }
+                        composable(
+                            route = "welcome/{username}/{gender}/{date}/{bio}",
+                            arguments = listOf(
+                                navArgument("username") { type = NavType.StringType },
+                                navArgument("gender") { type = NavType.StringType },
+                                navArgument("date") { type = NavType.StringType },
+                                navArgument("bio") { type = NavType.StringType }
+                            )
+                        ) { entry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            val username = entry.arguments?.getString("username") ?: ""
+                            val gender = entry.arguments?.getString("gender") ?: ""
+                            val date = entry.arguments?.getString("date") ?: ""
+                            val bio = entry.arguments?.getString("bio") ?: ""
+                            WelcomeScreen(navController, username, gender, date, bio, appViewModel)
+                        }
+                        composable("profile") {
+                            showBottomBar = true
+                            showTopBar = false
+                            ProfileScreen(navController, appViewModel)
                         }
                     }
+                }
             }
         }
     }
