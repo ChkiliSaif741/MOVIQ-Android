@@ -1,5 +1,6 @@
 package tn.esprit.MOVIQ.Views
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,14 +62,18 @@ fun VerifyCodeScreen(
     // Create focus requesters for each box
     val focusRequesters = remember { List(6) { FocusRequester() } }
     val keyboardController = LocalSoftwareKeyboardController.current
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(LightPurple)
-            .padding(horizontal = dimens.medium2)
-            .padding(vertical = dimens.medium2)
+    
+    Box(
+        modifier = Modifier.fillMaxSize()
     ) {
+
+        // Content layer on top
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = dimens.medium2)
+                .padding(vertical = dimens.medium2)
+        ) {
         Spacer(modifier = Modifier.height(dimens.small3))
 
         IconButton(
@@ -179,10 +184,11 @@ fun VerifyCodeScreen(
                 .clickable { resendCode(email,isEmail) }
         )
     }
-
+    
     // Focus first field when screen opens
     LaunchedEffect(Unit) {
         focusRequesters.first().requestFocus()
+    }
     }
 }
 

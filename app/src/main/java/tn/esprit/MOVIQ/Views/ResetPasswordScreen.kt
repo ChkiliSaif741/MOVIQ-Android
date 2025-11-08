@@ -1,5 +1,6 @@
 package tn.esprit.MOVIQ.Views
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -71,13 +72,17 @@ fun ResetPasswordScreen(navController: NavHostController) {
     val isValid = passwordError == null && confirmPasswordError == null &&
             password.isNotEmpty() && confirmPassword.isNotEmpty() &&
             hasEditedNewPassword && hasEditedConfirmPassword
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(LightPurple)
-            .padding(24.dp)
+    
+    Box(
+        modifier = Modifier.fillMaxSize()
     ) {
+
+        // Content layer on top
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp)
+        ) {
         Spacer(modifier = Modifier.height(40.dp))
 
         // Back button
@@ -232,6 +237,7 @@ fun ResetPasswordScreen(navController: NavHostController) {
                 color = Color.White
             )
         }
+    }
     }
 }
 

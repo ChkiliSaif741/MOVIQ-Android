@@ -1,5 +1,6 @@
 package tn.esprit.MOVIQ
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -29,6 +30,7 @@ import tn.esprit.MOVIQ.Views.ResetPasswordScreen
 import tn.esprit.MOVIQ.Views.SignUpScreen
 import tn.esprit.MOVIQ.Views.SplashScreen
 import tn.esprit.MOVIQ.Views.VerifyCodeScreen
+import tn.esprit.MOVIQ.Views.VideoBackground
 import tn.esprit.MOVIQ.ui.theme.PlanoraTheme
 
 class MainActivity : ComponentActivity() {
@@ -43,6 +45,7 @@ class MainActivity : ComponentActivity() {
                 var showTopBar by remember { mutableStateOf(false) }
                 var title by remember { mutableStateOf("News") }
                 val scope = rememberCoroutineScope()
+                val videoUri = Uri.parse("android.resource://tn.esprit.MOVIQ/raw/background_video")
                 
                 Scaffold(
                         modifier = Modifier.fillMaxSize(),
@@ -59,6 +62,7 @@ class MainActivity : ComponentActivity() {
                         snackbarHost = {
                             SnackbarHost(snackbarHostState)
                         }) { innerPadding ->
+                        VideoBackground(videoUri)
                         NavHost(
                             navController = navController,
                             startDestination = "splash",

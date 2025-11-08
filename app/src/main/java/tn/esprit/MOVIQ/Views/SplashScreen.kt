@@ -47,23 +47,6 @@ fun SplashScreen(navController: NavHostController) {
     var subtitleAlpha by remember { mutableStateOf(0f) }
     var subtitleOffsetY by remember { mutableStateOf(20f) }
 
-    // Background gradient animation
-    val infiniteTransition = rememberInfiniteTransition(label = "background")
-    val animateBackground by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "backgroundAnimation"
-    )
-
-    // Animated gradient colors
-    val gradientColors = listOf(
-        Color(0xFFA259FF).copy(alpha = 1f - animateBackground * 0.3f),
-        Color(0xFFCBA0FF).copy(alpha = 0.7f + animateBackground * 0.3f)
-    )
 
     // Launch animations on appear
     LaunchedEffect(Unit) {
@@ -134,14 +117,7 @@ fun SplashScreen(navController: NavHostController) {
 
     Box(
         modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.linearGradient(
-                    colors = gradientColors,
-                    start = Offset(0f, 0f),
-                    end = Offset(1000f, 1000f)
-                )
-            ),
+            .fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
         Column(

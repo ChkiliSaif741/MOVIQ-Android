@@ -1,10 +1,13 @@
 package tn.esprit.MOVIQ.Views
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -113,17 +116,26 @@ fun SignUpScreen(navController: NavHostController) {
             fullName.isNotEmpty() && email.isNotEmpty() &&
             password.isNotEmpty() && confirmPassword.isNotEmpty() &&
             hasEditedName && hasEditedEmail && hasEditedPassword && hasEditedConfirm
+    
+    Box(
+        modifier = Modifier.fillMaxSize()
+    ) {
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { paddingValues ->
+        // SnackbarHost for displaying messages
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(16.dp)
+        )
+
+        // Content layer on top
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(LightPurple)
-                .padding(paddingValues)
                 .padding(horizontal = dimens.medium2)
                 .padding(vertical = dimens.medium2)
+                .verticalScroll(rememberScrollState())
         ) {
             Spacer(modifier = Modifier.height(dimens.small3))
 
@@ -419,9 +431,7 @@ fun SignUpScreen(navController: NavHostController) {
             Spacer(modifier = Modifier.height(dimens.small3))
         }
     }
-}
-
-@Preview(showBackground = true)
+}@Preview(showBackground = true)
 @Composable
 fun SignUpScreenPreview() {
     SignUpScreen(rememberNavController())

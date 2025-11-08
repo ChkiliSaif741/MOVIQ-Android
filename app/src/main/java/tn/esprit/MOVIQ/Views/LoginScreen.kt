@@ -5,8 +5,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Visibility
@@ -41,7 +43,7 @@ import tn.esprit.MOVIQ.R
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(navController: NavHostController) {
-    val videoUri = Uri.parse("android.resource://tn.esprit.MOVIQ/raw/background_video")
+
 
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -112,22 +114,26 @@ fun LoginScreen(navController: NavHostController) {
             email.isNotEmpty() && password.isNotEmpty() &&
             hasEditedEmail && hasEditedPassword
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { paddingValues ->
-        VideoBackground(videoUri)
-        Box(
+    Box(
+        modifier = Modifier.fillMaxSize()
+    ) {
+
+        // SnackbarHost for displaying messages
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(16.dp)
+        )
+
+        // Content layer on top
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-
-                .padding(paddingValues)
+                .padding(horizontal = dimens.medium2)
+                .padding(vertical = dimens.medium2)
+                .verticalScroll(rememberScrollState())
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = dimens.medium2)
-                    .padding(vertical = dimens.medium2)
-            ) {
                 // Title Section
                 Text(
                     text = "Log in to Planora",
@@ -417,7 +423,7 @@ fun LoginScreen(navController: NavHostController) {
             }
         }
     }
-}
+
 
 @Preview(showBackground = true)
 @Composable

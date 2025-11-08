@@ -1,5 +1,6 @@
 package tn.esprit.MOVIQ.Views
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -61,13 +62,17 @@ fun ForgotPasswordScreen(navController: NavHostController) {
 
     // Check if form is valid
     val isValid = inputError == null && inputValue.isNotEmpty() && hasEdited
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(LightPurple)
-            .padding(24.dp)
+    
+    Box(
+        modifier = Modifier.fillMaxSize()
     ) {
+
+        // Content layer on top
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp)
+        ) {
         Spacer(modifier = Modifier.height(40.dp))
 
         // Back button
@@ -267,6 +272,7 @@ fun ForgotPasswordScreen(navController: NavHostController) {
         }
 
         Spacer(modifier = Modifier.height(24.dp))
+        }
     }
 }
 
