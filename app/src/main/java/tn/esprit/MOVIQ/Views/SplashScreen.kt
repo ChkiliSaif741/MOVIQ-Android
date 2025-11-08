@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,13 +27,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tn.esprit.MOVIQ.ModelViews.AppViewModel
 import tn.esprit.MOVIQ.utils.KtorConfig
 import tn.esprit.MOVIQ.R
+import tn.esprit.MOVIQ.ui.theme.PrimaryPurple
 import tn.esprit.MOVIQ.ui.theme.previewColor
+import tn.esprit.MOVIQ.utils.TokenManager
 
 @Composable
-fun SplashScreen(navController: NavHostController) {
-    var isActive by remember { mutableStateOf(false) }
+fun SplashScreen(navController: NavHostController, appViewModel: AppViewModel) {
+    var showSplash by remember { mutableStateOf(true) }
 
     // Logo animation states
     var logoAlpha by remember { mutableStateOf(0f) }
@@ -102,96 +106,128 @@ fun SplashScreen(navController: NavHostController) {
             }
         }
 
-        // Check if user is logged in and navigate after 3 seconds
-        delay(3000)
-        val hasTokens = withContext(Dispatchers.IO) {
-            val accessToken = KtorConfig.tokenManager?.getAccessToken()
-            val refreshToken = KtorConfig.tokenManager?.getRefreshToken()
-            !accessToken.isNullOrEmpty() && !refreshToken.isNullOrEmpty()
-        }
-        isActive = true
-        val destination = if (hasTokens) "home" else "login"
-        navController.navigate(destination) {
-            popUpTo("splash") { inclusive = true }
+        // Wait for splash animation to finish
+        delay(3600)
+        showSplash = false
+    }
+
+    // Navigate based on auth state after splash
+    LaunchedEffect(showSplash, appViewModel.isCheckingAuth, appViewModel.isAuthenticated) {
+        if (!showSplash && !appViewModel.isCheckingAuth) {
+            when {
+                appViewModel.isAuthenticated && appViewModel.shouldShowOnboarding -> {
+                    val username = appViewModel.userProfile?.username ?: ""
+                    navController.navigate("onboarding/$username") {
+                        popUpTo("splash") { inclusive = true }
+                    }
+                }
+                appViewModel.isAuthenticated -> {
+                    navController.navigate("home") {
+                        popUpTo("splash") { inclusive = true }
+                    }
+                }
+                else -> {
+                    navController.navigate("login") {
+                        popUpTo("splash") { inclusive = true }
+                    }
+                }
+            }
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(20.dp)
+    if (showSplash) {
+        // Show splash animation
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
         ) {
-            // Logo container with animated circle background
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(180.dp)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier.padding(20.dp)
             ) {
-                // Animated circle background
+                // Logo container with animated circle background
                 Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(180.dp)
+                ) {
+                    // Animated circle background
+                    Box(
+                        modifier = Modifier
+                            .size(180.dp)
+                            .scale(circleScale * 1.2f)
+                            .alpha(circleAlpha)
+                            .background(
+                                color = Color.White.copy(alpha = 0.15f),
+                                shape = CircleShape
+                            )
+                    )
+
+                    // Logo
+                    Image(
+                        painter = painterResource(id = R.drawable.planora_logo),
+                        contentDescription = "MOVIQ Logo",
+                        modifier = Modifier
+                            .size(110.dp)
+                            .scale(logoScale)
+                            .alpha(logoAlpha)
+                            .shadow(
+                                elevation = 10.dp,
+                                shape = CircleShape,
+                                ambientColor = Color.White.copy(alpha = 0.3f),
+                                spotColor = Color.White.copy(alpha = 0.3f)
+                            )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // App name
+                Text(
+                    text = "MOVIQ",
+                    fontSize = 38.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Color.White,
                     modifier = Modifier
-                        .size(180.dp)
-                        .scale(circleScale * 1.2f)
-                        .alpha(circleAlpha)
-                        .background(
-                            color = Color.White.copy(alpha = 0.15f),
-                            shape = CircleShape
-                        )
+                        .alpha(titleAlpha)
+                        .offset(y = titleOffsetY.dp)
                 )
 
-                // Logo
-                Image(
-                    painter = painterResource(id = R.drawable.planora_logo),
-                    contentDescription = "Planora Logo",
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Tagline
+                Text(
+                    text = "Connecting unique talents with opportunity.",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Normal,
+                    color = Color.White.copy(alpha = 0.8f),
                     modifier = Modifier
-                        .size(110.dp)
-                        .scale(logoScale)
-                        .alpha(logoAlpha)
-                        .shadow(
-                            elevation = 10.dp,
-                            shape = CircleShape,
-                            ambientColor = Color.White.copy(alpha = 0.3f),
-                            spotColor = Color.White.copy(alpha = 0.3f)
-                        )
+                        .alpha(subtitleAlpha)
+                        .offset(y = subtitleOffsetY.dp)
                 )
             }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // App name
-            Text(
-                text = "Planora",
-                fontSize = 38.sp,
-                fontWeight = FontWeight.Black,
-                color = Color.White,
-                modifier = Modifier
-                    .alpha(titleAlpha)
-                    .offset(y = titleOffsetY.dp)
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Tagline
-            Text(
-                text = "Smart Planning, Simplified.",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Normal,
-                color = Color.White.copy(alpha = 0.8f),
-                modifier = Modifier
-                    .alpha(subtitleAlpha)
-                    .offset(y = subtitleOffsetY.dp)
-            )
+        }
+    } else if (appViewModel.isCheckingAuth) {
+        // Show loading screen
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                CircularProgressIndicator(
+                    color = PrimaryPurple,
+                    modifier = Modifier.size(48.dp)
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "Loading...",
+                    fontSize = 16.sp,
+                    color = Color.White
+                )
+            }
         }
     }
-}
-
-@Preview(showBackground = true, backgroundColor = previewColor)
-@Composable
-fun SplashScreenPreview() {
-    SplashScreen(rememberNavController())
 }

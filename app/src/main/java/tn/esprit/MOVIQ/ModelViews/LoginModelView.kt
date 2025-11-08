@@ -24,7 +24,9 @@ fun onLoginButtonClick(
     scope: CoroutineScope,
     userLogin: UserLogin,
     authService: AuthService,
-    snackbarHostState: SnackbarHostState
+    snackbarHostState: SnackbarHostState,
+    appViewModel: AppViewModel? = null,
+    userService: tn.esprit.MOVIQ.services.UserService? = null
 ) {
     if (isValid.value && !isLoading.value) {
         scope.launch {
@@ -44,9 +46,31 @@ fun onLoginButtonClick(
                     null  // expiresIn is not provided by backend
                 )
 
-                snackbarHostState.showSnackbar("Login successful!")
-                navController.navigate("home") {
-                    popUpTo("login") { inclusive = true }
+                // Fetch user profile
+                val profile = withContext(Dispatchers.IO) {
+                    userService?.getUserProfile(response.accessToken)
+                }
+
+                if (profile != null) {
+                    // Notify AppViewModel
+                    appViewModel?.onLoginSuccess(profile)
+
+                    // Navigate based on setup status
+                    if (profile.hasCompletedSetup) {
+                        snackbarHostState.showSnackbar("Login successful!")
+                        navController.navigate("home") {
+                            popUpTo("login") { inclusive = true }
+                        }
+                    } else {
+                        navController.navigate("onboarding/${profile.username}") {
+                            popUpTo("login") { inclusive = true }
+                        }
+                    }
+                } else {
+                    snackbarHostState.showSnackbar("Login successful!")
+                    navController.navigate("home") {
+                        popUpTo("login") { inclusive = true }
+                    }
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
