@@ -29,16 +29,17 @@ fun VideoBackground(videoUri: Uri) {
         }
     }
 
-    // Display video as background
+    // Display video as background - fills and crops to maintain aspect ratio
     AndroidView(
         factory = {
             PlayerView(context).apply {
                 player = exoPlayer
                 useController = false // Hide play/pause UI
-                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
+                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM // Crops to fill entire view
             }
         },
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier
+            .fillMaxSize()
     )
 
     // Release player when composable leaves composition
