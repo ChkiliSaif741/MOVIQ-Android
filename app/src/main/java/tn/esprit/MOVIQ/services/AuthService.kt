@@ -78,7 +78,7 @@ class AuthService {
         return client.post("$baseUrl/logout").body()
     }
 
-    suspend fun completeSetup(): Map<String, Boolean> {
+    suspend fun completeSetup(): Map<String, Any> {
         return client.post("$baseUrl/complete-setup").body()
     }
 }
