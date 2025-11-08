@@ -39,6 +39,7 @@ import tn.esprit.MOVIQ.ModelViews.signInWithFacebook
 import tn.esprit.MOVIQ.ModelViews.signInWithGmail
 import tn.esprit.MOVIQ.ui.theme.LocalAppDimens
 import tn.esprit.MOVIQ.R
+import tn.esprit.MOVIQ.ui.theme.previewColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -136,7 +137,7 @@ fun LoginScreen(navController: NavHostController) {
         ) {
                 // Title Section
                 Text(
-                    text = "Log in to Planora",
+                    text = "Log in to MOVIQ",
                     fontSize = titleFontSize,
                     fontWeight = FontWeight.Bold,
                     color = Purple
@@ -425,7 +426,7 @@ fun LoginScreen(navController: NavHostController) {
     }
 
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, backgroundColor = previewColor)
 @Composable
 fun LoginScreenPreview() {
     LoginScreen(rememberNavController())
