@@ -44,7 +44,7 @@ import tn.esprit.MOVIQ.ui.theme.previewColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LoginScreen(navController: NavHostController, appViewModel: tn.esprit.MOVIQ.ModelViews.AppViewModel) {
+fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
 
 
     var email by remember { mutableStateOf("") }
@@ -190,11 +190,16 @@ fun LoginScreen(navController: NavHostController, appViewModel: tn.esprit.MOVIQ.
                     isError = emailError != null,
                     enabled = !isLoading,
                     colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedBorderColor = if (emailError != null) Color.Red else Color(0xFFE0E0E0),
                         focusedBorderColor = if (emailError != null) Color.Red else Purple,
-                        unfocusedContainerColor = Color.White,
+                        unfocusedBorderColor = if (emailError != null) Color.Red else Color(0xFFE0E0E0),
+                        errorBorderColor = Color.Red,
+                        disabledBorderColor = Color(0xFFE0E0E0),
+
                         focusedContainerColor = Color.White,
-                        errorBorderColor = Color.Red
+                        unfocusedContainerColor = Color.White,
+                        errorContainerColor = Color.White,
+                        disabledContainerColor = Color.White,
+                        cursorColor = Purple
                     ),
                     trailingIcon = {
                         if (hasEditedEmail && emailError == null && email.isNotEmpty()) {
@@ -235,11 +240,16 @@ fun LoginScreen(navController: NavHostController, appViewModel: tn.esprit.MOVIQ.
                     visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None
                     else androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedBorderColor = if (passwordError != null) Color.Red else Color(0xFFE0E0E0),
                         focusedBorderColor = if (passwordError != null) Color.Red else Purple,
-                        unfocusedContainerColor = Color.White,
+                        unfocusedBorderColor = if (passwordError != null) Color.Red else Color(0xFFE0E0E0),
+                        errorBorderColor = Color.Red,
+                        disabledBorderColor = Color(0xFFE0E0E0),
+
                         focusedContainerColor = Color.White,
-                        errorBorderColor = Color.Red
+                        unfocusedContainerColor = Color.White,
+                        errorContainerColor = Color.White,
+                        disabledContainerColor = Color.White,
+                        cursorColor = Purple
                     ),
                     trailingIcon = {
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
@@ -433,5 +443,5 @@ fun LoginScreen(navController: NavHostController, appViewModel: tn.esprit.MOVIQ.
 @Preview(showBackground = true, backgroundColor = previewColor)
 @Composable
 fun LoginScreenPreview() {
-    //LoginScreen(rememberNavController())
+    LoginScreen(rememberNavController(),null)
 }
