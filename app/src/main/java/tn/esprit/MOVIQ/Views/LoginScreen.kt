@@ -40,6 +40,7 @@ import tn.esprit.MOVIQ.ModelViews.signInWithFacebook
 import tn.esprit.MOVIQ.ModelViews.signInWithGmail
 import tn.esprit.MOVIQ.ui.theme.LocalAppDimens
 import tn.esprit.MOVIQ.R
+import tn.esprit.MOVIQ.ui.theme.LightPurple
 import tn.esprit.MOVIQ.ui.theme.previewColor
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -142,7 +143,7 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                     text = "Log in to MOVIQ",
                     fontSize = titleFontSize,
                     fontWeight = FontWeight.Bold,
-                    color = Purple
+                    color = Color.White
                 )
 
                 Spacer(modifier = Modifier.height(dimens.small1))
@@ -276,7 +277,7 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                 // Forgot password
                 Text(
                     text = "Forgot password?",
-                    color = Purple,
+                    color = Color.White,
                     fontSize = subtitleFontSize,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -423,12 +424,12 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                 ) {
                     Text(
                         text = "Want to join Planora? ",
-                        color = Color.Black,
+                        color = LightPurple,
                         fontSize = subtitleFontSize
                     )
                     Text(
                         text = "Sign up",
-                        color = Purple,
+                        color = Color.White,
                         fontSize = subtitleFontSize,
                         fontWeight = FontWeight.SemiBold,
                         style = TextStyle(textDecoration = TextDecoration.Underline),

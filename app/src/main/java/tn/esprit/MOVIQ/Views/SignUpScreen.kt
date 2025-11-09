@@ -147,7 +147,7 @@ fun SignUpScreen(navController: NavHostController) {
                 Icon(
                     imageVector = Icons.Default.ArrowBack,
                     contentDescription = "Back",
-                    tint = Purple
+                    tint = LightPurple
                 )
             }
 
@@ -157,7 +157,7 @@ fun SignUpScreen(navController: NavHostController) {
                 text = "Create your\nMOVIQ account",
                 fontSize = titleFontSize,
                 fontWeight = FontWeight.Bold,
-                color = Purple,
+                color = Color.White,
                 lineHeight = if (isSmallScreen) 30.sp else 40.sp
             )
 
@@ -436,12 +436,12 @@ fun SignUpScreen(navController: NavHostController) {
             ) {
                 Text(
                     text = "Already have an account? ",
-                    color = Color.Black,
+                    color = LightPurple,
                     fontSize = subtitleFontSize
                 )
                 Text(
                     text = "Log in",
-                    color = Purple,
+                    color = Color.White,
                     fontSize = subtitleFontSize,
                     fontWeight = FontWeight.SemiBold,
                     style = TextStyle(textDecoration = TextDecoration.Underline),

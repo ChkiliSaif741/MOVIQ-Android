@@ -84,7 +84,7 @@ fun ForgotPasswordScreen(navController: NavHostController) {
             Icon(
                 imageVector = Icons.Default.ArrowBack,
                 contentDescription = "Back",
-                tint = Purple
+                tint = LightPurple
             )
         }
 
@@ -95,7 +95,7 @@ fun ForgotPasswordScreen(navController: NavHostController) {
             text = "Forgot Password?",
             fontSize = 32.sp,
             fontWeight = FontWeight.Bold,
-            color = Purple
+            color = Color.White
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -259,12 +259,12 @@ fun ForgotPasswordScreen(navController: NavHostController) {
         ) {
             Text(
                 text = "Remember your password? ",
-                color = Color.Black,
+                color = LightPurple,
                 fontSize = 16.sp
             )
             Text(
                 text = "Log in",
-                color = Purple,
+                color = Color.White,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 style = TextStyle(textDecoration = TextDecoration.Underline),

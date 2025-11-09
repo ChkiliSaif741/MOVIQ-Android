@@ -84,7 +84,7 @@ fun VerifyCodeScreen(
             Icon(
                 imageVector = Icons.Default.ArrowBack,
                 contentDescription = "Back",
-                tint = Purple
+                tint = LightPurple
             )
         }
 
@@ -94,7 +94,7 @@ fun VerifyCodeScreen(
             text = "Verify your code",
             fontSize = titleFontSize,
             fontWeight = FontWeight.Bold,
-            color = Purple
+            color = Color.White
         )
 
         Spacer(modifier = Modifier.height(dimens.small1))
@@ -159,7 +159,7 @@ fun VerifyCodeScreen(
                 .height(dimens.buttonHeight),
             enabled = isCodeComplete,
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (isCodeComplete) Purple else Color(0xFFC8A2FF),
+                containerColor = if (isCodeComplete) Color.White else Color(0xFFC8A2FF),
                 disabledContainerColor = Color(0xFFC8A2FF)
             ),
             shape = RoundedCornerShape(25.dp)
@@ -176,7 +176,7 @@ fun VerifyCodeScreen(
 
         Text(
             text = "Didn't receive the code? Resend",
-            color = Purple,
+            color = Color.White,
             fontSize = subtitleFontSize,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,

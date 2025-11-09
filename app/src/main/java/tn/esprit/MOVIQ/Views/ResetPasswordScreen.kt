@@ -73,7 +73,7 @@ fun ResetPasswordScreen(navController: NavHostController) {
     val isValid = passwordError == null && confirmPasswordError == null &&
             password.isNotEmpty() && confirmPassword.isNotEmpty() &&
             hasEditedNewPassword && hasEditedConfirmPassword
-    
+
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -94,7 +94,7 @@ fun ResetPasswordScreen(navController: NavHostController) {
             Icon(
                 imageVector = Icons.Default.ArrowBack,
                 contentDescription = "Back",
-                tint = Purple
+                tint = LightPurple
             )
         }
 
@@ -105,7 +105,7 @@ fun ResetPasswordScreen(navController: NavHostController) {
             text = "Reset Password",
             fontSize = 32.sp,
             fontWeight = FontWeight.Bold,
-            color = Purple
+            color = Color.White
         )
 
         Spacer(modifier = Modifier.height(8.dp))
