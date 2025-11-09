@@ -147,7 +147,7 @@ fun SignUpScreen(navController: NavHostController) {
                 Icon(
                     imageVector = Icons.Default.ArrowBack,
                     contentDescription = "Back",
-                    tint = Purple
+                    tint = LightPurple
                 )
             }
 
@@ -157,7 +157,7 @@ fun SignUpScreen(navController: NavHostController) {
                 text = "Create your\nMOVIQ account",
                 fontSize = titleFontSize,
                 fontWeight = FontWeight.Bold,
-                color = Purple,
+                color = Color.White,
                 lineHeight = if (isSmallScreen) 30.sp else 40.sp
             )
 
@@ -203,11 +203,16 @@ fun SignUpScreen(navController: NavHostController) {
                 isError = fullNameError != null,
                 enabled = !isLoading,
                 colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = if (fullNameError != null) Color.Red else Color(0xFFE0E0E0),
                     focusedBorderColor = if (fullNameError != null) Color.Red else Purple,
-                    unfocusedContainerColor = Color.White,
+                    unfocusedBorderColor = if (fullNameError != null) Color.Red else Color(0xFFE0E0E0),
+                    errorBorderColor = Color.Red,
+                    disabledBorderColor = Color(0xFFE0E0E0),
+
                     focusedContainerColor = Color.White,
-                    errorBorderColor = Color.Red
+                    unfocusedContainerColor = Color.White,
+                    errorContainerColor = Color.White,
+                    disabledContainerColor = Color.White,
+                    cursorColor = Purple
                 ),
                 trailingIcon = {
                     if (hasEditedName && fullNameError == null && fullName.isNotEmpty()) {
@@ -246,11 +251,16 @@ fun SignUpScreen(navController: NavHostController) {
                 isError = emailError != null,
                 enabled = !isLoading,
                 colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = if (emailError != null) Color.Red else Color(0xFFE0E0E0),
                     focusedBorderColor = if (emailError != null) Color.Red else Purple,
-                    unfocusedContainerColor = Color.White,
+                    unfocusedBorderColor = if (emailError != null) Color.Red else Color(0xFFE0E0E0),
+                    errorBorderColor = Color.Red,
+                    disabledBorderColor = Color(0xFFE0E0E0),
+
                     focusedContainerColor = Color.White,
-                    errorBorderColor = Color.Red
+                    unfocusedContainerColor = Color.White,
+                    errorContainerColor = Color.White,
+                    disabledContainerColor = Color.White,
+                    cursorColor = Purple
                 ),
                 trailingIcon = {
                     if (hasEditedEmail && emailError == null && email.isNotEmpty()) {
@@ -293,11 +303,16 @@ fun SignUpScreen(navController: NavHostController) {
                 visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None
                 else androidx.compose.ui.text.input.PasswordVisualTransformation(),
                 colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = if (passwordError != null) Color.Red else Color(0xFFE0E0E0),
                     focusedBorderColor = if (passwordError != null) Color.Red else Purple,
-                    unfocusedContainerColor = Color.White,
+                    unfocusedBorderColor = if (passwordError != null) Color.Red else Color(0xFFE0E0E0),
+                    errorBorderColor = Color.Red,
+                    disabledBorderColor = Color(0xFFE0E0E0),
+
                     focusedContainerColor = Color.White,
-                    errorBorderColor = Color.Red
+                    unfocusedContainerColor = Color.White,
+                    errorContainerColor = Color.White,
+                    disabledContainerColor = Color.White,
+                    cursorColor = Purple
                 ),
                 trailingIcon = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -339,11 +354,16 @@ fun SignUpScreen(navController: NavHostController) {
                 visualTransformation = if (confirmPasswordVisible) androidx.compose.ui.text.input.VisualTransformation.None
                 else androidx.compose.ui.text.input.PasswordVisualTransformation(),
                 colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = if (confirmPasswordError != null) Color.Red else Color(0xFFE0E0E0),
                     focusedBorderColor = if (confirmPasswordError != null) Color.Red else Purple,
-                    unfocusedContainerColor = Color.White,
+                    unfocusedBorderColor = if (confirmPasswordError != null) Color.Red else Color(0xFFE0E0E0),
+                    errorBorderColor = Color.Red,
+                    disabledBorderColor = Color(0xFFE0E0E0),
+
                     focusedContainerColor = Color.White,
-                    errorBorderColor = Color.Red
+                    unfocusedContainerColor = Color.White,
+                    errorContainerColor = Color.White,
+                    disabledContainerColor = Color.White,
+                    cursorColor = Purple
                 ),
                 trailingIcon = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -416,12 +436,12 @@ fun SignUpScreen(navController: NavHostController) {
             ) {
                 Text(
                     text = "Already have an account? ",
-                    color = Color.Black,
+                    color = LightPurple,
                     fontSize = subtitleFontSize
                 )
                 Text(
                     text = "Log in",
-                    color = Purple,
+                    color = Color.White,
                     fontSize = subtitleFontSize,
                     fontWeight = FontWeight.SemiBold,
                     style = TextStyle(textDecoration = TextDecoration.Underline),

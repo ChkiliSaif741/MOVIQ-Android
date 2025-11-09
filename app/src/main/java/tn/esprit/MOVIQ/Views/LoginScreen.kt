@@ -40,11 +40,12 @@ import tn.esprit.MOVIQ.ModelViews.signInWithFacebook
 import tn.esprit.MOVIQ.ModelViews.signInWithGmail
 import tn.esprit.MOVIQ.ui.theme.LocalAppDimens
 import tn.esprit.MOVIQ.R
+import tn.esprit.MOVIQ.ui.theme.LightPurple
 import tn.esprit.MOVIQ.ui.theme.previewColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LoginScreen(navController: NavHostController, appViewModel: tn.esprit.MOVIQ.ModelViews.AppViewModel) {
+fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
 
 
     var email by remember { mutableStateOf("") }
@@ -142,7 +143,7 @@ fun LoginScreen(navController: NavHostController, appViewModel: tn.esprit.MOVIQ.
                     text = "Log in to MOVIQ",
                     fontSize = titleFontSize,
                     fontWeight = FontWeight.Bold,
-                    color = Purple
+                    color = Color.White
                 )
 
                 Spacer(modifier = Modifier.height(dimens.small1))
@@ -190,11 +191,16 @@ fun LoginScreen(navController: NavHostController, appViewModel: tn.esprit.MOVIQ.
                     isError = emailError != null,
                     enabled = !isLoading,
                     colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedBorderColor = if (emailError != null) Color.Red else Color(0xFFE0E0E0),
                         focusedBorderColor = if (emailError != null) Color.Red else Purple,
-                        unfocusedContainerColor = Color.White,
+                        unfocusedBorderColor = if (emailError != null) Color.Red else Color(0xFFE0E0E0),
+                        errorBorderColor = Color.Red,
+                        disabledBorderColor = Color(0xFFE0E0E0),
+
                         focusedContainerColor = Color.White,
-                        errorBorderColor = Color.Red
+                        unfocusedContainerColor = Color.White,
+                        errorContainerColor = Color.White,
+                        disabledContainerColor = Color.White,
+                        cursorColor = Purple
                     ),
                     trailingIcon = {
                         if (hasEditedEmail && emailError == null && email.isNotEmpty()) {
@@ -235,11 +241,16 @@ fun LoginScreen(navController: NavHostController, appViewModel: tn.esprit.MOVIQ.
                     visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None
                     else androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedBorderColor = if (passwordError != null) Color.Red else Color(0xFFE0E0E0),
                         focusedBorderColor = if (passwordError != null) Color.Red else Purple,
-                        unfocusedContainerColor = Color.White,
+                        unfocusedBorderColor = if (passwordError != null) Color.Red else Color(0xFFE0E0E0),
+                        errorBorderColor = Color.Red,
+                        disabledBorderColor = Color(0xFFE0E0E0),
+
                         focusedContainerColor = Color.White,
-                        errorBorderColor = Color.Red
+                        unfocusedContainerColor = Color.White,
+                        errorContainerColor = Color.White,
+                        disabledContainerColor = Color.White,
+                        cursorColor = Purple
                     ),
                     trailingIcon = {
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
@@ -266,7 +277,7 @@ fun LoginScreen(navController: NavHostController, appViewModel: tn.esprit.MOVIQ.
                 // Forgot password
                 Text(
                     text = "Forgot password?",
-                    color = Purple,
+                    color = Color.White,
                     fontSize = subtitleFontSize,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -413,12 +424,12 @@ fun LoginScreen(navController: NavHostController, appViewModel: tn.esprit.MOVIQ.
                 ) {
                     Text(
                         text = "Want to join Planora? ",
-                        color = Color.Black,
+                        color = LightPurple,
                         fontSize = subtitleFontSize
                     )
                     Text(
                         text = "Sign up",
-                        color = Purple,
+                        color = Color.White,
                         fontSize = subtitleFontSize,
                         fontWeight = FontWeight.SemiBold,
                         style = TextStyle(textDecoration = TextDecoration.Underline),
@@ -433,5 +444,5 @@ fun LoginScreen(navController: NavHostController, appViewModel: tn.esprit.MOVIQ.
 @Preview(showBackground = true, backgroundColor = previewColor)
 @Composable
 fun LoginScreenPreview() {
-    //LoginScreen(rememberNavController())
+    LoginScreen(rememberNavController(),null)
 }
