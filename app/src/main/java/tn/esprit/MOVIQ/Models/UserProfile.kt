@@ -16,6 +16,7 @@ data class UserProfile(
 )
 @Serializable
 data class UpdateUserData(
+    val username: String? = null,
     val dateOfBirth: String,
     val gender: String,
     val bio: String? = null

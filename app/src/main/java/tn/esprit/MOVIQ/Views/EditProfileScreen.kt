@@ -112,10 +112,8 @@ fun EditProfileScreen(
                     focusedLabelColor = PrimaryPurple,
                     cursorColor = PrimaryPurple,
                     unfocusedContainerColor = Color.White,
-                    focusedContainerColor = Color.White,
-                    disabledContainerColor = Color.White
-                ),
-                enabled = false // Username typically shouldn't be changed
+                    focusedContainerColor = Color.White
+                )
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -252,6 +250,7 @@ fun EditProfileScreen(
                             val accessToken = KtorConfig.tokenManager?.getAccessToken()
                             if (accessToken != null && selectedDate != null) {
                                 val updateData = UpdateUserData(
+                                    username = username.ifEmpty { null },
                                     dateOfBirth = dateFormat.format(selectedDate!!),
                                     gender = selectedGender,
                                     bio = bio.ifEmpty { null }
