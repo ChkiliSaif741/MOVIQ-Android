@@ -165,7 +165,7 @@ fun SplashScreen(navController: NavHostController, appViewModel: AppViewModel) {
 
                     // Logo
                     Image(
-                        painter = painterResource(id = R.drawable.planora_logo),
+                        painter = painterResource(id = R.drawable.logo_movie),
                         contentDescription = "MOVIQ Logo",
                         modifier = Modifier
                             .size(110.dp)

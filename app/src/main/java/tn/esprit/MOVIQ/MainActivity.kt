@@ -25,7 +25,10 @@ import androidx.navigation.navArgument
 import tn.esprit.gamerapp.utils.CustomBottomNavigationBar
 import tn.esprit.gamerapp.utils.CustomTopAppBar
 import tn.esprit.MOVIQ.ModelViews.AppViewModel
+import tn.esprit.MOVIQ.Views.CommunityScreen
+import tn.esprit.MOVIQ.Views.DiscoverScreen
 import tn.esprit.MOVIQ.Views.ForgotPasswordScreen
+import tn.esprit.MOVIQ.Views.GamesScreen
 import tn.esprit.MOVIQ.Views.HomeScreen
 import tn.esprit.MOVIQ.Views.LoginScreen
 import tn.esprit.MOVIQ.Views.OnboardingScreen
@@ -122,8 +125,23 @@ class MainActivity : ComponentActivity() {
                         }
                         composable("home") {
                             showBottomBar = true
-                            showTopBar = true
+                            showTopBar = false
                             HomeScreen(navController)
+                        }
+                        composable("Discover") {
+                            showBottomBar = true
+                            showTopBar = false
+                            DiscoverScreen(navController)
+                        }
+                        composable("Community") {
+                            showBottomBar = true
+                            showTopBar = false
+                            CommunityScreen(navController)
+                        }
+                        composable("Games") {
+                            showBottomBar = true
+                            showTopBar = false
+                            GamesScreen(navController)
                         }
                         composable("onboarding/{username}") { entry ->
                             showBottomBar = false

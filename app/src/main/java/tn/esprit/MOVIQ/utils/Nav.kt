@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Games
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -41,7 +44,9 @@ class MyNavItem(val icon: ImageVector, val title: String, val route: String)
 
 val bottomNavigationItems = listOf(
     MyNavItem(Icons.Outlined.Home, "Home", "home"),
-    MyNavItem(Icons.Outlined.ShoppingCart, "Store", "home"),
+    MyNavItem(Icons.Outlined.Search, "Discover", "Discover"),
+    MyNavItem(Icons.Outlined.People, "Community", "Community"),
+    MyNavItem(Icons.Outlined.Games, "Games", "Games"),
     MyNavItem(Icons.Outlined.AccountCircle, "Profile", "profile")
 )
 
@@ -80,7 +85,7 @@ fun CustomTopAppBar(navController: NavHostController) {
     var showAlert by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val authService = remember { AuthService() }
-    
+
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Purple,
@@ -97,7 +102,7 @@ fun CustomTopAppBar(navController: NavHostController) {
                 DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
                     DropdownMenuItem(
                         text = { Text("Logout") },
-                        onClick = { 
+                        onClick = {
                             expanded = false
                             showAlert = true
                         }
