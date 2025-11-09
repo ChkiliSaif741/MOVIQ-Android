@@ -27,6 +27,7 @@ import tn.esprit.MOVIQ.utils.CustomTopAppBar
 import tn.esprit.MOVIQ.ModelViews.AppViewModel
 import tn.esprit.MOVIQ.Views.CommunityScreen
 import tn.esprit.MOVIQ.Views.DiscoverScreen
+import tn.esprit.MOVIQ.Views.EditProfileScreen
 import tn.esprit.MOVIQ.Views.ForgotPasswordScreen
 import tn.esprit.MOVIQ.Views.GamesScreen
 import tn.esprit.MOVIQ.Views.HomeScreen
@@ -169,6 +170,12 @@ class MainActivity : ComponentActivity() {
                             showTopBar = false
                             showAnimatedBack = false
                             ProfileScreen(navController, appViewModel)
+                        }
+                        composable("edit-profile") {
+                            showBottomBar = true
+                            showTopBar = false
+                            showAnimatedBack = false
+                            EditProfileScreen(navController, appViewModel)
                         }
                         composable("Discover") {
                             showBottomBar = true

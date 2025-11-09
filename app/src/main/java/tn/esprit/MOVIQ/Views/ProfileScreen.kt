@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -50,7 +51,7 @@ fun ProfileScreen(
                 text = "Profile",
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
-                color = PrimaryPurple
+                color = Color.White
             )
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -75,7 +76,8 @@ fun ProfileScreen(
             Text(
                 text = userProfile?.username ?: "User",
                 fontSize = 24.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color = Color.White
             )
 
             // Email
@@ -117,6 +119,26 @@ fun ProfileScreen(
             }
 
             Spacer(modifier = Modifier.height(32.dp))
+
+            // Edit Profile Button
+            OutlinedButton(
+                onClick = {
+                    navController.navigate("edit-profile")
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = Color.White
+                )
+            ) {
+                Icon(Icons.Default.Edit, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Edit Profile", fontSize = 16.sp)
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Logout Button
             Button(
