@@ -1,146 +1,188 @@
-package tn.esprit.gamerapp.utils
+package tn.esprit.MOVIQ.utils
 
-
-import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Games
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.ShoppingCart
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import tn.esprit.MOVIQ.ModelViews.onLogoutClick
-import tn.esprit.MOVIQ.services.AuthService
-import tn.esprit.MOVIQ.ui.theme.Purple
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
+import kotlinx.coroutines.launch
+import tn.esprit.MOVIQ.R
 
-
+// MARK: - Model
 class MyNavItem(val icon: ImageVector, val title: String, val route: String)
 
 val bottomNavigationItems = listOf(
     MyNavItem(Icons.Outlined.Home, "Home", "home"),
-    MyNavItem(Icons.Outlined.ShoppingCart, "Store", "home"),
+    MyNavItem(Icons.Outlined.Search, "Discover", "Discover"),
+    MyNavItem(Icons.Outlined.People, "Community", "Community"),
+    MyNavItem(Icons.Outlined.Games, "Games", "Games"),
     MyNavItem(Icons.Outlined.AccountCircle, "Profile", "profile")
 )
 
+// MARK: - Custom Bottom Navigation Bar
 @Composable
-fun CustomBottomNavigationBar(navController: NavHostController, onPageChange: (text: String) -> Unit) {
+fun CustomBottomNavigationBar(
+    navController: NavController,
+    onTitleChange: (String) -> Unit
+) {
+    val currentRoute = navController.currentBackStackEntryFlow.collectAsState(null).value?.destination?.route
 
-    val currentDestination = navController.currentBackStackEntryAsState().value?.destination
-
-    NavigationBar(containerColor = Purple) {
-        bottomNavigationItems.forEachIndexed { index, item ->
-            NavigationBarItem(
-                selected = currentDestination?.route == item.route,
-                onClick = {
-                    navController.navigate(item.route) {
-                        popUpTo(navController.graph.startDestinationId)
-                        launchSingleTop = true
-                        onPageChange(item.title)
-                    }
-                },
-                icon = { Icon(item.icon, contentDescription = item.title) },
-                label = { Text(item.title) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Color.White,
-                    unselectedIconColor = Color.Black,
-                    selectedTextColor = Color.White,
-                )
-            )
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 8.dp)
+            .shadow(8.dp, RoundedCornerShape(24.dp)),
+        color = Color.Black.copy(alpha = 0.35f),
+        shape = RoundedCornerShape(24.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp, horizontal = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            bottomNavigationItems.forEach { item ->
+                val selected = currentRoute == item.route
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable {
+                            onTitleChange(item.title)
+                            if (currentRoute != item.route) {
+                                navController.navigate(item.route) {
+                                    popUpTo(navController.graph.startDestinationId) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        item.icon,
+                        contentDescription = item.title,
+                        tint = if (selected) Color.White else Color.Gray.copy(alpha = 0.8f),
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = item.title,
+                        fontSize = 11.sp,
+                        color = if (selected) Color.White else Color.Gray.copy(alpha = 0.8f)
+                    )
+                }
+            }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+// MARK: - Custom Top App Bar
 @Composable
-fun CustomTopAppBar(navController: NavHostController) {
-    var expanded by remember { mutableStateOf(false) }
-    var showAlert by remember { mutableStateOf(false) }
+fun CustomTopAppBar(navController: NavController) {
+    var showMenu by remember { mutableStateOf(false) }
+    var showLogoutDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val authService = remember { AuthService() }
-    
-    TopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Purple,
-        ),
-        title = { Text("Planora", color = Color.White) },
-        actions = {
-            Box {
-                IconButton(onClick = {
-                    expanded = !expanded
-                }) {
-                    Icon(imageVector = Icons.Filled.MoreVert, contentDescription = "", tint = Color.White)
-                }
 
-                DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Logout") },
-                        onClick = { 
-                            expanded = false
-                            showAlert = true
-                        }
-                    )
-                }
+    Box {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color.Black.copy(alpha = 0.45f))
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "MOVIQ",
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            IconButton(onClick = { showMenu = !showMenu }) {
+                Icon(
+                    Icons.Default.Menu,
+                    contentDescription = "Menu",
+                    tint = Color.White
+                )
+            }
+        }
 
-                if (showAlert) {
-                    AlertDialog(
-                        title = { Text("Logout") },
-                        text = { Text("Are you sure you want to logout?") },
-                        onDismissRequest = {
-                            showAlert = false
+        AnimatedVisibility(
+            visible = showMenu,
+            enter = androidx.compose.animation.fadeIn(tween(250)),
+            exit = androidx.compose.animation.fadeOut(tween(250))
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .align(Alignment.TopEnd),
+                horizontalAlignment = Alignment.End
+            ) {
+                Spacer(modifier = Modifier.height(60.dp))
+                Box(
+                    modifier = Modifier
+                        .background(Color.White, shape = RoundedCornerShape(10.dp))
+                        .shadow(4.dp)
+                ) {
+                    TextButton(
+                        onClick = {
+                            showLogoutDialog = true
+                            showMenu = false
                         },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                showAlert = false
-                                onLogoutClick(navController, scope, authService)
-                            }) {
-                                Text("Yes")
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = {
-                                showAlert = false
-                            }) {
-                                Text("No")
-                            }
-                        })
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                    ) {
+                        Text(text = "Logout", color = Color.Black)
+                    }
                 }
             }
-
         }
-    )
-}
+    }
 
-@Preview
-@Composable
-fun PreviewTopBar(){
-    CustomTopAppBar(rememberNavController())
-}
-
-@Preview
-@Composable
-fun PreviewNavBar(){
-    CustomBottomNavigationBar(rememberNavController()) { }
+    if (showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogoutDialog = false },
+            title = { Text("Logout") },
+            text = { Text("Are you sure you want to logout?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showLogoutDialog = false
+                    scope.launch {
+                        // Redirige vers l’écran de login
+                        navController.navigate("login") {
+                            popUpTo("home") { inclusive = true }
+                        }
+                    }
+                }) {
+                    Text("Yes", color = Color.Red)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutDialog = false }) {
+                    Text("No")
+                }
+            }
+        )
+    }
 }

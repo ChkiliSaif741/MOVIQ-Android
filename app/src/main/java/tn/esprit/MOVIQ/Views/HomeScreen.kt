@@ -29,45 +29,7 @@ fun HomeScreen(navController: NavController) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = "Welcome to MOVIQ!",
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White
-        )
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = "You have completed the setup successfully",
-            fontSize = 16.sp,
-            color = Color.White.copy(alpha = 0.8f)
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        Button(
-            onClick = { navController.navigate("profile") },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = PrimaryPurple
-            ),
-            shape = CircleShape,
-            modifier = Modifier
-                .fillMaxWidth(0.6f)
-                .height(50.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Person,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "View Profile",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
     }
 }
 

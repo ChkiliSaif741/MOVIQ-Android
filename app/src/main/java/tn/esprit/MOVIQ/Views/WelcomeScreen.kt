@@ -24,6 +24,7 @@ import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.ModelViews.AppViewModel
+import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
 import tn.esprit.MOVIQ.services.AuthService
 import tn.esprit.MOVIQ.services.UserService
 import tn.esprit.MOVIQ.ui.theme.PrimaryPurple
@@ -42,7 +43,7 @@ fun WelcomeScreen(
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val userService = remember { UserService() }
@@ -86,10 +87,10 @@ fun WelcomeScreen(
 
                     // Complete setup
                     authService.completeSetup()
-                    
+
                     // Notify AppViewModel
                     appViewModel.onSetupComplete()
-                    
+
                     // Navigate to home
                     navController.navigate("home") {
                         popUpTo(0) { inclusive = true }
@@ -102,7 +103,6 @@ fun WelcomeScreen(
             }
         }
     }
-
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
