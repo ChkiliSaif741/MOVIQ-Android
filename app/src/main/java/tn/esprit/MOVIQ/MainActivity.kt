@@ -22,8 +22,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import tn.esprit.gamerapp.utils.CustomBottomNavigationBar
-import tn.esprit.gamerapp.utils.CustomTopAppBar
+import tn.esprit.MOVIQ.utils.CustomBottomNavigationBar
+import tn.esprit.MOVIQ.utils.CustomTopAppBar
 import tn.esprit.MOVIQ.ModelViews.AppViewModel
 import tn.esprit.MOVIQ.Views.CommunityScreen
 import tn.esprit.MOVIQ.Views.DiscoverScreen
@@ -39,10 +39,11 @@ import tn.esprit.MOVIQ.Views.SplashScreen
 import tn.esprit.MOVIQ.Views.VerifyCodeScreen
 import tn.esprit.MOVIQ.Views.VideoBackground
 import tn.esprit.MOVIQ.Views.WelcomeScreen
+import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
 import tn.esprit.MOVIQ.ui.theme.PlanoraTheme
 import tn.esprit.MOVIQ.utils.KtorConfig
 import tn.esprit.MOVIQ.utils.TokenManager
-import tn.esprit.gamerapp.utils.bottomNavigationItems
+import tn.esprit.MOVIQ.utils.bottomNavigationItems
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,15 +57,16 @@ class MainActivity : ComponentActivity() {
                 var showTopBar by remember { mutableStateOf(false) }
                 var title by remember { mutableStateOf("News") }
                 val scope = rememberCoroutineScope()
+                var showAnimatedBack by remember { mutableStateOf(false) }
                 val videoUri = Uri.parse("android.resource://tn.esprit.MOVIQ/raw/background_video")
-                
+
                 // Initialize TokenManager
                 val tokenManager = remember { TokenManager(applicationContext) }
                 KtorConfig.tokenManager = tokenManager
-                
+
                 // Initialize AppViewModel
                 val appViewModel = remember { AppViewModel(tokenManager) }
-
+                if (showAnimatedBack) AnimatedBackground()
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     bottomBar = {
@@ -89,16 +91,19 @@ class MainActivity : ComponentActivity() {
                         composable("splash") {
                             showBottomBar = false
                             showTopBar = false
+                            showAnimatedBack = false
                             SplashScreen(navController, appViewModel)
                         }
                         composable("register") {
                             showBottomBar = false
                             showTopBar = false
+                            showAnimatedBack = false
                             SignUpScreen(navController)
                         }
                         composable("forgot-password") {
                             showBottomBar = false
                             showTopBar = false
+                            showAnimatedBack = false
                             ForgotPasswordScreen(navController)
                         }
                         composable(
@@ -110,6 +115,7 @@ class MainActivity : ComponentActivity() {
                         ) { entry ->
                             showBottomBar = false
                             showTopBar = false
+                            showAnimatedBack = true
                             val contact = entry.arguments?.getString("contact") ?: ""
                             val isEmail = entry.arguments?.getBoolean("isEmail") ?: true
                             VerifyCodeScreen(navController, contact, isEmail)
@@ -117,21 +123,25 @@ class MainActivity : ComponentActivity() {
                         composable("reset-password") {
                             showBottomBar = false
                             showTopBar = false
+                            showAnimatedBack = false
                             ResetPasswordScreen(navController)
                         }
                         composable("login") {
                             showBottomBar = false
                             showTopBar = false
+                            showAnimatedBack = false
                             LoginScreen(navController, appViewModel)
                         }
                         composable("home") {
                             showBottomBar = true
                             showTopBar = false
+                            showAnimatedBack = false
                             HomeScreen(navController)
                         }
                         composable("onboarding/{username}") { entry ->
                             showBottomBar = false
                             showTopBar = false
+                            showAnimatedBack = false
                             val username = entry.arguments?.getString("username") ?: ""
                             OnboardingScreen(navController, username, appViewModel)
                         }
@@ -146,30 +156,36 @@ class MainActivity : ComponentActivity() {
                         ) { entry ->
                             showBottomBar = false
                             showTopBar = false
+                            showAnimatedBack = false
                             val username = entry.arguments?.getString("username") ?: ""
                             val gender = entry.arguments?.getString("gender") ?: ""
                             val date = entry.arguments?.getString("date") ?: ""
                             val bio = entry.arguments?.getString("bio") ?: ""
+                            AnimatedBackground()
                             WelcomeScreen(navController, username, gender, date, bio, appViewModel)
                         }
                         composable("profile") {
                             showBottomBar = true
                             showTopBar = false
+                            showAnimatedBack = false
                             ProfileScreen(navController, appViewModel)
                         }
                         composable("Discover") {
                             showBottomBar = true
                             showTopBar = false
+                            showAnimatedBack = false
                             DiscoverScreen(navController)
                         }
                         composable("Community") {
                             showBottomBar = true
                             showTopBar = false
+                            showAnimatedBack = false
                             CommunityScreen(navController)
                         }
                         composable("Games") {
                             showBottomBar = true
                             showTopBar = false
+                            showAnimatedBack = false
                             GamesScreen(navController)
                         }
                     }

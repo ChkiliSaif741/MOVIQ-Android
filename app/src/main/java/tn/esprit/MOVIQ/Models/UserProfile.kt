@@ -1,6 +1,7 @@
 package tn.esprit.MOVIQ.Models
 
 import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.Serializable
 
 data class UserProfile(
     @SerializedName("_id")
@@ -13,7 +14,7 @@ data class UserProfile(
     val avatar: String? = null,
     val hasCompletedSetup: Boolean = false
 )
-
+@Serializable
 data class UpdateUserData(
     val dateOfBirth: String,
     val gender: String,
