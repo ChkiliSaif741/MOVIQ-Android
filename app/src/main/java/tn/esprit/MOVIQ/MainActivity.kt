@@ -42,6 +42,7 @@ import tn.esprit.MOVIQ.Views.WelcomeScreen
 import tn.esprit.MOVIQ.ui.theme.PlanoraTheme
 import tn.esprit.MOVIQ.utils.KtorConfig
 import tn.esprit.MOVIQ.utils.TokenManager
+import tn.esprit.gamerapp.utils.bottomNavigationItems
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -128,21 +129,6 @@ class MainActivity : ComponentActivity() {
                             showTopBar = false
                             HomeScreen(navController)
                         }
-                        composable("Discover") {
-                            showBottomBar = true
-                            showTopBar = false
-                            DiscoverScreen(navController)
-                        }
-                        composable("Community") {
-                            showBottomBar = true
-                            showTopBar = false
-                            CommunityScreen(navController)
-                        }
-                        composable("Games") {
-                            showBottomBar = true
-                            showTopBar = false
-                            GamesScreen(navController)
-                        }
                         composable("onboarding/{username}") { entry ->
                             showBottomBar = false
                             showTopBar = false
@@ -170,6 +156,21 @@ class MainActivity : ComponentActivity() {
                             showBottomBar = true
                             showTopBar = false
                             ProfileScreen(navController, appViewModel)
+                        }
+                        composable("Discover") {
+                            showBottomBar = true
+                            showTopBar = false
+                            DiscoverScreen(navController)
+                        }
+                        composable("Community") {
+                            showBottomBar = true
+                            showTopBar = false
+                            CommunityScreen(navController)
+                        }
+                        composable("Games") {
+                            showBottomBar = true
+                            showTopBar = false
+                            GamesScreen(navController)
                         }
                     }
                 }
