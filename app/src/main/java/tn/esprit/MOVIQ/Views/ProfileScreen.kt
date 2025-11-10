@@ -237,7 +237,10 @@ fun ProfileScreen(
                 onClick = {
                     scope.launch {
                         isLoggingOut = true
+                        
+                        // Logout (includes clearing Remember Me credentials)
                         appViewModel.logout()
+                        
                         navController.navigate("login") {
                             popUpTo(0) { inclusive = true }
                         }

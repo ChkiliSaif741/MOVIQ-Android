@@ -21,12 +21,20 @@ class UserService {
     private val client = KtorConfig.client
     private val baseUrl = KtorConfig.BASE_URL + "/user"
 
-    suspend fun getUserProfile(accessToken: String): UserProfile {
-        return client.get("$baseUrl/me") {
+    suspend fun getUserProfile(accessToken: String): UserProfile? {
+        val response = client.get("$baseUrl/me") {
             headers {
                 append(HttpHeaders.Authorization, "Bearer $accessToken")
             }
-        }.body()
+        }
+
+        val errorBody = try {
+            response.body<UserProfile>()
+        } catch (e: Exception) {
+            null
+        }
+
+        return errorBody
     }
 
     suspend fun updateUserProfile(accessToken: String, updateData: UpdateUserData): UserProfile {
@@ -44,7 +52,8 @@ class UserService {
             headers {
                 append(HttpHeaders.Authorization, "Bearer $accessToken")
             }
-            setBody(MultiPartFormDataContent(
+            setBody(
+                MultiPartFormDataContent(
                 formData {
                     append("file", imageFile.readBytes(), Headers.build {
                         append(HttpHeaders.ContentType, "image/jpeg")
