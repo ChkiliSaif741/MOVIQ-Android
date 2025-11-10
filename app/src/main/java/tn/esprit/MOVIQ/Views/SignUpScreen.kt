@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.Models.UserSignUp
 import tn.esprit.MOVIQ.services.AuthService
 import tn.esprit.MOVIQ.ui.theme.LightPurple
@@ -391,16 +392,29 @@ fun SignUpScreen(navController: NavHostController) {
 
             Button(
                 onClick = {
-                    onCreateAccountClick(
-                        navController,
-                        mutableStateOf(isValid),
-                        mutableStateOf(isLoading),
-                        mutableStateOf(errorMessage),
-                        scope,
-                        UserSignUp(fullName, email, password),
-                        authService,
-                        snackbarHostState
-                    )
+                    scope.launch {
+                        isLoading = true
+                        errorMessage = null
+                        try {
+
+                            authService.signUp(UserSignUp(fullName, email, password))
+
+                            snackbarHostState.showSnackbar("Account created successfully!")
+                            navController.navigate("login") {
+                                popUpTo("register") { inclusive = true }
+                            }
+                        } catch (e: Exception) {
+                            errorMessage = when {
+                                e.message?.contains("Email already in use", ignoreCase = true) == true -> "This email is already registered. Please use a different email or try logging in."
+                                e.message?.contains("409") == true -> "Email already exists."
+                                e.message?.contains("400") == true -> "Email already in use. Please try a different email."
+                                e.message?.contains("Network") == true -> "Network error. Please check your connection."
+                                else -> "Registration failed. Please try again."
+                            }
+                        } finally {
+                            isLoading = false
+                        }
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()

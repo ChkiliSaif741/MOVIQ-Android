@@ -31,7 +31,9 @@ fun onCreateAccountClick(
                 }
             } catch (e: Exception) {
                 errorMessage.value = when {
+                    e.message?.contains("Email already in use", ignoreCase = true) == true -> "This email is already registered. Please use a different email or try logging in."
                     e.message?.contains("409") == true -> "Email already exists."
+                    e.message?.contains("400") == true -> "Email already in use. Please try a different email."
                     e.message?.contains("Network") == true -> "Network error. Please check your connection."
                     else -> "Registration failed. Please try again."
                 }

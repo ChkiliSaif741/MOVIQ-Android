@@ -34,7 +34,6 @@ import tn.esprit.MOVIQ.ModelViews.AppViewModel
 import tn.esprit.MOVIQ.Models.UserLogin
 import tn.esprit.MOVIQ.services.AuthService
 import tn.esprit.MOVIQ.ui.theme.Purple
-import tn.esprit.MOVIQ.ModelViews.isValidEmail
 import tn.esprit.MOVIQ.ModelViews.onLoginButtonClick
 import tn.esprit.MOVIQ.ModelViews.signInWithFacebook
 import tn.esprit.MOVIQ.ModelViews.signInWithGmail
@@ -89,29 +88,6 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
         else -> 16.sp
     }
 
-    // Validation function
-    fun validate() {
-        emailError = null
-        passwordError = null
-
-        // Validate email in real-time if user has started typing
-        if (hasEditedEmail) {
-            when {
-                email.isEmpty() -> emailError = "Email is required."
-                !isValidEmail(email) -> emailError = "Invalid email format."
-                else -> emailError = null
-            }
-        }
-
-        // Validate password in real-time if user has started typing
-        if (hasEditedPassword) {
-            when {
-                password.isEmpty() -> passwordError = "Password is required."
-                password.length < 6 -> passwordError = "At least 6 characters."
-                else -> passwordError = null
-            }
-        }
-    }
 
     // Check if form is valid
     val isValid = emailError == null && passwordError == null &&
@@ -180,9 +156,7 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                     value = email,
                     onValueChange = {
                         email = it
-                        hasEditedEmail = true
                         errorMessage = null
-                        validate()
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     label = { Text("Email", color = Color.Gray) },
@@ -229,9 +203,7 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                     value = password,
                     onValueChange = {
                         password = it
-                        hasEditedPassword = true
                         errorMessage = null
-                        validate()
                     },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Password", color = Color.Gray) },
@@ -310,7 +282,7 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                         .height(dimens.buttonHeight),
                     enabled = isValid && !isLoading,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isValid && !isLoading) Purple else Color(0xFFC8A2FF),
+                        containerColor = if (!isLoading) Purple else Color(0xFFC8A2FF),
                         disabledContainerColor = Color(0xFFC8A2FF)
                     ),
                     shape = RoundedCornerShape(25.dp)
