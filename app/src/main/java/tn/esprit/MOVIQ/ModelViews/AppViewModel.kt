@@ -48,10 +48,10 @@ class AppViewModel(
                 } else {
                     // Validate token with backend
                     println("✅ Token found - validating with backend...")
-                    try {
-                        val profile = userService.getUserProfile(accessToken)
-                        userProfile = profile
+                    val profile = userService.getUserProfile(accessToken)
 
+                    if (profile != null){
+                        userProfile = profile
                         if (profile.hasCompletedSetup) {
                             println("✅ User authenticated and setup complete - navigating to Home")
                             isAuthenticated = true
@@ -61,20 +61,10 @@ class AppViewModel(
                             isAuthenticated = true
                             shouldShowOnboarding = true
                         }
-                    } catch (e: Exception) {
-                        if (e.message?.contains("401") == true) {
-                            // Token is invalid, clear it
-                            println("❌ Token is invalid or expired - user needs to login")
-                            tokenManager.clearTokens()
+                    } else {
                             isAuthenticated = false
                             shouldShowOnboarding = false
-                        } else {
-                            // Network error, allow offline access
-                            println("⚠️ Network error, allowing offline access")
-                            isAuthenticated = true
-                            shouldShowOnboarding = false
                         }
-                    }
                 }
             } catch (e: Exception) {
                 println("❌ Error checking authentication: ${e.message}")

@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -30,11 +31,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.ModelViews.AppViewModel
 import tn.esprit.MOVIQ.Models.UserLogin
 import tn.esprit.MOVIQ.services.AuthService
 import tn.esprit.MOVIQ.ui.theme.Purple
-import tn.esprit.MOVIQ.ModelViews.isValidEmail
 import tn.esprit.MOVIQ.ModelViews.onLoginButtonClick
 import tn.esprit.MOVIQ.ModelViews.signInWithFacebook
 import tn.esprit.MOVIQ.ModelViews.signInWithGmail
@@ -42,6 +43,7 @@ import tn.esprit.MOVIQ.ui.theme.LocalAppDimens
 import tn.esprit.MOVIQ.R
 import tn.esprit.MOVIQ.ui.theme.LightPurple
 import tn.esprit.MOVIQ.ui.theme.previewColor
+import tn.esprit.MOVIQ.utils.KtorConfig.tokenManager
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,6 +53,7 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+    var rememberMe by remember { mutableStateOf(false) }
 
     var hasEditedEmail by remember { mutableStateOf(false) }
     var hasEditedPassword by remember { mutableStateOf(false) }
@@ -89,29 +92,6 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
         else -> 16.sp
     }
 
-    // Validation function
-    fun validate() {
-        emailError = null
-        passwordError = null
-
-        // Validate email in real-time if user has started typing
-        if (hasEditedEmail) {
-            when {
-                email.isEmpty() -> emailError = "Email is required."
-                !isValidEmail(email) -> emailError = "Invalid email format."
-                else -> emailError = null
-            }
-        }
-
-        // Validate password in real-time if user has started typing
-        if (hasEditedPassword) {
-            when {
-                password.isEmpty() -> passwordError = "Password is required."
-                password.length < 6 -> passwordError = "At least 6 characters."
-                else -> passwordError = null
-            }
-        }
-    }
 
     // Check if form is valid
     val isValid = emailError == null && passwordError == null &&
@@ -182,7 +162,6 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                         email = it
                         hasEditedEmail = true
                         errorMessage = null
-                        validate()
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     label = { Text("Email", color = Color.Gray) },
@@ -231,7 +210,6 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                         password = it
                         hasEditedPassword = true
                         errorMessage = null
-                        validate()
                     },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Password", color = Color.Gray) },
@@ -272,20 +250,46 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                     }
                 )
 
-                Spacer(modifier = Modifier.height(dimens.small3))
+                Spacer(modifier = Modifier.height(dimens.small2))
 
-                // Forgot password
-                Text(
-                    text = "Forgot password?",
-                    color = Color.White,
-                    fontSize = subtitleFontSize,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { navController.navigate("forgot-password") },
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.SemiBold,
-                    style = TextStyle(textDecoration = TextDecoration.Underline)
-                )
+                // Remember Me and Forgot Password Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Remember Me checkbox
+                    Row(
+                        modifier = Modifier.clickable { rememberMe = !rememberMe },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = rememberMe,
+                            onCheckedChange = { rememberMe = it },
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = Purple,
+                                uncheckedColor = Color.Gray,
+                                checkmarkColor = Color.White
+                            )
+                        )
+                        Text(
+                            text = "Remember me",
+                            color = Color.White,
+                            fontSize = subtitleFontSize,
+                            modifier = Modifier.padding(start = 4.dp)
+                        )
+                    }
+                    
+                    // Forgot password
+                    Text(
+                        text = "Forgot password?",
+                        color = Color.White,
+                        fontSize = subtitleFontSize,
+                        modifier = Modifier.clickable { navController.navigate("forgot-password") },
+                        fontWeight = FontWeight.SemiBold,
+                        style = TextStyle(textDecoration = TextDecoration.Underline)
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(dimens.small3))
 
@@ -293,9 +297,9 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                 Button(
                     onClick = {
                         onLoginButtonClick(
-                            navController,
-                            mutableStateOf(isValid),
+                            navController = navController,
                             mutableStateOf(isLoading),
+                            mutableStateOf(rememberMe),
                             mutableStateOf(errorMessage),
                             scope,
                             UserLogin(email, password),
@@ -310,7 +314,7 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                         .height(dimens.buttonHeight),
                     enabled = isValid && !isLoading,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isValid && !isLoading) Purple else Color(0xFFC8A2FF),
+                        containerColor = if (!isLoading) Purple else Color(0xFFC8A2FF),
                         disabledContainerColor = Color(0xFFC8A2FF)
                     ),
                     shape = RoundedCornerShape(25.dp)
@@ -339,7 +343,7 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Divider(
+                    HorizontalDivider(
                         modifier = Modifier.weight(1f),
                         color = Color.Gray.copy(alpha = 0.3f),
                         thickness = 1.dp
@@ -352,7 +356,7 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                             fontSize = subtitleFontSize
                         )
                     )
-                    Divider(
+                    HorizontalDivider(
                         modifier = Modifier.weight(1f),
                         color = Color.Gray.copy(alpha = 0.3f),
                         thickness = 1.dp
@@ -423,7 +427,7 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                     horizontalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = "Want to join Planora? ",
+                        text = "Want to join MOVIQ? ",
                         color = LightPurple,
                         fontSize = subtitleFontSize
                     )

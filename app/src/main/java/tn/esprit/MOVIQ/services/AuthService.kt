@@ -43,11 +43,30 @@ class AuthService {
     }
 
     suspend fun signUp(user: UserSignUp) {
-        return client.post("$baseUrl/signup") {
+        val response: HttpResponse = client.post("$baseUrl/signup") {
             contentType(ContentType.Application.Json)
             accept(ContentType.Application.Json)
             setBody(user)
-        }.body()
+        }
+        
+        println("🔍 SignUp Response Status: ${response.status.value}")
+        println("🔍 SignUp Response Body: ${response.body<String>()}")
+        
+        // Check if response is successful
+        if (response.status.value !in 200..299) {
+            val errorBody = try {
+                response.body<Map<String, Any>>()
+            } catch (e: Exception) {
+                println("❌ Error parsing error body: ${e.message}")
+                mapOf("message" to "Sign up failed")
+            }
+            
+            val errorMessage = errorBody["message"]?.toString() ?: "Sign up failed"
+            println("❌ Throwing exception: $errorMessage")
+            throw Exception(errorMessage)
+        }
+        
+        println("✅ SignUp successful")
     }
 
     suspend fun sendOtp(sendOtp: OtpSend) {
