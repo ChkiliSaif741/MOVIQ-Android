@@ -44,6 +44,7 @@ fun EditProfileScreen(
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var successMessage by remember { mutableStateOf<String?>(null) }
+    var dateError by remember { mutableStateOf<String?>(null) }
 
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
     val displayDateFormat = remember { SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()) }
@@ -146,6 +147,18 @@ fun EditProfileScreen(
                     )
                 }
             }
+            
+            // Date Error Message
+            dateError?.let {
+                Text(
+                    text = it,
+                    color = Color.Red,
+                    fontSize = 12.sp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 4.dp, top = 4.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -245,9 +258,38 @@ fun EditProfileScreen(
                         isLoading = true
                         errorMessage = null
                         successMessage = null
+                        dateError = null
 
                         try {
                             val accessToken = KtorConfig.tokenManager?.getAccessToken()
+                            
+                            // Validate date is not in the future
+                            if (selectedDate != null) {
+                                val today = Calendar.getInstance().apply {
+                                    set(Calendar.HOUR_OF_DAY, 23)
+                                    set(Calendar.MINUTE, 59)
+                                    set(Calendar.SECOND, 59)
+                                    set(Calendar.MILLISECOND, 999)
+                                }.time
+                                
+                                if (selectedDate!!.after(today)) {
+                                    dateError = "Date of birth cannot be in the future"
+                                    isLoading = false
+                                    return@launch
+                                }
+                                
+                                // Check minimum age (optional - 13 years old)
+                                val minAgeDate = Calendar.getInstance().apply {
+                                    add(Calendar.YEAR, -13)
+                                }.time
+                                
+                                if (selectedDate!!.after(minAgeDate)) {
+                                    dateError = "You must be at least 13 years old"
+                                    isLoading = false
+                                    return@launch
+                                }
+                            }
+                            
                             if (accessToken != null && selectedDate != null) {
                                 val updateData = UpdateUserData(
                                     username = username.ifEmpty { null },
@@ -277,7 +319,7 @@ fun EditProfileScreen(
                         }
                     }
                 },
-                enabled = !isLoading && selectedDate != null && selectedGender.isNotEmpty(),
+                enabled = !isLoading && selectedDate != null && selectedGender.isNotEmpty() && dateError == null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
@@ -306,14 +348,38 @@ fun EditProfileScreen(
         // Date Picker Dialog
         if (showDatePicker) {
             val datePickerState = rememberDatePickerState(
-                initialSelectedDateMillis = selectedDate?.time
+                initialSelectedDateMillis = selectedDate?.time,
+                yearRange = IntRange(1900, Calendar.getInstance().get(Calendar.YEAR))
             )
             DatePickerDialog(
                 onDismissRequest = { showDatePicker = false },
                 confirmButton = {
                     TextButton(onClick = {
-                        datePickerState.selectedDateMillis?.let {
-                            selectedDate = Date(it)
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            val selected = Date(millis)
+                            val today = Calendar.getInstance().apply {
+                                set(Calendar.HOUR_OF_DAY, 23)
+                                set(Calendar.MINUTE, 59)
+                                set(Calendar.SECOND, 59)
+                                set(Calendar.MILLISECOND, 999)
+                            }.time
+                            
+                            // Validate date before setting
+                            if (selected.after(today)) {
+                                dateError = "Date of birth cannot be in the future"
+                            } else {
+                                // Check minimum age (13 years)
+                                val minAgeDate = Calendar.getInstance().apply {
+                                    add(Calendar.YEAR, -13)
+                                }.time
+                                
+                                if (selected.after(minAgeDate)) {
+                                    dateError = "You must be at least 13 years old"
+                                } else {
+                                    selectedDate = selected
+                                    dateError = null
+                                }
+                            }
                         }
                         showDatePicker = false
                     }) {
