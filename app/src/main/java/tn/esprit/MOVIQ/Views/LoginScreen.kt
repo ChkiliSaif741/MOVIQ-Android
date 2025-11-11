@@ -68,6 +68,7 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
     val snackbarHostState = remember { SnackbarHostState() }
     val authService = remember { AuthService() }
     val userService = remember { tn.esprit.MOVIQ.services.UserService() }
+    val context = LocalContext.current
 
     // Get dimensions from LocalAppDimens
     val dimens = LocalAppDimens.current
@@ -395,7 +396,7 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
 
                 // Sign in with Google
                 OutlinedButton(
-                    onClick = { signInWithGmail() },
+                    onClick = { signInWithGmail(context) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(dimens.buttonHeight),

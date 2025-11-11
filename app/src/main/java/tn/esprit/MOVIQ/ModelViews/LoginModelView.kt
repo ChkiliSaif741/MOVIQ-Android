@@ -1,5 +1,7 @@
 package tn.esprit.MOVIQ.ModelViews
 
+import android.content.Context
+import android.util.Log
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.MutableState
 import androidx.navigation.NavController
@@ -9,6 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tn.esprit.MOVIQ.Models.UserLogin
 import tn.esprit.MOVIQ.services.AuthService
+import tn.esprit.MOVIQ.utils.GoogleAuthHelper
 import tn.esprit.MOVIQ.utils.KtorConfig
 import tn.esprit.MOVIQ.utils.KtorConfig.tokenManager
 
@@ -96,6 +99,65 @@ fun signInWithFacebook(){
 
 }
 
-fun signInWithGmail(){
+fun signInWithGmail(context: Context){
+    GoogleAuthHelper.initiateGoogleLogin(context)
+}
 
+// Handle Google OAuth callback - Exchange authorization code for tokens
+fun handleGoogleAuthCallback(
+    authCode: String,
+    navController: NavController,
+    scope: CoroutineScope,
+    authService: AuthService,
+    snackbarHostState: SnackbarHostState,
+    appViewModel: AppViewModel? = null,
+    userService: tn.esprit.MOVIQ.services.UserService? = null
+) {
+    scope.launch {
+        try {
+            Log.d("GoogleAuth", "Exchanging auth code for tokens: $authCode")
+            
+            // Exchange auth code for tokens
+            val response = authService.exchangeGoogleCode(authCode)
+            Log.d("GoogleAuth", "Received response: ${response.message}")
+            
+            // Save tokens to TokenManager
+            tokenManager?.saveTokens(
+                response.accessToken,
+                response.refreshToken,
+                null
+            )
+            Log.d("GoogleAuth", "Tokens saved successfully")
+
+            // Fetch user profile
+            val profile = userService?.getUserProfile(response.accessToken)
+            Log.d("GoogleAuth", "User profile fetched: ${profile?.username}")
+
+            if (profile != null) {
+                // Update AppViewModel with user profile
+                appViewModel?.onLoginSuccess(profile)
+
+                // Navigate based on setup status
+                if (profile.hasCompletedSetup) {
+                    snackbarHostState.showSnackbar("Google login successful!")
+                    navController.navigate("home") {
+                        popUpTo("login") { inclusive = true }
+                    }
+                } else {
+                    navController.navigate("improvedOnboarding") {
+                        popUpTo("login") { inclusive = true }
+                    }
+                }
+            } else {
+                snackbarHostState.showSnackbar("Google login successful!")
+                navController.navigate("home") {
+                    popUpTo("login") { inclusive = true }
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Log.e("GoogleAuth", "Authentication error: ${e.message}", e)
+            snackbarHostState.showSnackbar("Google authentication failed: ${e.message}")
+        }
+    }
 }
