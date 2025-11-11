@@ -35,14 +35,27 @@ fun IntroOnboardingScreen(
 ) {
     val pagerState = rememberPagerState()
     val scope = rememberCoroutineScope()
-    
-    // Auto-advance timer
-    LaunchedEffect(pagerState.currentPage) {
-        delay(4000) // 4 seconds per page
-        if (pagerState.currentPage < introPages.size - 1) {
-            pagerState.animateScrollToPage(pagerState.currentPage + 1)
-        } else {
-            onComplete()
+
+    // Improved auto-advance with proper animation
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(4000) // 4 seconds per page
+            val nextPage = (pagerState.currentPage + 1) % introPages.size
+
+            if (nextPage == 0) {
+                // Completed the intro
+                onComplete()
+                break
+            } else {
+                // Smooth animation with custom duration
+                pagerState.animateScrollToPage(
+                    page = nextPage,
+                    animationSpec = tween(
+                        durationMillis = 600,
+                        easing = FastOutSlowInEasing
+                    )
+                )
+            }
         }
     }
 
@@ -56,7 +69,8 @@ fun IntroOnboardingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(bottom = 80.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Top
         ) {
             Spacer(modifier = Modifier.height(60.dp))
 
@@ -73,9 +87,21 @@ fun IntroOnboardingScreen(
             HorizontalPager(
                 count = introPages.size,
                 state = pagerState,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) { page ->
-                IntroPageContent(introPages[page])
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    // Key is important for proper recomposition
+                    IntroPageContent(
+                        page = introPages[page],
+                        key = page
+                    )
+                }
             }
 
             // Indicateurs de page
@@ -89,28 +115,29 @@ fun IntroOnboardingScreen(
                 modifier = Modifier.padding(16.dp)
             )
 
-            Spacer(modifier = Modifier.height(80.dp))
+            Spacer(modifier = Modifier.height(40.dp))
         }
     }
 }
 
 @Composable
-fun IntroPageContent(page: IntroPage) {
-    var animate by remember { mutableStateOf(false) }
-    
-    LaunchedEffect(Unit) {
+fun IntroPageContent(page: IntroPage, key: Int) {
+    // Use key to reset animation state when page changes
+    var animate by remember(key) { mutableStateOf(false) }
+
+    LaunchedEffect(key) {
+        animate = false
+        delay(100) // Small delay before animating in
         animate = true
     }
 
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 40.dp),
+            .fillMaxWidth()
+            .wrapContentHeight(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Spacer(modifier = Modifier.weight(1f))
-        
         // Icon avec animation
         AnimatedIcon(
             iconName = page.iconName,
@@ -122,7 +149,12 @@ fun IntroPageContent(page: IntroPage) {
         // Title
         AnimatedVisibility(
             visible = animate,
-            enter = fadeIn() + slideInVertically(initialOffsetY = { 20 })
+            enter = fadeIn(
+                animationSpec = tween(durationMillis = 600, delayMillis = 200)
+            ) + slideInVertically(
+                initialOffsetY = { 20 },
+                animationSpec = tween(durationMillis = 600, delayMillis = 200)
+            )
         ) {
             Text(
                 text = page.title,
@@ -130,7 +162,9 @@ fun IntroPageContent(page: IntroPage) {
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 30.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 32.dp)
             )
         }
 
@@ -139,8 +173,12 @@ fun IntroPageContent(page: IntroPage) {
         // Description
         AnimatedVisibility(
             visible = animate,
-            enter = fadeIn(animationSpec = tween(durationMillis = 800, delayMillis = 200)) +
-                    slideInVertically(initialOffsetY = { 20 })
+            enter = fadeIn(
+                animationSpec = tween(durationMillis = 600, delayMillis = 400)
+            ) + slideInVertically(
+                initialOffsetY = { 30 },
+                animationSpec = tween(durationMillis = 600, delayMillis = 400)
+            )
         ) {
             Text(
                 text = page.description,
@@ -148,11 +186,11 @@ fun IntroPageContent(page: IntroPage) {
                 color = Color.White.copy(alpha = 0.9f),
                 textAlign = TextAlign.Center,
                 lineHeight = 22.sp,
-                modifier = Modifier.padding(horizontal = 40.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 32.dp)
             )
         }
-
-        Spacer(modifier = Modifier.weight(1f))
     }
 }
 
@@ -252,7 +290,7 @@ fun getIconForName(iconName: String): ImageVector {
 fun SimpleMovieBackground() {
     // Animated background similar to iOS SimpleMovieBackground
     val infiniteTransition = rememberInfiniteTransition(label = "background")
-    
+
     val offset1 by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 1000f,
@@ -262,7 +300,7 @@ fun SimpleMovieBackground() {
         ),
         label = "offset1"
     )
-    
+
     val offset2 by infiniteTransition.animateFloat(
         initialValue = 500f,
         targetValue = -500f,
@@ -286,19 +324,19 @@ fun SimpleMovieBackground() {
                 )
             )
     ) {
-        // Column 1
+        // Column 1 - Left side
         Column(
             modifier = Modifier
                 .fillMaxHeight()
-                .width(120.dp)
-                .offset(y = offset1.dp)
-                .alpha(0.3f),
+                .width(100.dp)
+                .offset(x = (-30).dp, y = offset1.dp)
+                .alpha(0.25f),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             repeat(10) { index ->
                 Box(
                     modifier = Modifier
-                        .size(100.dp, 150.dp)
+                        .size(90.dp, 140.dp)
                         .background(
                             brush = Brush.linearGradient(
                                 colors = when (index % 4) {
@@ -314,19 +352,20 @@ fun SimpleMovieBackground() {
             }
         }
 
-        // Column 2
+        // Column 2 - Right side
         Column(
             modifier = Modifier
                 .fillMaxHeight()
-                .width(120.dp)
-                .offset(x = 130.dp, y = offset2.dp)
-                .alpha(0.3f),
+                .width(100.dp)
+                .align(Alignment.TopEnd)
+                .offset(x = 30.dp, y = offset2.dp)
+                .alpha(0.25f),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             repeat(10) { index ->
                 Box(
                     modifier = Modifier
-                        .size(100.dp, 150.dp)
+                        .size(90.dp, 140.dp)
                         .background(
                             brush = Brush.linearGradient(
                                 colors = when (index % 4) {
@@ -342,19 +381,20 @@ fun SimpleMovieBackground() {
             }
         }
 
-        // Column 3
+        // Column 3 - Far right (partially off-screen)
         Column(
             modifier = Modifier
                 .fillMaxHeight()
-                .width(120.dp)
-                .offset(x = 260.dp, y = (-offset1 + 300).dp)
-                .alpha(0.3f),
+                .width(100.dp)
+                .align(Alignment.TopEnd)
+                .offset(x = 130.dp, y = (-offset1 + 300).dp)
+                .alpha(0.2f),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             repeat(10) { index ->
                 Box(
                     modifier = Modifier
-                        .size(100.dp, 150.dp)
+                        .size(90.dp, 140.dp)
                         .background(
                             brush = Brush.linearGradient(
                                 colors = when (index % 4) {
@@ -374,7 +414,7 @@ fun SimpleMovieBackground() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.5f))
+                .background(Color.Black.copy(alpha = 0.6f))
         )
     }
 }
