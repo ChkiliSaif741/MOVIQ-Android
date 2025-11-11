@@ -232,6 +232,60 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(30.dp))
 
+            // 🎬 Preferences & Settings
+            Text(
+                text = "Preferences & Settings",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp)
+            )
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                userProfile?.country?.let {
+                    GlassInfoCard(
+                        icon = "flag",
+                        label = "Country",
+                        value = it
+                    )
+                }
+
+                userProfile?.favoriteGenres?.let { genres ->
+                    if (genres.isNotEmpty()) {
+                        GlassInfoCard(
+                            icon = "movie",
+                            label = "Favorite Genres",
+                            value = genres.joinToString(" • ")
+                        )
+                    }
+                }
+
+                userProfile?.preferredLanguages?.let { languages ->
+                    if (languages.isNotEmpty()) {
+                        GlassInfoCard(
+                            icon = "language",
+                            label = "Preferred Languages",
+                            value = languages.joinToString(" • ")
+                        )
+                    }
+                }
+
+                userProfile?.watchFrequency?.let {
+                    GlassInfoCard(
+                        icon = "tv",
+                        label = "Watch Frequency",
+                        value = it
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(30.dp))
+
             // 🚪 Logout
             Button(
                 onClick = {
@@ -359,6 +413,10 @@ fun getIconEmoji(icon: String): String {
         "wc" -> "⚧"
         "calendar" -> "📅"
         "quote" -> "💬"
+        "flag" -> "🏁"
+        "movie" -> "🎬"
+        "language" -> "🌐"
+        "tv" -> "📺"
         else -> "ℹ️"
     }
 }

@@ -55,6 +55,7 @@ dependencies {
 
     //ROOM Dependency
     implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.appcompat)
     ksp(libs.androidx.room.compiler)
 
     //KTOR Dependency
@@ -76,8 +77,13 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
+    
+    // Accompanist Pager for IntroOnboarding
+    implementation("com.google.accompanist:accompanist-pager:0.34.0")
+    implementation("com.google.accompanist:accompanist-pager-indicators:0.34.0")
 
-
+    // Chrome Custom Tabs for OAuth
+    implementation("androidx.browser:browser:1.8.0")
 
     val media3_version = "1.4.0" // You can check for the latest version
 

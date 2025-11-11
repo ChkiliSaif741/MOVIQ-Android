@@ -100,4 +100,27 @@ class AuthService {
     suspend fun completeSetup(): Map<String, Any> {
         return client.post("$baseUrl/complete-setup").body()
     }
+
+    // Google OAuth - returns the authorization URL
+    fun getGoogleAuthUrl(): String {
+        return "$baseUrl/google"
+    }
+
+    // Handle Google OAuth callback - Exchange code for tokens
+    suspend fun exchangeGoogleCode(code: String): LoginResponse {
+        try {
+            val response = client.post("$baseUrl/google/exchange-code?code=$code") {
+                contentType(ContentType.Application.Json)
+                accept(ContentType.Application.Json)
+            }
+            
+            if (response.status.value !in 200..299) {
+                throw Exception("Google authentication failed with status: ${response.status.value}")
+            }
+            
+            return response.body()
+        } catch (e: Exception) {
+            throw Exception("Google authentication failed: ${e.message}")
+        }
+    }
 }

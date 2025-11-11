@@ -1,15 +1,18 @@
 package tn.esprit.MOVIQ
 
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,15 +25,23 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.utils.CustomBottomNavigationBar
 import tn.esprit.MOVIQ.utils.CustomTopAppBar
 import tn.esprit.MOVIQ.ModelViews.AppViewModel
+import tn.esprit.MOVIQ.ModelViews.handleGoogleAuthCallback
+import tn.esprit.MOVIQ.services.AuthService
+import tn.esprit.MOVIQ.services.UserService
+import tn.esprit.MOVIQ.utils.GoogleAuthHelper
 import tn.esprit.MOVIQ.Views.CommunityScreen
 import tn.esprit.MOVIQ.Views.DiscoverScreen
 import tn.esprit.MOVIQ.Views.EditProfileScreen
 import tn.esprit.MOVIQ.Views.ForgotPasswordScreen
 import tn.esprit.MOVIQ.Views.GamesScreen
+import tn.esprit.MOVIQ.Views.GoogleAuthWebView
 import tn.esprit.MOVIQ.Views.HomeScreen
+import tn.esprit.MOVIQ.Views.ImprovedOnboardingScreen
+import tn.esprit.MOVIQ.Views.IntroOnboardingScreen
 import tn.esprit.MOVIQ.Views.LoginScreen
 import tn.esprit.MOVIQ.Views.OnboardingScreen
 import tn.esprit.MOVIQ.Views.ProfileScreen
@@ -47,8 +58,14 @@ import tn.esprit.MOVIQ.utils.TokenManager
 import tn.esprit.MOVIQ.utils.bottomNavigationItems
 
 class MainActivity : ComponentActivity() {
+    private var pendingNavController: androidx.navigation.NavHostController? = null
+    private var pendingScope: kotlinx.coroutines.CoroutineScope? = null
+    private var pendingSnackbarHostState: SnackbarHostState? = null
+    private var pendingAppViewModel: AppViewModel? = null
+    
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
         enableEdgeToEdge()
         setContent {
             PlanoraTheme {
@@ -67,6 +84,25 @@ class MainActivity : ComponentActivity() {
 
                 // Initialize AppViewModel
                 val appViewModel = remember { AppViewModel(tokenManager) }
+                
+                // Initialize AppViewModel with context
+                LaunchedEffect(Unit) {
+                    appViewModel.initialize(applicationContext)
+                }
+                
+                // Store references for deep link handling
+                LaunchedEffect(Unit) {
+                    pendingNavController = navController
+                    pendingScope = scope
+                    pendingSnackbarHostState = snackbarHostState
+                    pendingAppViewModel = appViewModel
+                }
+                
+                // Handle Google OAuth deep link from intent
+                LaunchedEffect(intent) {
+                    handleIntent(intent, navController, scope, snackbarHostState, appViewModel)
+                }
+                
                 if (showAnimatedBack) AnimatedBackground()
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
@@ -94,6 +130,33 @@ class MainActivity : ComponentActivity() {
                             showTopBar = false
                             showAnimatedBack = false
                             SplashScreen(navController, appViewModel)
+                        }
+                        composable("introOnboarding") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            IntroOnboardingScreen(
+                                onComplete = {
+                                    appViewModel.markIntroOnboardingAsSeen()
+                                    navController.navigate("login") {
+                                        popUpTo("introOnboarding") { inclusive = true }
+                                    }
+                                }
+                            )
+                        }
+                        composable("improvedOnboarding") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            ImprovedOnboardingScreen(
+                                appViewModel = appViewModel,
+                                onComplete = {
+                                    appViewModel.onSetupComplete()
+                                    navController.navigate("home") {
+                                        popUpTo("improvedOnboarding") { inclusive = true }
+                                    }
+                                }
+                            )
                         }
                         composable("register") {
                             showBottomBar = false
@@ -132,6 +195,16 @@ class MainActivity : ComponentActivity() {
                             showTopBar = false
                             showAnimatedBack = false
                             LoginScreen(navController, appViewModel)
+                        }
+                        composable("googleAuth") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            GoogleAuthWebView(
+                                navController = navController,
+                                authUrl = tn.esprit.MOVIQ.utils.GoogleAuthHelper.getGoogleAuthUrl(),
+                                appViewModel = appViewModel
+                            )
                         }
                         composable("home") {
                             showBottomBar = true
@@ -195,6 +268,68 @@ class MainActivity : ComponentActivity() {
                             showAnimatedBack = false
                             GamesScreen(navController)
                         }
+                    }
+                }
+            }
+        }
+    }
+    
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        
+        // Handle deep link when returning from Chrome Custom Tab
+        pendingNavController?.let { navController ->
+            pendingScope?.let { scope ->
+                pendingSnackbarHostState?.let { snackbarHostState ->
+                    pendingAppViewModel?.let { appViewModel ->
+                        handleIntent(intent, navController, scope, snackbarHostState, appViewModel)
+                    }
+                }
+            }
+        }
+    }
+    
+    private fun handleIntent(
+        intent: Intent?,
+        navController: androidx.navigation.NavHostController,
+        scope: kotlinx.coroutines.CoroutineScope,
+        snackbarHostState: SnackbarHostState,
+        appViewModel: AppViewModel
+    ) {
+        intent?.data?.let { uri ->
+            android.util.Log.d("GoogleAuth", "Received deep link: $uri")
+            
+            // Check if it's Google OAuth callback
+            if (uri.scheme == "moviq" && uri.host == "auth") {
+                val pathSegments = uri.pathSegments
+                if (pathSegments.isNotEmpty() && pathSegments[0] == "google" && pathSegments.getOrNull(1) == "callback") {
+                    val authCode = GoogleAuthHelper.extractAuthCode(uri)
+                    android.util.Log.d("GoogleAuth", "Extracted auth code: $authCode")
+                    
+                    if (authCode != null) {
+                        val authService = AuthService()
+                        val userService = UserService()
+                        
+                        scope.launch {
+                            try {
+                                android.util.Log.d("GoogleAuth", "Calling handleGoogleCallback with code: $authCode")
+                                handleGoogleAuthCallback(
+                                    authCode = authCode,
+                                    navController = navController,
+                                    scope = scope,
+                                    authService = authService,
+                                    snackbarHostState = snackbarHostState,
+                                    appViewModel = appViewModel,
+                                    userService = userService
+                                )
+                            } catch (e: Exception) {
+                                android.util.Log.e("GoogleAuth", "Error in handleGoogleAuthCallback", e)
+                                snackbarHostState.showSnackbar("Authentication failed: ${e.message}")
+                            }
+                        }
+                    } else {
+                        android.util.Log.e("GoogleAuth", "No auth code found in URI")
                     }
                 }
             }

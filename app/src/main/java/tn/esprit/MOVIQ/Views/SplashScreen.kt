@@ -140,17 +140,25 @@ fun SplashScreen(navController: NavHostController, appViewModel: AppViewModel) {
     LaunchedEffect(showSplash, appViewModel.isCheckingAuth, appViewModel.isAuthenticated) {
         if (!showSplash && !appViewModel.isCheckingAuth) {
             when {
-                appViewModel.isAuthenticated && appViewModel.shouldShowOnboarding -> {
-                    val username = appViewModel.userProfile?.username ?: ""
-                    navController.navigate("onboarding/$username") {
+                // First time launch - show intro onboarding
+                !appViewModel.hasSeenIntroOnboarding -> {
+                    navController.navigate("introOnboarding") {
                         popUpTo("splash") { inclusive = true }
                     }
                 }
+                // Authenticated user with incomplete setup - show improved onboarding
+                appViewModel.isAuthenticated && appViewModel.shouldShowOnboarding -> {
+                    navController.navigate("improvedOnboarding") {
+                        popUpTo("splash") { inclusive = true }
+                    }
+                }
+                // Authenticated user with complete setup - go to home
                 appViewModel.isAuthenticated -> {
                     navController.navigate("home") {
                         popUpTo("splash") { inclusive = true }
                     }
                 }
+                // Not authenticated - go to login
                 else -> {
                     navController.navigate("login") {
                         popUpTo("splash") { inclusive = true }
