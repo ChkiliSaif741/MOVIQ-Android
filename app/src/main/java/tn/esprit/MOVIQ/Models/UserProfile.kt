@@ -12,6 +12,10 @@ data class UserProfile(
     val gender: String? = null,
     val bio: String? = null,
     val avatar: String? = null,
+    val country: String? = null,
+    val preferredLanguages: List<String>? = null,
+    val favoriteGenres: List<String>? = null,
+    val watchFrequency: String? = null,
     val hasCompletedSetup: Boolean = false
 )
 @Serializable
