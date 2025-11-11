@@ -49,7 +49,8 @@ fun CustomBottomNavigationBar(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 8.dp)
-            .shadow(8.dp, RoundedCornerShape(24.dp)),
+            .shadow(8.dp, RoundedCornerShape(24.dp))
+            .navigationBarsPadding(),
         color = Color.Black.copy(alpha = 0.35f),
         shape = RoundedCornerShape(24.dp)
     ) {
