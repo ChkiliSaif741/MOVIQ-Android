@@ -1,6 +1,9 @@
 package tn.esprit.MOVIQ.Views
 
 import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,11 +24,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.ModelViews.AppViewModel
 import tn.esprit.MOVIQ.Models.MovieGenre
 import tn.esprit.MOVIQ.Models.UpdateUserData
+import java.io.File
+import java.io.FileOutputStream
 import tn.esprit.MOVIQ.services.UserService
 import tn.esprit.MOVIQ.ui.theme.PrimaryPurple
 import tn.esprit.MOVIQ.utils.KtorConfig
@@ -63,7 +69,16 @@ fun ImprovedOnboardingScreen(
     // Step 4: Watch Frequency & Summary (moved from step 2)
     
     // Step 5: Avatar Upload
-    var avatarChoice by remember { mutableStateOf("") } // "placeholder" or "upload"
+    var selectedImageUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    
+    // Photo picker launcher
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            selectedImageUri = uri
+        }
+    }
     
     // State
     var isLoading by remember { mutableStateOf(false) }
@@ -158,9 +173,17 @@ fun ImprovedOnboardingScreen(
                         selectedLanguages = selectedLanguages
                     )
                     4 -> AvatarUploadStep(
-                        avatarChoice = avatarChoice,
-                        onChoiceChange = { avatarChoice = it },
-                        username = appViewModel.userProfile?.username ?: ""
+                        selectedImageUri = selectedImageUri,
+                        onUploadClick = {
+                            photoPickerLauncher.launch(
+                                androidx.activity.result.PickVisualMediaRequest(
+                                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                                )
+                            )
+                        },
+                        onSkipClick = { selectedImageUri = null },
+                        username = appViewModel.userProfile?.username ?: "",
+                        gender = selectedGender
                     )
                 }
             }
@@ -228,16 +251,46 @@ fun ImprovedOnboardingScreen(
                                     try {
                                         val accessToken = KtorConfig.tokenManager?.getAccessToken()
                                         if (accessToken != null && selectedDate != null) {
-                                            // Save to API
-                                            val genderValue = if (selectedGender.lowercase() == "female") "girl" else "boy"
+                                            // Prepare data for API
+                                            val genderValue = when (selectedGender.lowercase()) {
+                                                "female" -> "girl"
+                                                "male" -> "boy"
+                                                else -> "other"
+                                            }
+                                            
+                                            // Send all data to backend
                                             val updateData = UpdateUserData(
                                                 dateOfBirth = dateFormat.format(selectedDate!!),
                                                 gender = genderValue,
-                                                bio = bio.ifEmpty { null }
+                                                bio = bio.ifEmpty { null },
+                                                country = country.ifEmpty { null },
+                                                preferredLanguages = selectedLanguages.toList(),
+                                                favoriteGenres = selectedGenres.map { it.displayName },
+                                                watchFrequency = watchFrequency
                                             )
+                                            
+                                            // Call API to update user profile
                                             userService.updateUserProfile(accessToken, updateData)
                                             
-                                            // Save preferences locally
+                                            // Upload avatar if user selected an image
+                                            if (selectedImageUri != null) {
+                                                try {
+                                                    val imageFile = uriToFile(context, selectedImageUri!!)
+                                                    if (imageFile != null) {
+                                                        userService.uploadAvatar(accessToken, imageFile)
+                                                        imageFile.delete() // Clean up temp file
+                                                        println("✅ Avatar uploaded successfully")
+                                                    } else {
+                                                        println("⚠️ Failed to convert URI to file")
+                                                    }
+                                                } catch (e: Exception) {
+                                                    println("⚠️ Avatar upload failed: ${e.message}")
+                                                    e.printStackTrace()
+                                                    // Don't fail the whole onboarding if avatar upload fails
+                                                }
+                                            }
+                                            
+                                            // Also save preferences locally as backup
                                             savePreferencesLocally(
                                                 context = context,
                                                 genres = selectedGenres.map { it.displayName },
@@ -252,6 +305,8 @@ fun ImprovedOnboardingScreen(
                                         }
                                     } catch (e: Exception) {
                                         errorMessage = "Failed to save: ${e.message}"
+                                        println("❌ Onboarding save error: ${e.message}")
+                                        e.printStackTrace()
                                     } finally {
                                         isLoading = false
                                     }
@@ -799,9 +854,11 @@ fun FrequencySummaryStep(
 
 @Composable
 fun AvatarUploadStep(
-    avatarChoice: String,
-    onChoiceChange: (String) -> Unit,
-    username: String
+    selectedImageUri: android.net.Uri?,
+    onUploadClick: () -> Unit,
+    onSkipClick: () -> Unit,
+    username: String,
+    gender: String
 ) {
     Column(
         modifier = Modifier
@@ -840,19 +897,24 @@ fun AvatarUploadStep(
         ) {
             Surface(
                 shape = CircleShape,
-                color = Color.White.copy(alpha = 0.15f),
                 modifier = Modifier.size(150.dp)
             ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.AccountCircle,
-                        contentDescription = null,
-                        modifier = Modifier.size(80.dp),
-                        tint = PrimaryPurple
+                if (selectedImageUri != null) {
+                    // Show selected image
+                    AsyncImage(
+                        model = selectedImageUri,
+                        contentDescription = "Selected profile photo",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                    )
+                } else {
+                    // Show placeholder from iran.liara.run
+                    val placeholderUrl = "https://avatar.iran.liara.run/public/${if (gender == "girl") "girl" else "boy"}?username=$username"
+                    AsyncImage(
+                        model = placeholderUrl,
+                        contentDescription = "Default profile avatar",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
                     )
                 }
             }
@@ -862,12 +924,12 @@ fun AvatarUploadStep(
         
         // Keep Placeholder Button
         Button(
-            onClick = { onChoiceChange("placeholder") },
+            onClick = onSkipClick,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (avatarChoice == "placeholder") PrimaryPurple else Color.White.copy(alpha = 0.15f)
+                containerColor = if (selectedImageUri == null) PrimaryPurple else Color.White.copy(alpha = 0.15f)
             ),
             shape = RoundedCornerShape(12.dp)
         ) {
@@ -894,15 +956,12 @@ fun AvatarUploadStep(
         
         // Upload Photo Button
         OutlinedButton(
-            onClick = { 
-                onChoiceChange("upload")
-                // TODO: Implement photo picker
-            },
+            onClick = onUploadClick,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
             colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = if (avatarChoice == "upload") PrimaryPurple else Color.Transparent,
+                containerColor = if (selectedImageUri != null) PrimaryPurple else Color.Transparent,
                 contentColor = Color.White
             ),
             border = ButtonDefaults.outlinedButtonBorder.copy(
@@ -922,7 +981,7 @@ fun AvatarUploadStep(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Upload Photo",
+                    text = if (selectedImageUri != null) "Change Photo" else "Upload Photo",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White
@@ -1073,4 +1132,21 @@ fun CountryPickerDialog(
         },
         containerColor = Color(0xFF1A1A2E)
     )
+}
+
+// Helper function to convert URI to File
+private fun uriToFile(context: Context, uri: Uri): File? {
+    return try {
+        val inputStream = context.contentResolver.openInputStream(uri)
+        val tempFile = File.createTempFile("avatar_", ".jpg", context.cacheDir)
+        inputStream?.use { input ->
+            FileOutputStream(tempFile).use { output ->
+                input.copyTo(output)
+            }
+        }
+        tempFile
+    } catch (e: Exception) {
+        e.printStackTrace()
+        null
+    }
 }
