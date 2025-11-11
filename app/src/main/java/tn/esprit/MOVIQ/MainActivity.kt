@@ -5,11 +5,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +33,8 @@ import tn.esprit.MOVIQ.Views.EditProfileScreen
 import tn.esprit.MOVIQ.Views.ForgotPasswordScreen
 import tn.esprit.MOVIQ.Views.GamesScreen
 import tn.esprit.MOVIQ.Views.HomeScreen
+import tn.esprit.MOVIQ.Views.ImprovedOnboardingScreen
+import tn.esprit.MOVIQ.Views.IntroOnboardingScreen
 import tn.esprit.MOVIQ.Views.LoginScreen
 import tn.esprit.MOVIQ.Views.OnboardingScreen
 import tn.esprit.MOVIQ.Views.ProfileScreen
@@ -49,6 +53,7 @@ import tn.esprit.MOVIQ.utils.bottomNavigationItems
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
         enableEdgeToEdge()
         setContent {
             PlanoraTheme {
@@ -67,6 +72,12 @@ class MainActivity : ComponentActivity() {
 
                 // Initialize AppViewModel
                 val appViewModel = remember { AppViewModel(tokenManager) }
+                
+                // Initialize AppViewModel with context
+                LaunchedEffect(Unit) {
+                    appViewModel.initialize(applicationContext)
+                }
+                
                 if (showAnimatedBack) AnimatedBackground()
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
@@ -94,6 +105,33 @@ class MainActivity : ComponentActivity() {
                             showTopBar = false
                             showAnimatedBack = false
                             SplashScreen(navController, appViewModel)
+                        }
+                        composable("introOnboarding") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            IntroOnboardingScreen(
+                                onComplete = {
+                                    appViewModel.markIntroOnboardingAsSeen()
+                                    navController.navigate("login") {
+                                        popUpTo("introOnboarding") { inclusive = true }
+                                    }
+                                }
+                            )
+                        }
+                        composable("improvedOnboarding") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            ImprovedOnboardingScreen(
+                                appViewModel = appViewModel,
+                                onComplete = {
+                                    appViewModel.onSetupComplete()
+                                    navController.navigate("home") {
+                                        popUpTo("improvedOnboarding") { inclusive = true }
+                                    }
+                                }
+                            )
                         }
                         composable("register") {
                             showBottomBar = false

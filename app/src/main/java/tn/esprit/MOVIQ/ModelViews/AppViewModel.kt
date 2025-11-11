@@ -1,5 +1,6 @@
 package tn.esprit.MOVIQ.ModelViews
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -26,8 +27,33 @@ class AppViewModel(
     var shouldShowOnboarding by mutableStateOf(false)
         private set
 
+    var hasSeenIntroOnboarding by mutableStateOf(false)
+        private set
+
     var userProfile by mutableStateOf<UserProfile?>(null)
         private set
+
+    private var context: Context? = null
+
+    fun initialize(context: Context) {
+        this.context = context
+        checkIntroOnboardingStatus()
+    }
+
+    private fun checkIntroOnboardingStatus() {
+        context?.let { ctx ->
+            val sharedPrefs = ctx.getSharedPreferences("MoviqPrefs", Context.MODE_PRIVATE)
+            hasSeenIntroOnboarding = sharedPrefs.getBoolean("hasSeenIntroOnboarding", false)
+        }
+    }
+
+    fun markIntroOnboardingAsSeen() {
+        context?.let { ctx ->
+            val sharedPrefs = ctx.getSharedPreferences("MoviqPrefs", Context.MODE_PRIVATE)
+            sharedPrefs.edit().putBoolean("hasSeenIntroOnboarding", true).apply()
+            hasSeenIntroOnboarding = true
+        }
+    }
 
     init {
         checkAuthentication()

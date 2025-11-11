@@ -62,7 +62,7 @@ fun onLoginButtonClick(
                         popUpTo("login") { inclusive = true }
                     }
                 } else {
-                    navController.navigate("onboarding/${profile.username}") {
+                    navController.navigate("improvedOnboarding") {
                         popUpTo("login") { inclusive = true }
                     }
                 }
