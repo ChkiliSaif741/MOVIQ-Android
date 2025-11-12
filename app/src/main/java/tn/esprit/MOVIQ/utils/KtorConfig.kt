@@ -16,7 +16,7 @@ import kotlinx.coroutines.runBlocking
 import tn.esprit.MOVIQ.Models.TokenResponse
 
 object KtorConfig {
-    const val BASE_URL = "http://192.168.1.18:3000"
+    const val BASE_URL = "http://192.168.1.16:3000"
     var tokenManager: TokenManager? = null
 
     fun initialize(context: Context) {
@@ -34,6 +34,10 @@ object KtorConfig {
                 loadTokens {
                     val accessToken = runBlocking { tokenManager?.getAccessToken() }
                     val refreshToken = runBlocking { tokenManager?.getRefreshToken() }
+                    
+                    println("🔑 KtorConfig loadTokens called:")
+                    println("   Access Token: ${accessToken?.take(30) ?: "NULL"}")
+                    println("   Refresh Token: ${refreshToken?.take(30) ?: "NULL"}")
                     
                     if (accessToken != null && refreshToken != null) {
                         BearerTokens(accessToken, refreshToken)
