@@ -250,59 +250,85 @@ fun ImprovedOnboardingScreen(
                                     
                                     try {
                                         val accessToken = KtorConfig.tokenManager?.getAccessToken()
-                                        if (accessToken != null && selectedDate != null) {
-                                            // Prepare data for API
-                                            val genderValue = when (selectedGender.lowercase()) {
-                                                "female" -> "girl"
-                                                "male" -> "boy"
-                                                else -> "other"
-                                            }
-                                            
-                                            // Send all data to backend
-                                            val updateData = UpdateUserData(
-                                                dateOfBirth = dateFormat.format(selectedDate!!),
-                                                gender = genderValue,
-                                                bio = bio.ifEmpty { null },
-                                                country = country.ifEmpty { null },
-                                                preferredLanguages = selectedLanguages.toList(),
-                                                favoriteGenres = selectedGenres.map { it.displayName },
-                                                watchFrequency = watchFrequency
-                                            )
-                                            
-                                            // Call API to update user profile
-                                            userService.updateUserProfile(accessToken, updateData)
-                                            
-                                            // Upload avatar if user selected an image
-                                            if (selectedImageUri != null) {
-                                                try {
-                                                    val imageFile = uriToFile(context, selectedImageUri!!)
-                                                    if (imageFile != null) {
-                                                        userService.uploadAvatar(accessToken, imageFile)
-                                                        imageFile.delete() // Clean up temp file
-                                                        println("✅ Avatar uploaded successfully")
-                                                    } else {
-                                                        println("⚠️ Failed to convert URI to file")
-                                                    }
-                                                } catch (e: Exception) {
-                                                    println("⚠️ Avatar upload failed: ${e.message}")
-                                                    e.printStackTrace()
-                                                    // Don't fail the whole onboarding if avatar upload fails
-                                                }
-                                            }
-                                            
-                                            // Also save preferences locally as backup
-                                            savePreferencesLocally(
-                                                context = context,
-                                                genres = selectedGenres.map { it.displayName },
-                                                frequency = watchFrequency,
-                                                country = country,
-                                                languages = selectedLanguages.toList()
-                                            )
-                                            
-                                            appViewModel.onSetupComplete()
-                                            delay(500)
-                                            onComplete()
+                                        
+                                        if (accessToken == null) {
+                                            errorMessage = "Not authenticated. Please login again."
+                                            println("❌ No access token found")
+                                            isLoading = false
+                                            return@launch
                                         }
+                                        
+                                        if (selectedDate == null) {
+                                            errorMessage = "Please select your date of birth"
+                                            println("❌ No date selected")
+                                            isLoading = false
+                                            return@launch
+                                        }
+                                        
+                                        println("🚀 Starting onboarding completion...")
+                                        
+                                        // Prepare data for API
+                                        val genderValue = when (selectedGender.lowercase()) {
+                                            "female" -> "girl"
+                                            "male" -> "boy"
+                                            else -> "other"
+                                        }
+                                        
+                                        // Send all data to backend
+                                        val updateData = UpdateUserData(
+                                            dateOfBirth = dateFormat.format(selectedDate!!),
+                                            gender = genderValue,
+                                            bio = bio.ifEmpty { null },
+                                            country = country.ifEmpty { null },
+                                            preferredLanguages = selectedLanguages.toList(),
+                                            favoriteGenres = selectedGenres.map { it.displayName },
+                                            watchFrequency = watchFrequency
+                                        )
+                                        
+                                        println("📤 Updating user profile...")
+                                        // Call API to update user profile
+                                        userService.updateUserProfile(accessToken, updateData)
+                                        println("✅ User profile updated successfully")
+                                        
+                                        // Upload avatar if user selected an image
+                                        if (selectedImageUri != null) {
+                                            try {
+                                                println("📤 Uploading avatar...")
+                                                val imageFile = uriToFile(context, selectedImageUri!!)
+                                                if (imageFile != null) {
+                                                    userService.uploadAvatar(accessToken, imageFile)
+                                                    imageFile.delete() // Clean up temp file
+                                                    println("✅ Avatar uploaded successfully")
+                                                } else {
+                                                    println("⚠️ Failed to convert URI to file")
+                                                }
+                                            } catch (e: Exception) {
+                                                println("⚠️ Avatar upload failed: ${e.message}")
+                                                e.printStackTrace()
+                                                // Don't fail the whole onboarding if avatar upload fails
+                                            }
+                                        }
+                                        
+                                        // Save preferences locally as backup
+                                        savePreferencesLocally(
+                                            context = context,
+                                            genres = selectedGenres.map { it.displayName },
+                                            frequency = watchFrequency,
+                                            country = country,
+                                            languages = selectedLanguages.toList()
+                                        )
+                                        println("✅ Preferences saved locally")
+                                        
+                                        // Mark setup as complete in AppViewModel
+                                        println("📝 Marking setup as complete...")
+                                        appViewModel.onSetupComplete()
+                                        
+                                        // Small delay for state update
+                                        delay(300)
+                                        
+                                        println("✅ Onboarding complete! Calling onComplete()")
+                                        onComplete()
+                                        
                                     } catch (e: Exception) {
                                         errorMessage = "Failed to save: ${e.message}"
                                         println("❌ Onboarding save error: ${e.message}")
@@ -315,7 +341,8 @@ fun ImprovedOnboardingScreen(
                         },
                         enabled = canProceed && !isLoading,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = PrimaryPurple
+                            containerColor = PrimaryPurple,
+                            disabledContainerColor = PrimaryPurple.copy(alpha = 0.5f)
                         )
                     ) {
                         if (isLoading) {
@@ -324,6 +351,8 @@ fun ImprovedOnboardingScreen(
                                 color = Color.White,
                                 strokeWidth = 2.dp
                             )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Saving...")
                         } else {
                             Text(if (currentStep < totalSteps - 1) "Next" else "Finish")
                             Spacer(modifier = Modifier.width(4.dp))

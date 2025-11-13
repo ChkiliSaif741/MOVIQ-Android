@@ -38,20 +38,40 @@ fun onLoginButtonClick(
         try {
             // Login
             val response = authService.login(userLogin)
+            println("🔐 Login API Response - Token: ${response.accessToken.take(30)}...")
 
-
-
-            // Handle Remember Me
-            if (rememberMe.value) {
-                // Save tokens using TokenManager
-                tokenManager?.saveTokens(
-                    response.accessToken,
-                    response.refreshToken,
-                    null
-                )
+            // Clear any existing tokens first - WAIT for it to complete
+            tokenManager?.clearTokens()
+            println("🗑️ Old tokens cleared")
+            
+            // ALWAYS save tokens for the current session - WAIT for it to complete
+            tokenManager?.saveTokens(
+                response.accessToken,
+                response.refreshToken,
+                null
+            )
+            println("✅ Tokens saved for session - Token: ${response.accessToken.take(30)}...")
+            
+            // Verify tokens were saved
+            val savedToken = tokenManager?.getAccessToken()
+            println("🔍 Verification - Retrieved Token: ${savedToken?.take(30) ?: "NULL"}")
+            
+            if (savedToken != response.accessToken) {
+                println("❌ ERROR: Saved token doesn't match response token!")
+                println("   Expected: ${response.accessToken.take(30)}...")
+                println("   Got: ${savedToken?.take(30) ?: "NULL"}")
+            }
+            
+            // Save Remember Me preference to SharedPreferences
+            appViewModel?.saveRememberMePreference(rememberMe.value)
+            
+            if (!rememberMe.value) {
+                println("⚠️ Remember Me disabled - tokens will be cleared on app restart")
+            } else {
+                println("✅ Remember Me enabled - tokens will persist")
             }
 
-            // Fetch user profile
+            // Fetch user profile using the response token
             val profile = userService?.getUserProfile(response.accessToken)
 
             if (profile != null) {
@@ -121,15 +141,26 @@ fun handleGoogleAuthCallback(
             val response = authService.exchangeGoogleCode(authCode)
             Log.d("GoogleAuth", "Received response: ${response.message}")
             
-            // Save tokens to TokenManager
+            // Clear any existing tokens first - WAIT for it to complete
+            tokenManager?.clearTokens()
+            println("🗑️ Old tokens cleared (Google OAuth)")
+            
+            // Save tokens to TokenManager (Google login always saves tokens) - WAIT for it to complete
             tokenManager?.saveTokens(
                 response.accessToken,
                 response.refreshToken,
                 null
             )
             Log.d("GoogleAuth", "Tokens saved successfully")
+            
+            // Verify tokens were saved
+            val savedToken = tokenManager?.getAccessToken()
+            println("🔍 Verification - Token saved: ${if (savedToken.isNullOrEmpty()) "FAILED" else "SUCCESS (${savedToken.take(20)}...)"}")
+            
+            // Save Remember Me as true for Google login
+            appViewModel?.saveRememberMePreference(true)
 
-            // Fetch user profile
+            // Fetch user profile using the response token
             val profile = userService?.getUserProfile(response.accessToken)
             Log.d("GoogleAuth", "User profile fetched: ${profile?.username}")
 

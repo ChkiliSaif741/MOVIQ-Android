@@ -49,11 +49,21 @@ class TokenManager(private val context: Context) {
     }
 
     suspend fun clearTokens() = mutex.withLock {
+        println("🗑️ TokenManager: Clearing all tokens from EncryptedSharedPreferences")
         sharedPreferences.edit().clear().apply()
+        println("✅ TokenManager: Tokens cleared successfully")
     }
 
     suspend fun isTokenExpired(): Boolean = mutex.withLock {
         val expiryTime = sharedPreferences.getLong(TOKEN_EXPIRY_KEY, 0)
         System.currentTimeMillis() >= expiryTime
+    }
+    
+    // Force a check if tokens exist
+    suspend fun hasTokens(): Boolean = mutex.withLock {
+        val accessToken = sharedPreferences.getString(ACCESS_TOKEN_KEY, null)
+        val hasTokens = !accessToken.isNullOrEmpty()
+        println("🔍 TokenManager: hasTokens = $hasTokens")
+        hasTokens
     }
 }

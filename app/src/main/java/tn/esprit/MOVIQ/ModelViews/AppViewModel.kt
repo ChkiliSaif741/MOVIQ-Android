@@ -38,6 +38,7 @@ class AppViewModel(
     fun initialize(context: Context) {
         this.context = context
         checkIntroOnboardingStatus()
+        checkRememberMeStatus()
     }
 
     private fun checkIntroOnboardingStatus() {
@@ -46,12 +47,34 @@ class AppViewModel(
             hasSeenIntroOnboarding = sharedPrefs.getBoolean("hasSeenIntroOnboarding", false)
         }
     }
+    
+    private fun checkRememberMeStatus() {
+        context?.let { ctx ->
+            val sharedPrefs = ctx.getSharedPreferences("MoviqPrefs", Context.MODE_PRIVATE)
+            val rememberMe = sharedPrefs.getBoolean("rememberMe", false)
+            if (!rememberMe) {
+                // Clear tokens if Remember Me was not checked in last login
+                viewModelScope.launch {
+                    tokenManager.clearTokens()
+                    println("🗑️ Tokens cleared (Remember Me was disabled)")
+                }
+            }
+        }
+    }
 
     fun markIntroOnboardingAsSeen() {
         context?.let { ctx ->
             val sharedPrefs = ctx.getSharedPreferences("MoviqPrefs", Context.MODE_PRIVATE)
             sharedPrefs.edit().putBoolean("hasSeenIntroOnboarding", true).apply()
             hasSeenIntroOnboarding = true
+        }
+    }
+    
+    fun saveRememberMePreference(rememberMe: Boolean) {
+        context?.let { ctx ->
+            val sharedPrefs = ctx.getSharedPreferences("MoviqPrefs", Context.MODE_PRIVATE)
+            sharedPrefs.edit().putBoolean("rememberMe", rememberMe).apply()
+            println("💾 Remember Me preference saved: $rememberMe")
         }
     }
 
@@ -109,16 +132,26 @@ class AppViewModel(
     }
 
     fun onSetupComplete() {
+        println("📝 onSetupComplete() called")
         shouldShowOnboarding = false
+        
         // Refresh user profile
         viewModelScope.launch {
             try {
                 val accessToken = tokenManager.getAccessToken()
+                println("🔑 Access token for profile refresh: ${if (accessToken.isNullOrEmpty()) "EMPTY" else "EXISTS"}")
+                
                 if (!accessToken.isNullOrEmpty()) {
-                    userProfile = userService.getUserProfile(accessToken)
+                    println("📤 Fetching updated user profile...")
+                    val updatedProfile = userService.getUserProfile(accessToken)
+                    userProfile = updatedProfile
+                    println("✅ User profile refreshed: hasCompletedSetup = ${updatedProfile?.hasCompletedSetup}")
+                } else {
+                    println("⚠️ No access token available for profile refresh")
                 }
             } catch (e: Exception) {
                 println("❌ Error refreshing profile: ${e.message}")
+                e.printStackTrace()
             }
         }
     }
@@ -126,16 +159,41 @@ class AppViewModel(
     fun logout() {
         viewModelScope.launch {
             try {
-                authService.logout()
-                println("✅ Logout successful")
+                println("🚪 Starting logout process...")
+                
+                // Clear tokens first to prevent using old tokens
+                tokenManager.clearTokens()
+                
+                // Verify tokens are cleared
+                val hasTokens = tokenManager.hasTokens()
+                if (hasTokens) {
+                    println("❌ ERROR: Tokens still exist after clearTokens()!")
+                } else {
+                    println("✅ Tokens cleared successfully")
+                }
+                
+                // Clear Remember Me preference on logout
+                context?.let { ctx ->
+                    val sharedPrefs = ctx.getSharedPreferences("MoviqPrefs", Context.MODE_PRIVATE)
+                    sharedPrefs.edit().putBoolean("rememberMe", false).apply()
+                    println("✅ Remember Me preference cleared")
+                }
+                
+                // Try to call backend logout (may fail if token already invalid)
+                try {
+                    authService.logout()
+                    println("✅ Backend logout successful")
+                } catch (e: Exception) {
+                    println("⚠️ Backend logout error: ${e.message} (continuing with local cleanup)")
+                }
             } catch (e: Exception) {
                 println("⚠️ Logout error: ${e.message}")
             } finally {
-                // Clear local data
-                tokenManager.clearTokens()
+                // Always reset local state regardless of backend call success
                 isAuthenticated = false
                 shouldShowOnboarding = false
                 userProfile = null
+                println("✅ Local state reset complete")
             }
         }
     }
