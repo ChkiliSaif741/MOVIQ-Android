@@ -1,0 +1,341 @@
+package tn.esprit.MOVIQ
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import kotlinx.coroutines.launch
+import tn.esprit.MOVIQ.utils.CustomBottomNavigationBar
+import tn.esprit.MOVIQ.utils.CustomTopAppBar
+import tn.esprit.MOVIQ.ModelViews.AppViewModel
+import tn.esprit.MOVIQ.ModelViews.handleGoogleAuthCallback
+import tn.esprit.MOVIQ.services.AuthService
+import tn.esprit.MOVIQ.services.UserService
+import tn.esprit.MOVIQ.utils.GoogleAuthHelper
+import tn.esprit.MOVIQ.Views.CommunityScreen
+import tn.esprit.MOVIQ.Views.DiscoverScreen
+import tn.esprit.MOVIQ.Views.EditProfileScreen
+import tn.esprit.MOVIQ.Views.ForgotPasswordScreen
+import tn.esprit.MOVIQ.Views.GamesScreen
+import tn.esprit.MOVIQ.Views.GoogleAuthWebView
+import tn.esprit.MOVIQ.Views.HomeScreen
+import tn.esprit.MOVIQ.Views.ImprovedOnboardingScreen
+import tn.esprit.MOVIQ.Views.IntroOnboardingScreen
+import tn.esprit.MOVIQ.Views.LoginScreen
+import tn.esprit.MOVIQ.Views.OnboardingScreen
+import tn.esprit.MOVIQ.Views.ProfileScreen
+import tn.esprit.MOVIQ.Views.ResetPasswordScreen
+import tn.esprit.MOVIQ.Views.SignUpScreen
+import tn.esprit.MOVIQ.Views.SplashScreen
+import tn.esprit.MOVIQ.Views.VerifyCodeScreen
+import tn.esprit.MOVIQ.Views.VideoBackground
+import tn.esprit.MOVIQ.Views.WelcomeScreen
+import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
+import tn.esprit.MOVIQ.ui.theme.PlanoraTheme
+import tn.esprit.MOVIQ.utils.KtorConfig
+import tn.esprit.MOVIQ.utils.TokenManager
+import tn.esprit.MOVIQ.utils.bottomNavigationItems
+
+class MainActivity : ComponentActivity() {
+    private var pendingNavController: androidx.navigation.NavHostController? = null
+    private var pendingScope: kotlinx.coroutines.CoroutineScope? = null
+    private var pendingSnackbarHostState: SnackbarHostState? = null
+    private var pendingAppViewModel: AppViewModel? = null
+    
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+        enableEdgeToEdge()
+        setContent {
+            PlanoraTheme {
+                val snackbarHostState = remember { SnackbarHostState() }
+                val navController = rememberNavController()
+                var showBottomBar by remember { mutableStateOf(false) }
+                var showTopBar by remember { mutableStateOf(false) }
+                var title by remember { mutableStateOf("News") }
+                val scope = rememberCoroutineScope()
+                var showAnimatedBack by remember { mutableStateOf(false) }
+                val videoUri = Uri.parse("android.resource://tn.esprit.MOVIQ/raw/background_video")
+
+                // Initialize TokenManager
+                val tokenManager = remember { TokenManager(applicationContext) }
+                KtorConfig.tokenManager = tokenManager
+
+                // Initialize AppViewModel
+                val appViewModel = remember { AppViewModel(tokenManager) }
+                
+                // Initialize AppViewModel with context
+                LaunchedEffect(Unit) {
+                    appViewModel.initialize(applicationContext)
+                }
+                
+                // Store references for deep link handling
+                LaunchedEffect(Unit) {
+                    pendingNavController = navController
+                    pendingScope = scope
+                    pendingSnackbarHostState = snackbarHostState
+                    pendingAppViewModel = appViewModel
+                }
+                
+                // Handle Google OAuth deep link from intent
+                LaunchedEffect(intent) {
+                    handleIntent(intent, navController, scope, snackbarHostState, appViewModel)
+                }
+                
+                if (showAnimatedBack) AnimatedBackground()
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    bottomBar = {
+                        if (showBottomBar)
+                            CustomBottomNavigationBar(navController = navController) { text ->
+                                title = text
+                            }
+                    },
+                    topBar = {
+                        if (showTopBar)
+                            CustomTopAppBar(navController)
+                    },
+                    snackbarHost = {
+                        SnackbarHost(snackbarHostState)
+                    }) { innerPadding ->
+                    VideoBackground(videoUri)
+                    NavHost(
+                        navController = navController,
+                        startDestination = "splash",
+                        modifier = Modifier.padding(innerPadding)
+                    ) {
+                        composable("splash") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            SplashScreen(navController, appViewModel)
+                        }
+                        composable("introOnboarding") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            IntroOnboardingScreen(
+                                onComplete = {
+                                    appViewModel.markIntroOnboardingAsSeen()
+                                    navController.navigate("login") {
+                                        popUpTo("introOnboarding") { inclusive = true }
+                                    }
+                                }
+                            )
+                        }
+                        composable("improvedOnboarding") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            ImprovedOnboardingScreen(
+                                appViewModel = appViewModel,
+                                onComplete = {
+                                    appViewModel.onSetupComplete()
+                                    navController.navigate("home") {
+                                        popUpTo("improvedOnboarding") { inclusive = true }
+                                    }
+                                }
+                            )
+                        }
+                        composable("register") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            SignUpScreen(navController)
+                        }
+                        composable("forgot-password") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            ForgotPasswordScreen(navController)
+                        }
+                        composable(
+                            route = "verify-code/{contact}/{isEmail}",
+                            arguments = listOf(
+                                navArgument("contact") { type = NavType.StringType },
+                                navArgument("isEmail") { type = NavType.BoolType }
+                            )
+                        ) { entry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val contact = entry.arguments?.getString("contact") ?: ""
+                            val isEmail = entry.arguments?.getBoolean("isEmail") ?: true
+                            VerifyCodeScreen(navController, contact, isEmail)
+                        }
+                        composable("reset-password") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            ResetPasswordScreen(navController)
+                        }
+                        composable("login") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            LoginScreen(navController, appViewModel)
+                        }
+                        composable("googleAuth") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            GoogleAuthWebView(
+                                navController = navController,
+                                authUrl = tn.esprit.MOVIQ.utils.GoogleAuthHelper.getGoogleAuthUrl(),
+                                appViewModel = appViewModel
+                            )
+                        }
+                        composable("home") {
+                            showBottomBar = true
+                            showTopBar = false
+                            showAnimatedBack = false
+                            HomeScreen(
+                                navController = navController,
+                                onShowBottomBar = { show -> showBottomBar = show }
+                            )
+                        }
+                        composable("onboarding/{username}") { entry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            val username = entry.arguments?.getString("username") ?: ""
+                            OnboardingScreen(navController, username, appViewModel)
+                        }
+                        composable(
+                            route = "welcome/{username}/{gender}/{date}/{bio}",
+                            arguments = listOf(
+                                navArgument("username") { type = NavType.StringType },
+                                navArgument("gender") { type = NavType.StringType },
+                                navArgument("date") { type = NavType.StringType },
+                                navArgument("bio") { type = NavType.StringType }
+                            )
+                        ) { entry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            val username = entry.arguments?.getString("username") ?: ""
+                            val gender = entry.arguments?.getString("gender") ?: ""
+                            val date = entry.arguments?.getString("date") ?: ""
+                            val bio = entry.arguments?.getString("bio") ?: ""
+                            AnimatedBackground()
+                            WelcomeScreen(navController, username, gender, date, bio, appViewModel)
+                        }
+                        composable("profile") {
+                            showBottomBar = true
+                            showTopBar = false
+                            showAnimatedBack = false
+                            ProfileScreen(navController, appViewModel)
+                        }
+                        composable("edit-profile") {
+                            showBottomBar = true
+                            showTopBar = false
+                            showAnimatedBack = false
+                            EditProfileScreen(navController, appViewModel)
+                        }
+                        composable("Discover") {
+                            showBottomBar = true
+                            showTopBar = false
+                            showAnimatedBack = false
+                            DiscoverScreen(navController)
+                        }
+                        composable("Community") {
+                            showBottomBar = true
+                            showTopBar = false
+                            showAnimatedBack = false
+                            CommunityScreen(navController)
+                        }
+                        composable("Games") {
+                            showBottomBar = true
+                            showTopBar = false
+                            showAnimatedBack = false
+                            GamesScreen(navController)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        
+        // Handle deep link when returning from Chrome Custom Tab
+        pendingNavController?.let { navController ->
+            pendingScope?.let { scope ->
+                pendingSnackbarHostState?.let { snackbarHostState ->
+                    pendingAppViewModel?.let { appViewModel ->
+                        handleIntent(intent, navController, scope, snackbarHostState, appViewModel)
+                    }
+                }
+            }
+        }
+    }
+    
+    private fun handleIntent(
+        intent: Intent?,
+        navController: androidx.navigation.NavHostController,
+        scope: kotlinx.coroutines.CoroutineScope,
+        snackbarHostState: SnackbarHostState,
+        appViewModel: AppViewModel
+    ) {
+        intent?.data?.let { uri ->
+            android.util.Log.d("GoogleAuth", "Received deep link: $uri")
+            
+            // Check if it's Google OAuth callback
+            if (uri.scheme == "moviq" && uri.host == "auth") {
+                val pathSegments = uri.pathSegments
+                if (pathSegments.isNotEmpty() && pathSegments[0] == "google" && pathSegments.getOrNull(1) == "callback") {
+                    val authCode = GoogleAuthHelper.extractAuthCode(uri)
+                    android.util.Log.d("GoogleAuth", "Extracted auth code: $authCode")
+                    
+                    if (authCode != null) {
+                        val authService = AuthService()
+                        val userService = UserService()
+                        
+                        scope.launch {
+                            try {
+                                android.util.Log.d("GoogleAuth", "Calling handleGoogleCallback with code: $authCode")
+                                handleGoogleAuthCallback(
+                                    authCode = authCode,
+                                    navController = navController,
+                                    scope = scope,
+                                    authService = authService,
+                                    snackbarHostState = snackbarHostState,
+                                    appViewModel = appViewModel,
+                                    userService = userService
+                                )
+                            } catch (e: Exception) {
+                                android.util.Log.e("GoogleAuth", "Error in handleGoogleAuthCallback", e)
+                                snackbarHostState.showSnackbar("Authentication failed: ${e.message}")
+                            }
+                        }
+                    } else {
+                        android.util.Log.e("GoogleAuth", "No auth code found in URI")
+                    }
+                }
+            }
+        }
+    }
+}

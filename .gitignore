@@ -1,0 +1,13 @@
+# Gradle
+gradle/
+.gradle/
+
+# Build outputs
+app/build/
+build/
+
+# IDE
+.idea/
+.DS_Store
+local.properties
+
