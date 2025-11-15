@@ -1,12 +1,12 @@
 package tn.esprit.MOVIQ.Views.Recommendation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navigation
 import io.ktor.client.HttpClient
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
 import tn.esprit.MOVIQ.utils.ViewModelFactory
@@ -91,47 +91,56 @@ fun NavGraphBuilder.addRecommendationNavigation(
     httpClient: HttpClient
 ) {
     val factory = ViewModelFactory(httpClient)
-    val viewModel = RecommendationViewModel(
-        recommendationService = tn.esprit.MOVIQ.services.RecommendationService(httpClient)
-    )
-    
+
     composable("recommendation_home") {
+        val parentEntry = remember(it) { navController.getBackStackEntry("recommendations") }
+        val viewModel: RecommendationViewModel = viewModel(parentEntry, factory = factory)
         RecommendationHomeScreen(
             navController = navController,
             viewModel = viewModel
         )
     }
-    
+
     composable("suggestion") {
+        val parentEntry = remember(it) { navController.getBackStackEntry("recommendations") }
+        val viewModel: RecommendationViewModel = viewModel(parentEntry, factory = factory)
         SuggestionScreen(
             navController = navController,
             viewModel = viewModel
         )
     }
-    
+
     composable("chatbot") {
+        val parentEntry = remember(it) { navController.getBackStackEntry("recommendations") }
+        val viewModel: RecommendationViewModel = viewModel(parentEntry, factory = factory)
         ChatbotScreen(
             navController = navController,
             viewModel = viewModel
         )
     }
-    
+
     composable("vision") {
+        val parentEntry = remember(it) { navController.getBackStackEntry("recommendations") }
+        val viewModel: RecommendationViewModel = viewModel(parentEntry, factory = factory)
         VisionScreen(
             navController = navController,
             viewModel = viewModel
         )
     }
-    
+
     composable("stats") {
+        val parentEntry = remember(it) { navController.getBackStackEntry("recommendations") }
+        val viewModel: RecommendationViewModel = viewModel(parentEntry, factory = factory)
         StatsScreen(
             navController = navController,
             viewModel = viewModel
         )
     }
-    
+
     composable("movieDetail/{movieId}") { backStackEntry ->
         val movieId = backStackEntry.arguments?.getString("movieId") ?: ""
+        val parentEntry = remember(backStackEntry) { navController.getBackStackEntry("recommendations") }
+        val viewModel: RecommendationViewModel = viewModel(parentEntry, factory = factory)
         MovieDetailScreen(
             navController = navController,
             movieId = movieId,
