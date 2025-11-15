@@ -87,67 +87,101 @@ fun SuggestionScreen(
         // Content
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = 80.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            // Header
-            item {
-                SuggestionHeader(navController)
-            }
-            
-            // Mood Selection
-            item {
-                MoodSelector(
-                    selectedMood = selectedMood,
-                    onMoodSelected = { selectedMood = it }
-                )
-            }
-            
-            // Duration Selection
-            item {
-                DurationSelector(
-                    selectedDuration = selectedDuration,
-                    onDurationSelected = { selectedDuration = it }
-                )
-            }
-            
-            // Get Suggestion Button
-            item {
-                Button(
-                    onClick = {
-                        viewModel.getQuickSuggestion(
-                            mood = selectedMood,
-                            availableTime = selectedDuration.toInt()
-                        )
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .padding(horizontal = 20.dp)
-                        .clip(RoundedCornerShape(12.dp)),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF6B4CE5)
-                    ),
-                    enabled = !isLoading
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = Color.White,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Text(
-                            text = "Obtenir une suggestion",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp)
+            ) {
+                // Header
+                item {
+                    SuggestionHeader(navController)
+                }
+                
+                // Mood Selection
+                item {
+                    MoodSelector(
+                        selectedMood = selectedMood,
+                        onMoodSelected = { selectedMood = it }
+                    )
+                }
+                
+                // Error message if no mood selected
+                if (selectedMood == null) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFFFF6B6B).copy(alpha = 0.2f))
+                                .padding(16.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Info,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                    tint = Color(0xFFFF6B6B)
+                                )
+                                Text(
+                                    text = "Please select a mood to get a suggestion",
+                                    fontSize = 14.sp,
+                                    color = Color(0xFFFF6B6B),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
                     }
                 }
-            }
+                
+                // Duration Selection
+                item {
+                    DurationSelector(
+                        selectedDuration = selectedDuration,
+                        onDurationSelected = { selectedDuration = it }
+                    )
+                }
+                
+                // Get Suggestion Button
+                item {
+                    Button(
+                        onClick = {
+                            viewModel.getQuickSuggestion(
+                                mood = selectedMood,
+                                availableTime = selectedDuration.toInt()
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .padding(horizontal = 20.dp)
+                            .clip(RoundedCornerShape(12.dp)),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF6B4CE5),
+                            disabledContainerColor = Color(0xFF6B4CE5).copy(alpha = 0.5f)
+                        ),
+                        enabled = !isLoading && selectedMood != null
+                    ) {
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(
+                                text = "Get Suggestion",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
             
             // Suggestion Result - Top Suggestion For You
             if (recommendations.isNotEmpty()) {

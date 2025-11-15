@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -15,11 +16,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -86,12 +89,16 @@ fun RecommendationHomeScreen(
                     RecommendationHeader()
                 }
                 
-                // Personalized Section
+                // Categories Section (Popular Categories)
                 item {
-                    PersonalizedSection(
-                        movies = personalizedMovies,
-                        isLoading = isPersonalizedLoading,
-                        userProfile = userProfile,
+                    CategoriesSection()
+                }
+                
+                // Trending Section (shown before personalized)
+                item {
+                    TrendingSection(
+                        movies = trendingMovies,
+                        isLoading = isTrendingLoading,
                         navController = navController
                     )
                 }
@@ -101,25 +108,12 @@ fun RecommendationHomeScreen(
                     QuickActionButtons(navController)
                 }
                 
-                // Statistics Section
+                // Personalized Section
                 item {
-                    if (viewingStats != null) {
-                        StatisticsSection(stats = viewingStats!!)
-                    } else {
-                        StatisticsPlaceholder()
-                    }
-                }
-                
-                // Categories Section
-                item {
-                    CategoriesSection()
-                }
-                
-                // Trending Section
-                item {
-                    TrendingSection(
-                        movies = trendingMovies,
-                        isLoading = isTrendingLoading,
+                    PersonalizedSection(
+                        movies = personalizedMovies,
+                        isLoading = isPersonalizedLoading,
+                        userProfile = userProfile,
                         navController = navController
                     )
                 }
@@ -210,7 +204,7 @@ private fun PersonalizedSection(
             )
             
             Text(
-                text = "Pour vous",
+                text = "For You",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
@@ -286,7 +280,7 @@ private fun QuickActionButtons(navController: NavController) {
             QuickActionCard(
                 icon = Icons.Default.Psychology,
                 title = "Suggestion",
-                subtitle = "Film personnalisé",
+                subtitle = "Personalized movie",
                 gradient = gradients[0],
                 modifier = Modifier.weight(1f),
                 onClick = { navController.navigate("suggestion") }
@@ -295,8 +289,8 @@ private fun QuickActionButtons(navController: NavController) {
             // Chatbot
             QuickActionCard(
                 icon = Icons.Default.Chat,
-                title = "Assistant IA",
-                subtitle = "Conseils personnalisés",
+                title = "AI Assistant",
+                subtitle = "Personal advice",
                 gradient = gradients[1],
                 modifier = Modifier.weight(1f),
                 onClick = { navController.navigate("chatbot") }
@@ -313,8 +307,8 @@ private fun QuickActionButtons(navController: NavController) {
             // Vision
             QuickActionCard(
                 icon = Icons.Default.PhotoCamera,
-                title = "Analyse",
-                subtitle = "Reconnaissance d'images",
+                title = "Analysis",
+                subtitle = "Image recognition",
                 gradient = gradients[2],
                 modifier = Modifier.weight(1f),
                 onClick = { navController.navigate("vision") }
@@ -323,8 +317,8 @@ private fun QuickActionButtons(navController: NavController) {
             // Stats
             QuickActionCard(
                 icon = Icons.Default.BarChart,
-                title = "Statistiques",
-                subtitle = "Vos tendances",
+                title = "Statistics",
+                subtitle = "Your trends",
                 gradient = gradients[3],
                 modifier = Modifier.weight(1f),
                 onClick = { navController.navigate("stats") }
@@ -580,7 +574,7 @@ private fun CategoriesSection() {
             Spacer(modifier = Modifier.width(10.dp))
             
             Text(
-                text = "Catégories populaires",
+                text = "Popular Categories",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
@@ -591,7 +585,7 @@ private fun CategoriesSection() {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(listOf("Action", "Comédie", "Drame", "Science-fiction", "Horreur", "Animation")) { category ->
+            items(listOf("Action", "Comedy", "Drama", "Sci-Fi", "Horror", "Animation")) { category ->
                 CategoryButton(category)
             }
         }
@@ -627,33 +621,51 @@ private fun TrendingSection(
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
     ) {
+        // Header with icon and title
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 14.dp),
+                .padding(bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Default.LocalFireDepartment,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = Color(0xFFFF6F00)
-            )
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFFFF6F00).copy(alpha = 0.4f),
+                                Color.Transparent
+                            ),
+                            radius = 40f
+                        ),
+                        shape = CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.LocalFireDepartment,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = Color(0xFFFF6F00)
+                )
+            }
             
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(12.dp))
             
             Text(
-                text = "Tendances actuelles",
+                text = "Trending Now",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
         }
         
+        // Movies horizontal scroll
         if (isLoading || movies.isEmpty()) {
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 items(3) {
                     MovieCardPlaceholder()
@@ -662,16 +674,155 @@ private fun TrendingSection(
         } else {
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 items(movies) { movie ->
-                    MovieCard(
+                    EnhancedMovieCard(
                         movie = movie,
                         onClick = {
                             navController.navigate("movieDetail/${movie.id}")
                         }
                     )
                 }
+            }
+        }
+        
+        // Divider after section
+        Divider(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 24.dp),
+            color = Color.White.copy(alpha = 0.2f),
+            thickness = 1.dp
+        )
+    }
+}
+
+@Composable
+fun EnhancedMovieCard(
+    movie: Movie,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .width(180.dp)
+            .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .width(180.dp)
+                .height(260.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.Gray.copy(alpha = 0.3f),
+                            Color.Gray.copy(alpha = 0.1f)
+                        )
+                    )
+                )
+                .shadow(
+                    elevation = 12.dp,
+                    shape = RoundedCornerShape(20.dp),
+                    clip = true
+                )
+        ) {
+            if (!movie.posterUrl.isNullOrEmpty()) {
+                AsyncImage(
+                    model = movie.posterUrl,
+                    contentDescription = movie.title,
+                    modifier = Modifier
+                        .fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+                // Dark overlay for better text visibility
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            brush = Brush.linearGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color.Black.copy(alpha = 0.6f)
+                                ),
+                                start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                                end = androidx.compose.ui.geometry.Offset(0f, Float.POSITIVE_INFINITY)
+                            )
+                        )
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.Movie,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .align(Alignment.Center),
+                    tint = Color.White.copy(alpha = 0.3f)
+                )
+            }
+            
+            // Rating Badge with enhanced style
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(12.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.Black.copy(alpha = 0.75f))
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Star,
+                        contentDescription = null,
+                        modifier = Modifier.size(12.dp),
+                        tint = Color(0xFFFFD700)
+                    )
+                    
+                    Text(
+                        text = String.format("%.1f", movie.rating),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+            }
+        }
+        
+        // Movie Info
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = movie.title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+            
+            // Genres tags
+            if (!movie.genres.isNullOrEmpty()) {
+                val genresDisplay = movie.genres.take(2).joinToString(" • ")
+                Text(
+                    text = genresDisplay,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFFBB86FC),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
             }
         }
     }
