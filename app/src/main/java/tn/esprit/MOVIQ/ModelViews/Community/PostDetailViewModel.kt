@@ -53,14 +53,14 @@ class PostDetailViewModel(
 
     private fun loadComments() {
         val currentPost = post ?: return
-        
+
         viewModelScope.launch {
             try {
                 isLoadingComments = true
                 val response = feedService.getComments(currentPost.id)
                 comments.clear()
                 comments.addAll(response.data)
-                
+
                 // Load replies for each comment
                 comments.forEach { comment ->
                     loadReplies(comment.id)
@@ -75,11 +75,11 @@ class PostDetailViewModel(
 
     fun togglePostLike() {
         val currentPost = post ?: return
-        
+
         viewModelScope.launch {
             try {
                 val isCurrentlyLiked = currentPost.isLiked ?: false
-                
+
                 // Optimistic update
                 post = currentPost.copy(
                     isLiked = !isCurrentlyLiked,
@@ -108,15 +108,15 @@ class PostDetailViewModel(
         viewModelScope.launch {
             try {
                 isLoading = true
-                
+
                 if (activeReplyCommentId != null) {
                     // Add reply
                     val newReply = feedService.createReply(activeReplyCommentId!!, content)
-                    
+
                     val currentReplies = replies[activeReplyCommentId!!]?.toMutableList() ?: mutableListOf()
                     currentReplies.add(0, newReply)
                     replies[activeReplyCommentId!!] = currentReplies
-                    
+
                     // Update comment reply count
                     val index = comments.indexOfFirst { it.id == activeReplyCommentId }
                     if (index != -1) {
@@ -124,7 +124,7 @@ class PostDetailViewModel(
                             repliesCount = comments[index].repliesCount + 1
                         )
                     }
-                    
+
                     replyText = ""
                     activeReplyCommentId = null
                 } else {
@@ -205,6 +205,100 @@ class PostDetailViewModel(
                 }
             } catch (e: Exception) {
                 println("Error toggling reply like: ${e.message}")
+            }
+        }
+    }
+
+    // CRUD Operations for Posts
+    fun deletePost(postId: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            try {
+                feedService.deletePost(postId)
+                onSuccess()
+            } catch (e: Exception) {
+                println("Error deleting post: ${e.message}")
+            }
+        }
+    }
+
+    fun updatePost(postId: String, content: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            try {
+                val updatedPost = feedService.updatePost(postId, content, null, emptyList())
+                // Update the local state with the fresh data from the API
+                post = updatedPost
+                onSuccess()
+            } catch (e: Exception) {
+                println("Error updating post: ${e.message}")
+            }
+        }
+    }
+
+    // CRUD Operations for Comments
+    fun deleteComment(commentId: String) {
+        viewModelScope.launch {
+            try {
+                feedService.deleteComment(commentId)
+                comments.removeAll { it.id == commentId }
+                post?.let { currentPost ->
+                    post = currentPost.copy(commentsCount = maxOf(0, currentPost.commentsCount - 1))
+                }
+            } catch (e: Exception) {
+                println("Error deleting comment: ${e.message}")
+            }
+        }
+    }
+
+    fun updateComment(commentId: String, content: String) {
+        viewModelScope.launch {
+            try {
+                val updatedComment = feedService.updateComment(commentId, content)
+                // Update the local state with the fresh data from the API
+                val index = comments.indexOfFirst { it.id == commentId }
+                if (index != -1) {
+                    comments[index] = updatedComment
+                }
+            } catch (e: Exception) {
+                println("Error updating comment: ${e.message}")
+            }
+        }
+    }
+
+    // CRUD Operations for Replies
+    fun deleteReply(commentId: String, replyId: String) {
+        viewModelScope.launch {
+            try {
+                feedService.deleteReply(replyId)
+                val currentReplies = replies[commentId]?.toMutableList() ?: return@launch
+                currentReplies.removeAll { it.id == replyId }
+                replies[commentId] = currentReplies
+
+                // Update comment reply count
+                val index = comments.indexOfFirst { it.id == commentId }
+                if (index != -1) {
+                    comments[index] = comments[index].copy(
+                        repliesCount = maxOf(0, comments[index].repliesCount - 1)
+                    )
+                }
+            } catch (e: Exception) {
+                println("Error deleting reply: ${e.message}")
+            }
+        }
+    }
+
+    fun updateReply(commentId: String, replyId: String, content: String) {
+        viewModelScope.launch {
+            try {
+                val updatedReply = feedService.updateReply(replyId, content)
+                // Update the local state with the fresh data from the API
+                val commentReplies = replies[commentId]?.toMutableList() ?: return@launch
+                val index = commentReplies.indexOfFirst { it.id == replyId }
+                if (index != -1) {
+                    commentReplies[index] = updatedReply
+                    replies[commentId] = commentReplies
+                }
+            } catch (e: Exception) {
+                println("Error updating reply: ${e.message}")
             }
         }
     }

@@ -1,5 +1,6 @@
 package tn.esprit.MOVIQ.Views.Community
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,10 +45,21 @@ fun PostDetailView(
     navController: NavController,
     viewModel: PostDetailViewModel = viewModel()
 ) {
+    var currentUserId by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        currentUserId = KtorConfig.tokenManager?.getUserId()
+        Log.d("PostDetailView", "🔍 Retrieved currentUserId: ${currentUserId ?: "NULL"}")
+
+        // Also try to get and log the token to verify tokenManager is working
+        val token = KtorConfig.tokenManager?.getAccessToken()
+        Log.d("PostDetailView", "🔍 Retrieved token: ${token?.take(30) ?: "NULL"}...")
+    }
+
     LaunchedEffect(postId) {
         viewModel.loadPost(postId)
     }
-    
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -104,15 +116,24 @@ fun PostDetailView(
                         item {
                             PostDetailContent(
                                 post = post,
-                                onLikeToggle = { viewModel.togglePostLike() }
+                                onLikeToggle = { viewModel.togglePostLike() },
+                                onDeletePost = {
+                                    viewModel.deletePost(post.id) {
+                                        navController.popBackStack()
+                                    }
+                                },
+                                onEditPost = { newContent ->
+                                    viewModel.updatePost(post.id, newContent) {}
+                                },
+                                currentUserId = currentUserId
                             )
                         }
-                        
+
                         // Reactions Summary
                         item {
                             PostDetailReactions(post = post)
                         }
-                        
+
                         // Comments Header
                         item {
                             Text(
@@ -123,7 +144,7 @@ fun PostDetailView(
                                 modifier = Modifier.padding(vertical = 8.dp)
                             )
                         }
-                        
+
                         // Comments List
                         if (viewModel.comments.isEmpty() && !viewModel.isLoadingComments) {
                             item {
@@ -149,11 +170,24 @@ fun PostDetailView(
                                     onReplyClick = { viewModel.activeReplyCommentId = comment.id },
                                     onReplyLikeToggle = { replyId ->
                                         viewModel.toggleReplyLike(comment.id, replyId)
-                                    }
+                                    },
+                                    onDeleteComment = {
+                                        viewModel.deleteComment(comment.id)
+                                    },
+                                    onEditComment = { newContent ->
+                                        viewModel.updateComment(comment.id, newContent)
+                                    },
+                                    onDeleteReply = { replyId ->
+                                        viewModel.deleteReply(comment.id, replyId)
+                                    },
+                                    onEditReply = { replyId, newContent ->
+                                        viewModel.updateReply(comment.id, replyId, newContent)
+                                    },
+                                    currentUserId = currentUserId
                                 )
                             }
                         }
-                        
+
                         if (viewModel.isLoadingComments) {
                             item {
                                 Box(
@@ -179,8 +213,16 @@ fun PostDetailView(
 @Composable
 private fun PostDetailContent(
     post: tn.esprit.MOVIQ.Models.Community.Post,
-    onLikeToggle: () -> Unit
+    onLikeToggle: () -> Unit,
+    onDeletePost: () -> Unit = {},
+    onEditPost: (String) -> Unit = {},
+    currentUserId: String? = null
 ) {
+    var showMenu by remember { mutableStateOf(false) }
+    var showEditDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var editedContent by remember { mutableStateOf(post.content) }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -204,7 +246,8 @@ private fun PostDetailContent(
         // Author
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
         ) {
             val avatarUrl = post.user.avatar?.let {
                 "${KtorConfig.BASE_URL}/uploads/$it"
@@ -218,7 +261,7 @@ private fun PostDetailContent(
                 }
                 "$base?username=$username"
             }
-            
+
             Box(
                 modifier = Modifier
                     .size(60.dp)
@@ -243,7 +286,7 @@ private fun PostDetailContent(
                     contentScale = ContentScale.Crop
                 )
             }
-            
+
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = post.user.username ?: "Unknown",
@@ -251,7 +294,7 @@ private fun PostDetailContent(
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
-                
+
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -261,7 +304,7 @@ private fun PostDetailContent(
                         fontSize = 13.sp,
                         color = Color.White.copy(alpha = 0.5f)
                     )
-                    
+
                     post.mood?.let { mood ->
                         Box(
                             modifier = Modifier
@@ -269,13 +312,109 @@ private fun PostDetailContent(
                                 .clip(CircleShape)
                                 .background(Color.White.copy(alpha = 0.15f))
                         )
-                        
+
                         MoodIcon(mood = mood, size = 12.dp)
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            // More options menu (show only if user owns the post)
+            if (currentUserId != null && currentUserId == post.user.id) {
+                Box {
+                    IconButton(onClick = { showMenu = true }) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = "More options",
+                            tint = Color.White.copy(alpha = 0.7f)
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = showMenu,
+                        onDismissRequest = { showMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Edit") },
+                            onClick = {
+                                showMenu = false
+                                editedContent = post.content
+                                showEditDialog = true
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.Edit, contentDescription = null)
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Delete", color = Color.Red) },
+                            onClick = {
+                                showMenu = false
+                                showDeleteDialog = true
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.Delete, contentDescription = null, tint = Color.Red)
+                            }
+                        )
+                    }
+                }
+            }
         }
-        
+
+        // Edit Dialog
+        if (showEditDialog) {
+            AlertDialog(
+                onDismissRequest = { showEditDialog = false },
+                title = { Text("Edit Post") },
+                text = {
+                    TextField(
+                        value = editedContent,
+                        onValueChange = { editedContent = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("Edit your post...") }
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        onEditPost(editedContent)
+                        showEditDialog = false
+                    }) {
+                        Text("Save")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showEditDialog = false }) {
+                        Text("Cancel")
+                    }
+                }
+            )
+        }
+
+        // Delete Confirmation Dialog
+        if (showDeleteDialog) {
+            AlertDialog(
+                onDismissRequest = { showDeleteDialog = false },
+                title = { Text("Delete Post") },
+                text = { Text("Are you sure you want to delete this post? This action cannot be undone.") },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            onDeletePost()
+                            showDeleteDialog = false
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = Color.Red)
+                    ) {
+                        Text("Delete")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteDialog = false }) {
+                        Text("Cancel")
+                    }
+                }
+            )
+        }
+
         // Content
         if (post.content.isNotEmpty()) {
             Text(
@@ -285,12 +424,12 @@ private fun PostDetailContent(
                 lineHeight = 22.sp
             )
         }
-        
+
         // Hashtags
         if (post.parsedTags.isNotEmpty()) {
             HashtagsView(tags = post.parsedTags)
         }
-        
+
         // Movie
         post.tmdbMovieId?.let { tmdbId ->
             Row(
@@ -314,7 +453,7 @@ private fun PostDetailContent(
                 ) {
                     Text(text = "🎬", fontSize = 28.sp)
                 }
-                
+
                 Column {
                     Text(
                         text = "TMDB #$tmdbId",
@@ -330,7 +469,7 @@ private fun PostDetailContent(
                 }
             }
         }
-        
+
         // Media
         post.mediaURL?.let { mediaUrl ->
             when (post.mediaType) {
@@ -363,7 +502,7 @@ private fun PostDetailContent(
                 }
             }
         }
-        
+
         // Like button
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -387,7 +526,7 @@ private fun PostDetailContent(
                     Color.White.copy(alpha = 0.7f)
                 }
             )
-            
+
             Text(
                 text = "${post.likesCount} likes",
                 fontSize = 16.sp,
@@ -411,7 +550,7 @@ private fun PostDetailReactions(post: tn.esprit.MOVIQ.Models.Community.Post) {
             fontSize = 14.sp,
             color = Color.White.copy(alpha = 0.7f)
         )
-        
+
         Text(
             text = "${post.commentsCount} comments",
             fontSize = 14.sp,
@@ -426,8 +565,18 @@ private fun CommentItem(
     replies: List<CommentReply>,
     onLikeToggle: () -> Unit,
     onReplyClick: () -> Unit,
-    onReplyLikeToggle: (String) -> Unit
+    onReplyLikeToggle: (String) -> Unit,
+    onDeleteComment: () -> Unit = {},
+    onEditComment: (String) -> Unit = {},
+    onDeleteReply: (String) -> Unit = {},
+    onEditReply: (String, String) -> Unit = { _, _ -> },
+    currentUserId: String? = null
 ) {
+    var showMenu by remember { mutableStateOf(false) }
+    var showEditDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var editedContent by remember { mutableStateOf(comment.content) }
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -449,7 +598,7 @@ private fun CommentItem(
                 }
                 "$base?username=$username"
             }
-            
+
             AsyncImage(
                 model = avatarUrl,
                 contentDescription = "Avatar",
@@ -458,33 +607,137 @@ private fun CommentItem(
                     .clip(CircleShape),
                 contentScale = ContentScale.Crop
             )
-            
+
             Column(modifier = Modifier.weight(1f)) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            color = MoviqColors.CardBackground.copy(alpha = 0.4f),
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Text(
-                        text = comment.user.username ?: "Unknown",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                    
-                    Text(
-                        text = comment.content,
-                        fontSize = 14.sp,
-                        color = Color.White.copy(alpha = 0.9f),
-                        lineHeight = 18.sp
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(
+                                color = MoviqColors.CardBackground.copy(alpha = 0.4f),
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = comment.user.username ?: "Unknown",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+
+                        Text(
+                            text = comment.content,
+                            fontSize = 14.sp,
+                            color = Color.White.copy(alpha = 0.9f),
+                            lineHeight = 18.sp
+                        )
+                    }
+
+                    // More options menu (show only if user owns the comment)
+                    if (currentUserId != null && currentUserId == comment.user.id) {
+                        Box {
+                            IconButton(
+                                onClick = { showMenu = true },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = "More options",
+                                    tint = Color.White.copy(alpha = 0.7f),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+
+                            DropdownMenu(
+                                expanded = showMenu,
+                                onDismissRequest = { showMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Edit") },
+                                    onClick = {
+                                        showMenu = false
+                                        editedContent = comment.content
+                                        showEditDialog = true
+                                    },
+                                    leadingIcon = {
+                                        Icon(Icons.Default.Edit, contentDescription = null)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Delete", color = Color.Red) },
+                                    onClick = {
+                                        showMenu = false
+                                        showDeleteDialog = true
+                                    },
+                                    leadingIcon = {
+                                        Icon(Icons.Default.Delete, contentDescription = null, tint = Color.Red)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Edit Dialog
+                if (showEditDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showEditDialog = false },
+                        title = { Text("Edit Comment") },
+                        text = {
+                            TextField(
+                                value = editedContent,
+                                onValueChange = { editedContent = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { Text("Edit your comment...") }
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                onEditComment(editedContent)
+                                showEditDialog = false
+                            }) {
+                                Text("Save")
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showEditDialog = false }) {
+                                Text("Cancel")
+                            }
+                        }
                     )
                 }
-                
+
+                // Delete Confirmation Dialog
+                if (showDeleteDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showDeleteDialog = false },
+                        title = { Text("Delete Comment") },
+                        text = { Text("Are you sure you want to delete this comment?") },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    onDeleteComment()
+                                    showDeleteDialog = false
+                                },
+                                colors = ButtonDefaults.textButtonColors(contentColor = Color.Red)
+                            ) {
+                                Text("Delete")
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showDeleteDialog = false }) {
+                                Text("Cancel")
+                            }
+                        }
+                    )
+                }
+
                 Row(
                     modifier = Modifier.padding(start = 12.dp, top = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -494,7 +747,7 @@ private fun CommentItem(
                         fontSize = 12.sp,
                         color = Color.White.copy(alpha = 0.5f)
                     )
-                    
+
                     Text(
                         text = if (comment.isLiked == true) "Liked" else "Like",
                         fontSize = 12.sp,
@@ -506,7 +759,7 @@ private fun CommentItem(
                         },
                         modifier = Modifier.clickable(onClick = onLikeToggle)
                     )
-                    
+
                     Text(
                         text = "Reply",
                         fontSize = 12.sp,
@@ -514,7 +767,7 @@ private fun CommentItem(
                         color = Color.White.copy(alpha = 0.7f),
                         modifier = Modifier.clickable(onClick = onReplyClick)
                     )
-                    
+
                     if (comment.likesCount > 0) {
                         Text(
                             text = "${comment.likesCount} likes",
@@ -525,7 +778,7 @@ private fun CommentItem(
                 }
             }
         }
-        
+
         // Replies
         if (replies.isNotEmpty()) {
             Column(
@@ -537,7 +790,10 @@ private fun CommentItem(
                 replies.forEach { reply ->
                     ReplyItem(
                         reply = reply,
-                        onLikeToggle = { onReplyLikeToggle(reply.id) }
+                        onLikeToggle = { onReplyLikeToggle(reply.id) },
+                        onDeleteReply = { onDeleteReply(reply.id) },
+                        onEditReply = { newContent -> onEditReply(reply.id, newContent) },
+                        currentUserId = currentUserId
                     )
                 }
             }
@@ -548,8 +804,16 @@ private fun CommentItem(
 @Composable
 private fun ReplyItem(
     reply: CommentReply,
-    onLikeToggle: () -> Unit
+    onLikeToggle: () -> Unit,
+    onDeleteReply: () -> Unit = {},
+    onEditReply: (String) -> Unit = {},
+    currentUserId: String? = null
 ) {
+    var showMenu by remember { mutableStateOf(false) }
+    var showEditDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var editedContent by remember { mutableStateOf(reply.content) }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -566,7 +830,7 @@ private fun ReplyItem(
             }
             "$base?username=$username"
         }
-        
+
         AsyncImage(
             model = avatarUrl,
             contentDescription = "Avatar",
@@ -575,33 +839,137 @@ private fun ReplyItem(
                 .clip(CircleShape),
             contentScale = ContentScale.Crop
         )
-        
+
         Column(modifier = Modifier.weight(1f)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        color = MoviqColors.CardBackground.copy(alpha = 0.3f),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    .padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
             ) {
-                Text(
-                    text = reply.user.username ?: "Unknown",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                
-                Text(
-                    text = reply.content,
-                    fontSize = 13.sp,
-                    color = Color.White.copy(alpha = 0.9f),
-                    lineHeight = 16.sp
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(
+                            color = MoviqColors.CardBackground.copy(alpha = 0.3f),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = reply.user.username ?: "Unknown",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+
+                    Text(
+                        text = reply.content,
+                        fontSize = 13.sp,
+                        color = Color.White.copy(alpha = 0.9f),
+                        lineHeight = 16.sp
+                    )
+                }
+
+                // More options menu (show only if user owns the reply)
+                if (currentUserId != null && currentUserId == reply.user.id) {
+                    Box {
+                        IconButton(
+                            onClick = { showMenu = true },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = "More options",
+                                tint = Color.White.copy(alpha = 0.7f),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Edit") },
+                                onClick = {
+                                    showMenu = false
+                                    editedContent = reply.content
+                                    showEditDialog = true
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Default.Edit, contentDescription = null)
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Delete", color = Color.Red) },
+                                onClick = {
+                                    showMenu = false
+                                    showDeleteDialog = true
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Default.Delete, contentDescription = null, tint = Color.Red)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Edit Dialog
+            if (showEditDialog) {
+                AlertDialog(
+                    onDismissRequest = { showEditDialog = false },
+                    title = { Text("Edit Reply") },
+                    text = {
+                        TextField(
+                            value = editedContent,
+                            onValueChange = { editedContent = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = { Text("Edit your reply...") }
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            onEditReply(editedContent)
+                            showEditDialog = false
+                        }) {
+                            Text("Save")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showEditDialog = false }) {
+                            Text("Cancel")
+                        }
+                    }
                 )
             }
-            
+
+            // Delete Confirmation Dialog
+            if (showDeleteDialog) {
+                AlertDialog(
+                    onDismissRequest = { showDeleteDialog = false },
+                    title = { Text("Delete Reply") },
+                    text = { Text("Are you sure you want to delete this reply?") },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                onDeleteReply()
+                                showDeleteDialog = false
+                            },
+                            colors = ButtonDefaults.textButtonColors(contentColor = Color.Red)
+                        ) {
+                            Text("Delete")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDeleteDialog = false }) {
+                            Text("Cancel")
+                        }
+                    }
+                )
+            }
+
             Row(
                 modifier = Modifier.padding(start = 10.dp, top = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -611,7 +979,7 @@ private fun ReplyItem(
                     fontSize = 11.sp,
                     color = Color.White.copy(alpha = 0.5f)
                 )
-                
+
                 Text(
                     text = if (reply.isLiked == true) "Liked" else "Like",
                     fontSize = 11.sp,
@@ -623,7 +991,7 @@ private fun ReplyItem(
                     },
                     modifier = Modifier.clickable(onClick = onLikeToggle)
                 )
-                
+
                 if (reply.likesCount > 0) {
                     Text(
                         text = "${reply.likesCount}",
@@ -664,7 +1032,7 @@ private fun CommentInputBar(
                     fontSize = 13.sp,
                     color = MoviqColors.PurpleGradientStart
                 )
-                
+
                 IconButton(onClick = onCancelReply) {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -675,7 +1043,7 @@ private fun CommentInputBar(
                 }
             }
         }
-        
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -706,7 +1074,7 @@ private fun CommentInputBar(
                 ),
                 maxLines = 3
             )
-            
+
             IconButton(
                 onClick = onSend,
                 enabled = text.isNotBlank(),
@@ -745,7 +1113,7 @@ private fun CommentInputBar(
 private fun formatDate(date: Date): String {
     val now = Date()
     val diff = now.time - date.time
-    
+
     return when {
         diff < 60_000 -> "Just now"
         diff < 3600_000 -> "${diff / 60_000}m ago"

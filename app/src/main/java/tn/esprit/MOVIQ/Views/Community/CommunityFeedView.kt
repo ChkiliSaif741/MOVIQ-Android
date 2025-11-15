@@ -40,9 +40,9 @@ fun CommunityFeedView(
     var showCreatePost by remember { mutableStateOf(false) }
     
     LaunchedEffect(Unit) {
-        if (viewModel.posts.isEmpty()) {
+        //if (viewModel.posts.isEmpty()) {
             viewModel.fetchPosts()
-        }
+       // }
     }
     
     Box(
