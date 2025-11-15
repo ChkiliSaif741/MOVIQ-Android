@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -64,38 +63,26 @@ fun RecommendationHomeScreen(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
-        // 🎥 Background video
+        // 🎥 Background video (NO EFFECT)
         val videoUri = Uri.parse("android.resource://tn.esprit.MOVIQ/raw/background_video")
         VideoBackground(videoUri)
-        
-        // 🌫️ Gradient overlay (comme iOS)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Black.copy(alpha = 0.6f),
-                            Color(0xFF6B4CE5).copy(alpha = 0.4f),
-                            Color.Black.copy(alpha = 0.7f)
-                        )
-                    )
-                )
-        )
-        
+
+        // ❌ NO GRADIENT
+        // ❌ NO OVERLAY
+        // ❌ NO DARKEN / LIGHTEN
+
         // Content
         Column(modifier = Modifier.fillMaxSize()) {
-            // Header premium avec effet glassmorphism (comme iOS)
+
             RecommendationHeader(isAppeared)
-            
-            // Contenu défilant
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp)
-            ) {
-                // Section "Pour vous" (AVANT les boutons comme iOS)
+
+LazyColumn(
+    modifier = Modifier
+        .fillMaxSize(),
+    verticalArrangement = Arrangement.spacedBy(24.dp)
+)
+ {
+
                 item {
                     PersonalizedSection(
                         movies = personalizedMovies,
@@ -105,32 +92,20 @@ fun RecommendationHomeScreen(
                         isAppeared = isAppeared
                     )
                 }
-                
-                // Séparateur décoratif
+
+                item { DecorativeDivider(isAppeared) }
+
+                item { QuickActionGrid(navController, isAppeared) }
+
                 item {
-                    DecorativeDivider(isAppeared)
-                }
-                
-                // Grille des fonctionnalités (comme iOS)
-                item {
-                    QuickActionGrid(navController, isAppeared)
-                }
-                
-                // Statistiques
-                item {
-                    if (viewingStats != null) {
+                    if (viewingStats != null)
                         StatisticsSection(viewingStats!!, isAppeared)
-                    } else {
+                    else
                         StatisticsPlaceholder(isAppeared)
-                    }
                 }
-                
-                // Catégories
-                item {
-                    CategoriesSection(isAppeared)
-                }
-                
-                // Tendances
+
+                item { CategoriesSection(isAppeared) }
+
                 item {
                     TrendingSection(
                         movies = trendingMovies,
@@ -139,11 +114,8 @@ fun RecommendationHomeScreen(
                         isAppeared = isAppeared
                     )
                 }
-                
-                // Espacement en bas
-                item {
-                    Spacer(modifier = Modifier.height(90.dp))
-                }
+
+                item { Spacer(modifier = Modifier.height(90.dp)) }
             }
         }
     }
@@ -154,14 +126,7 @@ private fun RecommendationHeader(isAppeared: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.Black.copy(alpha = 0.7f),
-                        Color.Transparent
-                    )
-                )
-            )
+            // ❌ removed gradient overlay
             .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
         Row(
@@ -169,28 +134,16 @@ private fun RecommendationHeader(isAppeared: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Icon avec effet de glow (comme iOS)
-            Box(
-                contentAlignment = Alignment.Center
-            ) {
-                // Glow effect
+
+            Box(contentAlignment = Alignment.Center) {
                 Box(
                     modifier = Modifier
                         .size(56.dp)
                         .background(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    Color(0xFFFFD700).copy(alpha = 0.3f),
-                                    Color(0xFFFF8C00).copy(alpha = 0.2f),
-                                    Color.Transparent
-                                )
-                            ),
+                            Color(0xFFFFD700).copy(alpha = 0.1f),
                             shape = CircleShape
                         )
-                        .blur(10.dp)
                 )
-                
-                // Icon
                 Icon(
                     imageVector = Icons.Default.Star,
                     contentDescription = null,
@@ -198,7 +151,7 @@ private fun RecommendationHeader(isAppeared: Boolean) {
                     tint = Color(0xFFFFD700)
                 )
             }
-            
+
             Column {
                 Text(
                     text = "Recommandations",
@@ -230,6 +183,7 @@ private fun PersonalizedSection(
             .fillMaxWidth()
             .padding(start = 20.dp)
     ) {
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -237,26 +191,15 @@ private fun PersonalizedSection(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Icon avec glow effect
-            Box(
-                contentAlignment = Alignment.Center
-            ) {
+            Box(contentAlignment = Alignment.Center) {
                 Box(
                     modifier = Modifier
                         .size(32.dp)
                         .background(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    Color(0xFFFF1744).copy(alpha = 0.4f),
-                                    Color.Transparent
-                                ),
-                                radius = 40f
-                            ),
+                            Color(0xFFFF1744).copy(alpha = 0.2f),
                             shape = CircleShape
                         )
-                        .blur(8.dp)
                 )
-                
                 Icon(
                     imageVector = Icons.Default.Favorite,
                     contentDescription = null,
@@ -264,14 +207,14 @@ private fun PersonalizedSection(
                     tint = Color(0xFFFF1744)
                 )
             }
-            
+
             Text(
                 text = "Pour vous",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
-            
+
             userProfile?.favoriteGenres?.take(2)?.let { genres ->
                 if (genres.isNotEmpty()) {
                     Text(
@@ -287,16 +230,14 @@ private fun PersonalizedSection(
                 }
             }
         }
-        
+
         if (isLoading || movies.isEmpty()) {
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 contentPadding = PaddingValues(end = 20.dp)
             ) {
-                items(3) {
-                    EnhancedMovieCardPlaceholder()
-                }
+                items(3) { EnhancedMovieCardPlaceholder() }
             }
         } else {
             LazyRow(
@@ -307,9 +248,7 @@ private fun PersonalizedSection(
                 items(movies) { movie ->
                     EnhancedMovieCard(
                         movie = movie,
-                        onClick = {
-                            navController.navigate("movieDetail/${movie.id}")
-                        }
+                        onClick = { navController.navigate("movieDetail/${movie.id}") }
                     )
                 }
             }
@@ -326,31 +265,20 @@ private fun DecorativeDivider(isAppeared: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Ligne avec effet de brillance
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(2.dp)
                 .clip(RoundedCornerShape(1.dp))
-                .background(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            Color.White.copy(alpha = 0.2f),
-                            Color.White.copy(alpha = 0.4f),
-                            Color.White.copy(alpha = 0.2f),
-                            Color.Transparent
-                        )
-                    )
-                )
+                .background(Color.White.copy(alpha = 0.3f))
         )
-        
-        // Icône centrale
+
         Box(
             modifier = Modifier
                 .size(30.dp)
                 .background(
-                    color = Color.White.copy(alpha = 0.1f),
+                    Color.White.copy(alpha = 0.1f),
                     shape = CircleShape
                 ),
             contentAlignment = Alignment.Center
@@ -383,6 +311,7 @@ private fun QuickActionGrid(navController: NavController, isAppeared: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+
         item {
             QuickActionCard(
                 icon = Icons.Default.Psychology,
@@ -392,7 +321,7 @@ private fun QuickActionGrid(navController: NavController, isAppeared: Boolean) {
                 onClick = { navController.navigate("suggestion") }
             )
         }
-        
+
         item {
             QuickActionCard(
                 icon = Icons.Default.Chat,
@@ -402,7 +331,7 @@ private fun QuickActionGrid(navController: NavController, isAppeared: Boolean) {
                 onClick = { navController.navigate("chatbot") }
             )
         }
-        
+
         item {
             QuickActionCard(
                 icon = Icons.Default.PhotoCamera,
@@ -412,7 +341,7 @@ private fun QuickActionGrid(navController: NavController, isAppeared: Boolean) {
                 onClick = { navController.navigate("vision") }
             )
         }
-        
+
         item {
             QuickActionCard(
                 icon = Icons.Default.BarChart,
@@ -439,7 +368,7 @@ private fun QuickActionCard(
             .height(140.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(
-                brush = Brush.linearGradient(colors = gradient)
+                brush = androidx.compose.ui.graphics.Brush.linearGradient(colors = gradient)
             )
             .clickable(onClick = onClick)
             .padding(16.dp),
@@ -456,9 +385,9 @@ private fun QuickActionCard(
                 modifier = Modifier.size(32.dp),
                 tint = Color.White
             )
-            
+
             Spacer(modifier = Modifier.height(8.dp))
-            
+
             Text(
                 text = title,
                 fontSize = 14.sp,
@@ -466,7 +395,7 @@ private fun QuickActionCard(
                 color = Color.White,
                 textAlign = TextAlign.Center
             )
-            
+
             Text(
                 text = subtitle,
                 fontSize = 11.sp,
@@ -485,6 +414,7 @@ private fun StatisticsSection(stats: ViewingStatistics, isAppeared: Boolean) {
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
     ) {
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -498,7 +428,7 @@ private fun StatisticsSection(stats: ViewingStatistics, isAppeared: Boolean) {
                 modifier = Modifier.size(16.dp),
                 tint = Color(0xFF00BCD4)
             )
-            
+
             Text(
                 text = "Vos statistiques",
                 fontSize = 20.sp,
@@ -506,11 +436,12 @@ private fun StatisticsSection(stats: ViewingStatistics, isAppeared: Boolean) {
                 color = Color.White
             )
         }
-        
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+
             EnhancedStatCard(
                 icon = Icons.Default.Movie,
                 label = "Films",
@@ -519,7 +450,7 @@ private fun StatisticsSection(stats: ViewingStatistics, isAppeared: Boolean) {
                 accentColor = Color(0xFF00BCD4),
                 modifier = Modifier.weight(1f)
             )
-            
+
             EnhancedStatCard(
                 icon = Icons.Default.Star,
                 label = "Moyenne",
@@ -528,7 +459,7 @@ private fun StatisticsSection(stats: ViewingStatistics, isAppeared: Boolean) {
                 accentColor = Color(0xFFFF9800),
                 modifier = Modifier.weight(1f)
             )
-            
+
             EnhancedStatCard(
                 icon = Icons.Default.LocalFireDepartment,
                 label = "Streak",
@@ -548,6 +479,7 @@ private fun StatisticsPlaceholder(isAppeared: Boolean) {
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
     ) {
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -561,7 +493,7 @@ private fun StatisticsPlaceholder(isAppeared: Boolean) {
                 modifier = Modifier.size(16.dp),
                 tint = Color(0xFF00BCD4)
             )
-            
+
             Text(
                 text = "Vos statistiques",
                 fontSize = 20.sp,
@@ -569,7 +501,7 @@ private fun StatisticsPlaceholder(isAppeared: Boolean) {
                 color = Color.White
             )
         }
-        
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -582,7 +514,7 @@ private fun StatisticsPlaceholder(isAppeared: Boolean) {
                 accentColor = Color(0xFF00BCD4),
                 modifier = Modifier.weight(1f)
             )
-            
+
             EnhancedStatCard(
                 icon = Icons.Default.Star,
                 label = "Moyenne",
@@ -591,7 +523,7 @@ private fun StatisticsPlaceholder(isAppeared: Boolean) {
                 accentColor = Color(0xFFFF9800),
                 modifier = Modifier.weight(1f)
             )
-            
+
             EnhancedStatCard(
                 icon = Icons.Default.LocalFireDepartment,
                 label = "Streak",
@@ -617,45 +549,27 @@ private fun EnhancedStatCard(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .background(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        color.copy(alpha = 0.15f),
-                        color.copy(alpha = 0.08f)
-                    )
-                )
+                color.copy(alpha = 0.1f)
             )
             .border(
                 width = 1.dp,
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        color.copy(alpha = 0.3f),
-                        color.copy(alpha = 0.1f)
-                    )
-                ),
+                color = color.copy(alpha = 0.2f),
                 shape = RoundedCornerShape(16.dp)
             )
             .padding(16.dp),
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Icon avec glow
-        Box(
-            contentAlignment = Alignment.Center
-        ) {
+
+        Box(contentAlignment = Alignment.Center) {
             Box(
                 modifier = Modifier
                     .size(36.dp)
                     .background(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                color.copy(alpha = 0.3f),
-                                color.copy(alpha = 0.1f)
-                            )
-                        ),
+                        color.copy(alpha = 0.3f),
                         shape = CircleShape
                     )
             )
-            
             Icon(
                 imageVector = icon,
                 contentDescription = null,
@@ -663,7 +577,7 @@ private fun EnhancedStatCard(
                 tint = color
             )
         }
-        
+
         Text(
             text = label.uppercase(),
             fontSize = 11.sp,
@@ -671,7 +585,7 @@ private fun EnhancedStatCard(
             color = Color.White.copy(alpha = 0.6f),
             letterSpacing = 0.5.sp
         )
-        
+
         Text(
             text = value,
             fontSize = 24.sp,
@@ -688,6 +602,7 @@ private fun CategoriesSection(isAppeared: Boolean) {
             .fillMaxWidth()
             .padding(start = 20.dp)
     ) {
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -701,7 +616,7 @@ private fun CategoriesSection(isAppeared: Boolean) {
                 modifier = Modifier.size(16.dp),
                 tint = Color(0xFF9C27B0)
             )
-            
+
             Text(
                 text = "Catégories populaires",
                 fontSize = 20.sp,
@@ -709,14 +624,14 @@ private fun CategoriesSection(isAppeared: Boolean) {
                 color = Color.White
             )
         }
-        
+
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(end = 20.dp)
         ) {
-            items(listOf("Action", "Comédie", "Drame", "Science-fiction", "Horreur", "Animation")) { category ->
-                EnhancedCategoryButton(category)
+            items(listOf("Action", "Comédie", "Drame", "Science-fiction", "Horreur", "Animation")) {
+                category -> EnhancedCategoryButton(category)
             }
         }
     }
@@ -727,14 +642,7 @@ private fun EnhancedCategoryButton(category: String) {
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = 0.15f),
-                        Color.White.copy(alpha = 0.08f)
-                    )
-                )
-            )
+            .background(Color.White.copy(alpha = 0.1f))
             .border(
                 width = 1.dp,
                 color = Color.White.copy(alpha = 0.2f),
@@ -744,13 +652,14 @@ private fun EnhancedCategoryButton(category: String) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+
         Icon(
             imageVector = getCategoryIcon(category),
             contentDescription = null,
             modifier = Modifier.size(14.dp),
             tint = Color.White
         )
-        
+
         Text(
             text = category,
             fontSize = 14.sp,
@@ -784,6 +693,7 @@ private fun TrendingSection(
             .fillMaxWidth()
             .padding(start = 20.dp)
     ) {
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -791,26 +701,15 @@ private fun TrendingSection(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Icon avec glow
-            Box(
-                contentAlignment = Alignment.Center
-            ) {
+            Box(contentAlignment = Alignment.Center) {
                 Box(
                     modifier = Modifier
                         .size(32.dp)
                         .background(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    Color(0xFFFF6F00).copy(alpha = 0.4f),
-                                    Color.Transparent
-                                ),
-                                radius = 40f
-                            ),
+                            Color(0xFFFF6F00).copy(alpha = 0.2f),
                             shape = CircleShape
                         )
-                        .blur(8.dp)
                 )
-                
                 Icon(
                     imageVector = Icons.Default.LocalFireDepartment,
                     contentDescription = null,
@@ -818,7 +717,7 @@ private fun TrendingSection(
                     tint = Color(0xFFFF6F00)
                 )
             }
-            
+
             Text(
                 text = "Tendances actuelles",
                 fontSize = 20.sp,
@@ -826,17 +725,13 @@ private fun TrendingSection(
                 color = Color.White
             )
         }
-        
+
         if (isLoading || movies.isEmpty()) {
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 contentPadding = PaddingValues(end = 20.dp)
-            ) {
-                items(3) {
-                    EnhancedMovieCardPlaceholder()
-                }
-            }
+            ) { items(3) { EnhancedMovieCardPlaceholder() } }
         } else {
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -886,14 +781,7 @@ fun EnhancedMovieCard(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(
-                            brush = Brush.linearGradient(
-                                colors = listOf(
-                                    Color.Gray.copy(alpha = 0.3f),
-                                    Color.Gray.copy(alpha = 0.1f)
-                                )
-                            )
-                        ),
+                        .background(Color.Gray.copy(alpha = 0.3f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -904,24 +792,17 @@ fun EnhancedMovieCard(
                     )
                 }
             }
-            
-            // Border avec gradient
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .border(
                         width = 1.dp,
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.3f),
-                                Color.White.copy(alpha = 0.1f)
-                            )
-                        ),
+                        color = Color.White.copy(alpha = 0.2f),
                         shape = RoundedCornerShape(18.dp)
                     )
             )
-            
-            // Rating Badge
+
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -945,7 +826,7 @@ fun EnhancedMovieCard(
                         modifier = Modifier.size(10.dp),
                         tint = Color(0xFFFFD700)
                     )
-                    
+
                     Text(
                         text = String.format("%.1f", movie.rating),
                         fontSize = 13.sp,
@@ -955,8 +836,7 @@ fun EnhancedMovieCard(
                 }
             }
         }
-        
-        // Movie Info - centrée comme iOS
+
         Column(
             modifier = Modifier
                 .width(160.dp)
@@ -973,8 +853,7 @@ fun EnhancedMovieCard(
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center
             )
-            
-            // Genres tags
+
             if (!movie.genre.isNullOrEmpty()) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1000,8 +879,7 @@ fun EnhancedMovieCard(
                     }
                 }
             }
-            
-            // Recommendation reason si disponible
+
             movie.recommendationReason?.let { reason ->
                 Text(
                     text = reason,
@@ -1029,14 +907,7 @@ private fun EnhancedMovieCardPlaceholder() {
                 .width(160.dp)
                 .height(240.dp)
                 .clip(RoundedCornerShape(18.dp))
-                .background(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            Color.Gray.copy(alpha = 0.3f),
-                            Color.Gray.copy(alpha = 0.15f)
-                        )
-                    )
-                )
+                .background(Color.Gray.copy(alpha = 0.3f))
                 .shadow(12.dp, RoundedCornerShape(18.dp)),
             contentAlignment = Alignment.Center
         ) {
@@ -1047,7 +918,7 @@ private fun EnhancedMovieCardPlaceholder() {
                 tint = Color.White.copy(alpha = 0.2f)
             )
         }
-        
+
         Column(
             modifier = Modifier
                 .width(160.dp)
@@ -1062,7 +933,7 @@ private fun EnhancedMovieCardPlaceholder() {
                     .clip(RoundedCornerShape(6.dp))
                     .background(Color.Gray.copy(alpha = 0.2f))
             )
-            
+
             Box(
                 modifier = Modifier
                     .width(100.dp)
@@ -1074,12 +945,10 @@ private fun EnhancedMovieCardPlaceholder() {
     }
 }
 
-// Fonction MovieCard pour compatibilité avec d'autres écrans
 @Composable
 fun MovieCard(
     movie: Movie,
     onClick: () -> Unit
 ) {
-    // Utiliser EnhancedMovieCard pour garder le même style
     EnhancedMovieCard(movie = movie, onClick = onClick)
 }
