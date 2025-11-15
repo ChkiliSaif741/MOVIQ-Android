@@ -210,7 +210,10 @@ class MainActivity : ComponentActivity() {
                             showBottomBar = true
                             showTopBar = false
                             showAnimatedBack = false
-                            HomeScreen(navController)
+                            HomeScreen(
+                                navController = navController,
+                                onShowBottomBar = { show -> showBottomBar = show }
+                            )
                         }
                         composable("onboarding/{username}") { entry ->
                             showBottomBar = false

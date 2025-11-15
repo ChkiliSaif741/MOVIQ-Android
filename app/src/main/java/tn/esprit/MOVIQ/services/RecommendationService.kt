@@ -1,0 +1,243 @@
+package tn.esprit.MOVIQ.services
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import tn.esprit.MOVIQ.Models.*
+import tn.esprit.MOVIQ.utils.KtorConfig
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.get
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+
+class RecommendationService(private val httpClient: HttpClient) {
+    
+    private val apiBaseURL = KtorConfig.BASE_URL
+    
+    // MARK: - Get Personalized Recommendations
+    suspend fun getRecommendations(
+        mood: String? = null,
+        availableTime: Int? = null,
+        genres: List<String>? = null
+    ): List<Movie> = withContext(Dispatchers.IO) {
+        try {
+            val request = RecommendationRequest(
+                mood = mood,
+                availableTime = availableTime,
+                includeGenres = genres,
+                limit = 5
+            )
+            
+            val response = httpClient.post("$apiBaseURL/api/recommendations") {
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+            
+            val result: RecommendationResponse = response.body()
+            result.movies
+        } catch (e: Exception) {
+            println("❌ Error fetching recommendations: ${e.message}")
+            emptyList()
+        }
+    }
+    
+    // MARK: - Get Quick Suggestion
+    suspend fun getQuickSuggestion(
+        mood: String? = null,
+        availableTime: Int? = null
+    ): QuickSuggestion? = withContext(Dispatchers.IO) {
+        try {
+            val request = RecommendationRequest(
+                mood = mood,
+                availableTime = availableTime,
+                limit = 1
+            )
+            
+            val response = httpClient.post("$apiBaseURL/api/recommendations/quick") {
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+            
+            response.body<QuickSuggestion>()
+        } catch (e: Exception) {
+            println("❌ Error fetching quick suggestion: ${e.message}")
+            e.printStackTrace()
+            null
+        }
+    }
+    
+    // MARK: - Get User Taste Profile
+    suspend fun getUserTasteProfile(): UserTasteProfile? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/users/me/taste-profile")
+            
+            response.body<UserTasteProfile>()
+        } catch (e: Exception) {
+            println("❌ Error fetching taste profile: ${e.message}")
+            null
+        }
+    }
+    
+    // MARK: - Get Viewing Statistics
+    suspend fun getViewingStatistics(): ViewingStatistics? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/users/me/statistics")
+            
+            response.body<ViewingStatistics>()
+        } catch (e: Exception) {
+            println("❌ Error fetching viewing statistics: ${e.message}")
+            null
+        }
+    }
+    
+    // MARK: - Get User Profile
+    suspend fun getUserProfile(): UserProfile? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/users/me")
+            
+            response.body<UserProfile>()
+        } catch (e: Exception) {
+            println("❌ Error fetching user profile: ${e.message}")
+            null
+        }
+    }
+    
+    // MARK: - Get Personalized Recommendations Advanced
+    suspend fun getPersonalizedRecommendations(limit: Int = 5): List<Movie> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/personalized/advanced?limit=$limit")
+            
+            response.body<List<Movie>>()
+        } catch (e: Exception) {
+            println("❌ Error fetching personalized recommendations: ${e.message}")
+            emptyList()
+        }
+    }
+    
+    // MARK: - Get Trending Movies
+    suspend fun getTrendingMovies(timeframe: String = "week", limit: Int = 5): List<Movie> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/movies/trending?timeframe=$timeframe&limit=$limit")
+            
+            response.body<List<Movie>>()
+        } catch (e: Exception) {
+            println("❌ Error fetching trending movies: ${e.message}")
+            emptyList()
+        }
+    }
+    
+    // MARK: - Get Similar Movies
+    suspend fun getSimilarMovies(movieId: String, limit: Int = 10): List<Movie> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/similar/$movieId?limit=$limit")
+            
+            response.body<List<Movie>>()
+        } catch (e: Exception) {
+            println("❌ Error fetching similar movies: ${e.message}")
+            emptyList()
+        }
+    }
+    
+    // MARK: - Get Movie Details
+    suspend fun getMovieDetails(movieId: String): Movie? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/details/$movieId")
+            
+            response.body<Movie>()
+        } catch (e: Exception) {
+            println("❌ Error fetching movie details: ${e.message}")
+            null
+        }
+    }
+    
+    // MARK: - Add Movie Review
+    suspend fun addMovieReview(
+        movieId: String,
+        rating: Double,
+        emotion: String,
+        review: String
+    ): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val reviewData = mapOf(
+                "movieId" to movieId,
+                "rating" to rating,
+                "emotion" to emotion,
+                "review" to review,
+                "watchedAt" to System.currentTimeMillis()
+            )
+            
+            httpClient.post("$apiBaseURL/api/recommendations/reviews") {
+                contentType(ContentType.Application.Json)
+                setBody(reviewData)
+            }
+            
+            true
+        } catch (e: Exception) {
+            println("❌ Error adding movie review: ${e.message}")
+            false
+        }
+    }
+    
+    // MARK: - Analyze Image for Visual Search
+    suspend fun analyzeImage(
+        imageBase64: String,
+        analysisType: String = "ambiance"
+    ): ImageAnalysisResponse? = withContext(Dispatchers.IO) {
+        try {
+            val request = ImageAnalysisRequest(
+                imageBase64 = imageBase64,
+                analysisType = analysisType
+            )
+            
+            val response = httpClient.post("$apiBaseURL/api/vision/analyze") {
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+            
+            response.body<ImageAnalysisResponse>()
+        } catch (e: Exception) {
+            println("❌ Error analyzing image: ${e.message}")
+            null
+        }
+    }
+    
+    // MARK: - Get Top Genres
+    suspend fun getTopGenres(limit: Int = 5): Map<String, Int> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/users/me/top-genres?limit=$limit")
+            
+            response.body<Map<String, Int>>()
+        } catch (e: Exception) {
+            println("❌ Error fetching top genres: ${e.message}")
+            emptyMap()
+        }
+    }
+    
+    // MARK: - Get Mood Distribution
+    suspend fun getMoodDistribution(): Map<String, Int> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/users/me/mood-distribution")
+            
+            response.body<Map<String, Int>>()
+        } catch (e: Exception) {
+            println("❌ Error fetching mood distribution: ${e.message}")
+            emptyMap()
+        }
+    }
+    
+    // MARK: - Get Suggestion History
+    suspend fun getSuggestionHistory(limit: Int = 10): List<QuickSuggestion> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/quick/history?limit=$limit")
+            
+            response.body<List<QuickSuggestion>>()
+        } catch (e: Exception) {
+            println("❌ Error fetching suggestion history: ${e.message}")
+            emptyList()
+        }
+    }
+    
+}
