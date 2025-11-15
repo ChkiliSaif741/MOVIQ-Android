@@ -495,28 +495,25 @@ private fun TabSelector(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        horizontalArrangement = Arrangement.Center
     ) {
-        TabButton(
+        TabUnderlineButton(
             label = "Synopsis",
             isSelected = selectedTab == "synopsis",
             onClick = { onTabSelected("synopsis") }
         )
-        
-        TabButton(
+        TabUnderlineButton(
             label = "Détails",
             isSelected = selectedTab == "details",
             onClick = { onTabSelected("details") }
         )
-        
-        TabButton(
+        TabUnderlineButton(
             label = "Casting",
             isSelected = selectedTab == "cast",
             onClick = { onTabSelected("cast") }
         )
-        
-        TabButton(
+        TabUnderlineButton(
             label = "Similaires",
             isSelected = selectedTab == "similaires",
             onClick = { onTabSelected("similaires") }
@@ -525,29 +522,29 @@ private fun TabSelector(
 }
 
 @Composable
-private fun TabButton(
+private fun TabUnderlineButton(
     label: String,
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    Box(
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(
-                if (isSelected)
-                    Color(0xFF6B4CE5)
-                else
-                    Color.White.copy(alpha = 0.1f)
-            )
+            .padding(horizontal = 12.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
             fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Color.White
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (isSelected) Color.White else Color(0xFFD6D6E1)
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Box(
+            modifier = Modifier
+                .height(2.dp)
+                .width(48.dp)
+                .background(if (isSelected) Color.White else Color.Transparent)
         )
     }
 }
@@ -626,28 +623,26 @@ private fun DetailsTab(movie: Movie) {
         // Release Date
         DetailItem(
             label = "Date de sortie",
-            value = movie.releaseDate ?: "N/A"
+            value = movie.releaseDate
         )
         
         // Duration
         DetailItem(
             label = "Durée",
-            value = "${movie.duration} minutes"
+            value = if (movie.duration > 0) "${movie.duration} minutes" else null
         )
         
         // Rating
         DetailItem(
             label = "Note",
-            value = String.format("%.1f / 10", movie.rating)
+            value = if (movie.rating > 0.0) String.format("%.1f / 10", movie.rating) else null
         )
         
         // Genres
-        if (movie.genre.isNotEmpty()) {
-            DetailItem(
-                label = "Genres",
-                value = movie.genre.joinToString(", ")
-            )
-        }
+        DetailItem(
+            label = "Genres",
+            value = movie.genre.joinToString(", ").ifEmpty { null }
+        )
         
         // Language
         DetailItem(
@@ -659,14 +654,14 @@ private fun DetailsTab(movie: Movie) {
         if (!movie.budget.isNullOrEmpty() && movie.budget != "0") {
             DetailItem(
                 label = "Budget",
-                value = movie.budget ?: "Non disponible"
+                value = movie.budget
             )
         }
     }
 }
 
 @Composable
-private fun DetailItem(label: String, value: String) {
+private fun DetailItem(label: String, value: String?) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -683,7 +678,7 @@ private fun DetailItem(label: String, value: String) {
         )
         
         Text(
-            text = value,
+            text = value ?: "Non disponible",
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
             color = Color.White
