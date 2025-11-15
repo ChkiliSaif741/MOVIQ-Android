@@ -32,25 +32,38 @@ fun MovieDetailScreen(
     viewModel: RecommendationViewModel
 ) {
     var selectedTab by remember { mutableStateOf("synopsis") }
-    val movieDetails by viewModel.getMovieDetails(movieId).collectAsState()
-    val similarMovies by viewModel.getSimilarMovies(movieId).collectAsState()
+    var isFavorite by remember { mutableStateOf(false) }
+    val movieDetailsFlow = remember(movieId) { viewModel.getMovieDetails(movieId) }
+    val movieDetails by movieDetailsFlow.collectAsState()
+    val similarMoviesFlow = remember(movieId) { viewModel.getSimilarMovies(movieId) }
+    val similarMovies by similarMoviesFlow.collectAsState()
     
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF1a1a2e),
-                        Color(0xFF16213e),
-                        Color(0xFF0f3460)
+    if (movieDetails != null) {
+        val movie = movieDetails!!
+        
+        // Parse dominant color from hex string
+        val dominantColor = try {
+            if (!movie.dominantColor.isNullOrEmpty()) {
+                Color(android.graphics.Color.parseColor(movie.dominantColor))
+            } else {
+                Color(0xFF1a1a2e)
+            }
+        } catch (e: Exception) {
+            Color(0xFF1a1a2e)
+        }
+        
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            dominantColor,
+                            Color.Black
+                        )
                     )
                 )
-            )
-    ) {
-        if (movieDetails != null) {
-            val movie = movieDetails!!
-            
+        ) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -69,6 +82,14 @@ fun MovieDetailScreen(
                     MovieTitleSection(movie)
                 }
                 
+                // Action buttons
+                item {
+                    ActionButtons(
+                        isFavorite = isFavorite,
+                        onFavoriteClick = { isFavorite = !isFavorite }
+                    )
+                }
+                
                 // Tabs
                 item {
                     TabSelector(
@@ -82,6 +103,11 @@ fun MovieDetailScreen(
                     "synopsis" -> {
                         item {
                             SynopsisTab(movie)
+                        }
+                    }
+                    "details" -> {
+                        item {
+                            DetailsTab(movie)
                         }
                     }
                     "cast" -> {
@@ -99,13 +125,22 @@ fun MovieDetailScreen(
                     }
                 }
             }
-        } else {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = Color(0xFF6B4CE5))
-            }
+        }
+    } else {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xFF1a1a2e),
+                            Color.Black
+                        )
+                    )
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator(color = Color(0xFF6B4CE5))
         }
     }
 }
@@ -318,6 +353,90 @@ private fun MovieTitleSection(movie: Movie) {
 }
 
 @Composable
+private fun ActionButtons(
+    isFavorite: Boolean,
+    onFavoriteClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.White.copy(alpha = 0.1f))
+            .padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Favorite button
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clickable { onFavoriteClick() }
+                .padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                contentDescription = "Favorite",
+                modifier = Modifier.size(24.dp),
+                tint = if (isFavorite) Color(0xFFFF1744) else Color.White
+            )
+            Text(
+                text = "Favori",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White.copy(alpha = 0.8f)
+            )
+        }
+        
+        // Watchlist button
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.PlaylistAdd,
+                contentDescription = "Watchlist",
+                modifier = Modifier.size(24.dp),
+                tint = Color.White
+            )
+            Text(
+                text = "Ma liste",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White.copy(alpha = 0.8f)
+            )
+        }
+        
+        // Share button
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Share,
+                contentDescription = "Share",
+                modifier = Modifier.size(24.dp),
+                tint = Color.White
+            )
+            Text(
+                text = "Partager",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White.copy(alpha = 0.8f)
+            )
+        }
+    }
+}
+
+@Composable
 private fun TabSelector(
     selectedTab: String,
     onTabSelected: (String) -> Unit
@@ -326,12 +445,18 @@ private fun TabSelector(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         TabButton(
             label = "Synopsis",
             isSelected = selectedTab == "synopsis",
             onClick = { onTabSelected("synopsis") }
+        )
+        
+        TabButton(
+            label = "Détails",
+            isSelected = selectedTab == "details",
+            onClick = { onTabSelected("details") }
         )
         
         TabButton(
@@ -385,6 +510,13 @@ private fun SynopsisTab(movie: Movie) {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
+            text = "Synopsis",
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White
+        )
+        
+        Text(
             text = movie.overview,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
@@ -393,7 +525,7 @@ private fun SynopsisTab(movie: Movie) {
         )
         
         if (!movie.director.isNullOrEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Réalisateur",
                     fontSize = 12.sp,
@@ -409,6 +541,82 @@ private fun SynopsisTab(movie: Movie) {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun DetailsTab(movie: Movie) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Release Date
+        DetailItem(
+            label = "Date de sortie",
+            value = movie.releaseDate ?: "N/A"
+        )
+        
+        // Duration
+        DetailItem(
+            label = "Durée",
+            value = "${movie.duration} minutes"
+        )
+        
+        // Rating
+        DetailItem(
+            label = "Note",
+            value = String.format("%.1f / 10", movie.rating)
+        )
+        
+        // Genres
+        if (movie.genre.isNotEmpty()) {
+            DetailItem(
+                label = "Genres",
+                value = movie.genre.joinToString(", ")
+            )
+        }
+        
+        // Language
+        DetailItem(
+            label = "Langue",
+            value = movie.language ?: movie.originalLanguage
+        )
+        
+        // Budget
+        if (!movie.budget.isNullOrEmpty() && movie.budget != "0") {
+            DetailItem(
+                label = "Budget",
+                value = movie.budget ?: "Non disponible"
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailItem(label: String, value: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color.White.copy(alpha = 0.05f))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White.copy(alpha = 0.6f)
+        )
+        
+        Text(
+            text = value,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = Color.White
+        )
     }
 }
 
