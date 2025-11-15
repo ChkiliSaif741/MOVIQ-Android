@@ -52,7 +52,25 @@ class CommunityFeedViewModel(
             try {
                 isLoading = true
                 nextCursor = null
-                val response = feedService.getPosts(limit = 10, cursor = null)
+                
+                // Determine API parameters based on filter type
+                val mood = if (currentFilter == FilterType.MOOD && selectedMood != null) {
+                    selectedMood!!.name.lowercase()
+                } else {
+                    null
+                }
+                
+                val sortBy = when (currentFilter) {
+                    FilterType.TRENDING -> "trending"
+                    else -> null // Default is recent
+                }
+                
+                val response = feedService.getPosts(
+                    limit = 10, 
+                    cursor = null, 
+                    mood = mood,
+                    sortBy = sortBy
+                )
                 posts.clear()
                 posts.addAll(response.data)
                 nextCursor = response.nextCursor
@@ -81,7 +99,25 @@ class CommunityFeedViewModel(
         viewModelScope.launch {
             try {
                 isLoadingMore = true
-                val response = feedService.getPosts(limit = 10, cursor = nextCursor)
+                
+                // Use same parameters for pagination
+                val mood = if (currentFilter == FilterType.MOOD && selectedMood != null) {
+                    selectedMood!!.name.lowercase()
+                } else {
+                    null
+                }
+                
+                val sortBy = when (currentFilter) {
+                    FilterType.TRENDING -> "trending"
+                    else -> null
+                }
+                
+                val response = feedService.getPosts(
+                    limit = 10, 
+                    cursor = nextCursor,
+                    mood = mood,
+                    sortBy = sortBy
+                )
                 posts.addAll(response.data)
                 nextCursor = response.nextCursor
                 hasMore = response.hasMore ?: false
@@ -94,26 +130,32 @@ class CommunityFeedViewModel(
     }
 
     fun filteredPosts(): List<Post> {
-        var filtered = when (currentFilter) {
-            FilterType.TRENDING -> posts.sortedByDescending { it.likesCount + it.commentsCount }
-            FilterType.FOLLOWING -> posts // TODO: Implement following filter
-            FilterType.MOOD -> {
-                if (selectedMood != null) {
-                    posts.filter { it.mood == selectedMood }
-                } else {
-                    posts
-                }
-            }
-        }
-
+        // Apply local search filtering only
         return if (searchQuery.isNotEmpty()) {
-            filtered.filter {
+            posts.filter {
                 it.content.contains(searchQuery, ignoreCase = true) ||
                 it.user.username?.contains(searchQuery, ignoreCase = true) == true ||
                 it.parsedTags.any { tag -> tag.contains(searchQuery, ignoreCase = true) }
             }
         } else {
-            filtered
+            posts
+        }
+    }
+
+    // Trigger reload when filter changes
+    fun onFilterChanged(filter: FilterType) {
+        if (currentFilter != filter) {
+            currentFilter = filter
+            loadPosts()
+        }
+    }
+
+    // Trigger reload when mood changes
+    fun onMoodChanged(mood: Mood?) {
+        if (selectedMood != mood) {
+            selectedMood = mood
+            currentFilter = FilterType.MOOD
+            loadPosts()
         }
     }
 

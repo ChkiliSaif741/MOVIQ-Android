@@ -61,14 +61,14 @@ fun CommunityFeedView(
             // Filter Tabs
             FilterTabs(
                 currentFilter = viewModel.currentFilter,
-                onFilterChange = { viewModel.currentFilter = it }
+                onFilterChange = { viewModel.onFilterChanged(it) }
             )
             
             // Mood Filter
             if (viewModel.currentFilter == CommunityFeedViewModel.FilterType.MOOD) {
                 MoodFilterRow(
                     selectedMood = viewModel.selectedMood,
-                    onMoodSelected = { viewModel.selectedMood = it }
+                    onMoodSelected = { viewModel.onMoodChanged(it) }
                 )
             }
             

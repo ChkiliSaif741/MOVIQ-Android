@@ -20,13 +20,15 @@ class FeedService {
         page: Int? = null,
         limit: Int? = null,
         cursor: String? = null,
-        mood: String? = null
+        mood: String? = null,
+        sortBy: String? = null
     ): PostsResponse {
         val queryParams = buildList {
             page?.let { add("page=$it") }
             limit?.let { add("limit=$it") }
             cursor?.let { add("cursor=$it") }
             mood?.let { add("mood=$it") }
+            sortBy?.let { add("sortBy=$it") }
         }.joinToString("&")
 
         val queryString = if (queryParams.isNotEmpty()) "?$queryParams" else ""
