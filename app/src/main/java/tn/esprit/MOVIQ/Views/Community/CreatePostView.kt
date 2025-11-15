@@ -64,6 +64,7 @@ fun CreatePostView(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MoviqColors.BackgroundStart,
+        sheetGesturesEnabled = false,
         tonalElevation = 0.dp,
         modifier = Modifier.fillMaxHeight(0.95f)
     ) {
