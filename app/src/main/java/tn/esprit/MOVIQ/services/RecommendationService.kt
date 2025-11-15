@@ -185,13 +185,15 @@ class RecommendationService(private val httpClient: HttpClient) {
     suspend fun analyzeImage(
         imageData: String,
         mimeType: String? = null,
-        description: String? = null
+        description: String? = null,
+        analysisType: String = "ambiance"
     ): tn.esprit.MOVIQ.ModelViews.Recommendation.VisionAnalysisResult = withContext(Dispatchers.IO) {
         try {
             val request = mapOf(
                 "imageData" to imageData,
                 "mimeType" to (mimeType ?: "image/jpeg"),
-                "description" to (description ?: "")
+                "description" to (description ?: ""),
+                "analysisType" to analysisType
             )
             
             val response = httpClient.post("$apiBaseURL/api/vision/analyze") {

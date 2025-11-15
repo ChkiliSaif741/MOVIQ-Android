@@ -84,11 +84,12 @@ class VisionViewModel : ViewModel() {
                 // Convert bitmap to base64
                 val base64Image = bitmapToBase64(bitmap)
 
-                // Call API
+                // Call API with current analysis type
                 val result = recommendationService.analyzeImage(
                     imageData = base64Image,
                     mimeType = "image/jpeg",
-                    description = null
+                    description = null,
+                    analysisType = _analysisType.value
                 )
 
                 // Update UI
