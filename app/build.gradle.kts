@@ -56,6 +56,7 @@ dependencies {
     //ROOM Dependency
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.compose.foundation.layout)
     ksp(libs.androidx.room.compiler)
 
     //KTOR Dependency
@@ -105,6 +106,9 @@ dependencies {
     // Accompanist Pager for swipeable pages
     implementation("com.google.accompanist:accompanist-pager:0.32.0")
     implementation("com.google.accompanist:accompanist-pager-indicators:0.32.0")
+    
+    // Accompanist FlowLayout for hashtags
+    implementation("com.google.accompanist:accompanist-flowlayout:0.32.0")
 
     // Jetpack Compose Coil integration (for loading network images)
     implementation("io.coil-kt:coil-compose:2.7.0")
