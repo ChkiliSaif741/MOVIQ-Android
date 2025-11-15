@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
+import tn.esprit.MOVIQ.Models.CastMember
 import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
 
@@ -142,6 +143,56 @@ fun MovieDetailScreen(
         ) {
             CircularProgressIndicator(color = Color(0xFF6B4CE5))
         }
+    }
+}
+
+@Composable
+private fun CastPreviewItem(member: CastMember) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.width(100.dp)
+    ) {
+        if (!member.profileUrl.isNullOrEmpty()) {
+            AsyncImage(
+                model = member.profileUrl,
+                contentDescription = member.name,
+                modifier = Modifier
+                    .size(80.dp)
+                    .clip(RoundedCornerShape(16.dp)),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(80.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(member.backgroundColor.toLong(16) or 0xFF000000L).copy(alpha = 0.4f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = member.initials,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+        }
+
+        Text(
+            text = member.name,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+            maxLines = 1
+        )
+        Text(
+            text = member.character,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Medium,
+            color = Color.White.copy(alpha = 0.6f),
+            maxLines = 1
+        )
     }
 }
 
@@ -539,6 +590,26 @@ private fun SynopsisTab(movie: Movie) {
                     fontWeight = FontWeight.Medium,
                     color = Color.White
                 )
+            }
+        }
+
+        val castList = movie.cast?.take(10) ?: emptyList()
+        if (castList.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "Casting",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White.copy(alpha = 0.6f)
+                )
+
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(castList) { member ->
+                        CastPreviewItem(member)
+                    }
+                }
             }
         }
     }
