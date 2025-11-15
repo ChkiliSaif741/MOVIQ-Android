@@ -51,7 +51,7 @@ fun CustomBottomNavigationBar(
             .padding(horizontal = 8.dp, vertical = 8.dp)
             .shadow(8.dp, RoundedCornerShape(24.dp))
             .navigationBarsPadding(),
-        color = Color.Black.copy(alpha = 0.35f),
+        color = Color.White.copy(alpha = 0.15f),
         shape = RoundedCornerShape(24.dp)
     ) {
         Row(
