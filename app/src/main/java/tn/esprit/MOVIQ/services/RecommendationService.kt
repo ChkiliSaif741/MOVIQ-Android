@@ -183,13 +183,15 @@ class RecommendationService(private val httpClient: HttpClient) {
     
     // MARK: - Analyze Image for Visual Search
     suspend fun analyzeImage(
-        imageBase64: String,
-        analysisType: String = "ambiance"
-    ): ImageAnalysisResponse? = withContext(Dispatchers.IO) {
+        imageData: String,
+        mimeType: String? = null,
+        description: String? = null
+    ): tn.esprit.MOVIQ.ModelViews.Recommendation.VisionAnalysisResult = withContext(Dispatchers.IO) {
         try {
-            val request = ImageAnalysisRequest(
-                imageBase64 = imageBase64,
-                analysisType = analysisType
+            val request = mapOf(
+                "imageData" to imageData,
+                "mimeType" to (mimeType ?: "image/jpeg"),
+                "description" to (description ?: "")
             )
             
             val response = httpClient.post("$apiBaseURL/api/vision/analyze") {
@@ -197,10 +199,10 @@ class RecommendationService(private val httpClient: HttpClient) {
                 setBody(request)
             }
             
-            response.body<ImageAnalysisResponse>()
+            response.body<tn.esprit.MOVIQ.ModelViews.Recommendation.VisionAnalysisResult>()
         } catch (e: Exception) {
             println("❌ Error analyzing image: ${e.message}")
-            null
+            throw e
         }
     }
     
@@ -240,4 +242,38 @@ class RecommendationService(private val httpClient: HttpClient) {
         }
     }
     
+    // MARK: - Get Analysis History
+    suspend fun getAnalysisHistory(limit: Int = 10): List<tn.esprit.MOVIQ.ModelViews.Recommendation.VisionAnalysisHistory> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/vision/history?limit=$limit")
+            
+            response.body<List<tn.esprit.MOVIQ.ModelViews.Recommendation.VisionAnalysisHistory>>()
+        } catch (e: Exception) {
+            println("❌ Error fetching analysis history: ${e.message}")
+            emptyList()
+        }
+    }
+    
+    // MARK: - Delete Analysis
+    suspend fun deleteAnalysis(analysisId: String): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.post("$apiBaseURL/api/vision/history/$analysisId") {
+                contentType(ContentType.Application.Json)
+            }
+            
+            val result: Map<String, Boolean> = response.body()
+            result["success"] ?: false
+        } catch (e: Exception) {
+            println("❌ Error deleting analysis: ${e.message}")
+            false
+        }
+    }
+    
+    companion object {
+        private var instance: RecommendationService? = null
+        
+        fun getInstance(): RecommendationService {
+            return instance ?: RecommendationService(KtorConfig.httpClient).also { instance = it }
+        }
+    }
 }

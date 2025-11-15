@@ -1,5 +1,8 @@
 package tn.esprit.MOVIQ.Views.Recommendation
 
+import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,24 +20,48 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import tn.esprit.MOVIQ.Models.Movie
-import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
+import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
 
 @Composable
 fun VisionScreen(
     navController: NavController,
-    viewModel: RecommendationViewModel
+    viewModel: VisionViewModel = VisionViewModel()
 ) {
-    var selectedImage: String? by remember { mutableStateOf(null) }
-    var selectedAnalysisType by remember { mutableStateOf("ambiance") }
-    
-    val recommendations by viewModel.recommendations.collectAsState()
+    val selectedImage by viewModel.selectedImage.collectAsState()
+    val selectedAnalysisType by viewModel.analysisType.collectAsState()
+    val suggestedMovies by viewModel.suggestedMovies.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
+    val errorMessage by viewModel.errorMessage.collectAsState()
+    val confidence by viewModel.confidence.collectAsState()
+    val mood by viewModel.mood.collectAsState()
+    val analysisText by viewModel.analysisText.collectAsState()
+    val detectedItems by viewModel.detectedItems.collectAsState()
+    
+    val context = LocalContext.current
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let {
+            try {
+                val bitmap = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                    val source = android.graphics.ImageDecoder.createSource(context.contentResolver, it)
+                    android.graphics.ImageDecoder.decodeBitmap(source)
+                } else {
+                    android.provider.MediaStore.Images.Media.getBitmap(context.contentResolver, it)
+                }
+                viewModel.analyzeImage(bitmap)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
     
     val analysisTypes = listOf("ambiance", "actor", "movie")
     
@@ -66,7 +93,7 @@ fun VisionScreen(
             item {
                 ImageUploadSection(
                     selectedImage = selectedImage,
-                    onImageSelected = { selectedImage = it }
+                    onImageSelected = { galleryLauncher.launch("image/*") }
                 )
             }
             
@@ -74,7 +101,7 @@ fun VisionScreen(
             item {
                 AnalysisTypeSelector(
                     selectedType = selectedAnalysisType,
-                    onTypeSelected = { selectedAnalysisType = it }
+                    onTypeSelected = { viewModel.setAnalysisType(it) }
                 )
             }
             
@@ -82,8 +109,8 @@ fun VisionScreen(
             item {
                 Button(
                     onClick = {
-                        selectedImage?.let { image ->
-                            viewModel.analyzeImage(image, selectedAnalysisType)
+                        selectedImage?.let { bitmap ->
+                            viewModel.analyzeImage(bitmap)
                         }
                     },
                     modifier = Modifier
@@ -113,11 +140,42 @@ fun VisionScreen(
                 }
             }
             
+            // Error Message
+            if (errorMessage != null) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .background(Color.Red.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
+                            .padding(16.dp)
+                    ) {
+                        Text(
+                            text = errorMessage ?: "",
+                            color = Color.Red,
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+            }
+            
+            // Analysis Results
+            if (confidence > 0) {
+                item {
+                    VisionAnalysisResults(
+                        confidence = confidence,
+                        mood = mood,
+                        detectedItems = detectedItems,
+                        analysisText = analysisText
+                    )
+                }
+            }
+            
             // Results
-            if (recommendations.isNotEmpty()) {
+            if (suggestedMovies.isNotEmpty()) {
                 item {
                     VisionResults(
-                        movies = recommendations,
+                        movies = suggestedMovies,
                         navController = navController
                     )
                 }
@@ -166,8 +224,8 @@ private fun VisionHeader(navController: NavController) {
 
 @Composable
 private fun ImageUploadSection(
-    selectedImage: String?,
-    onImageSelected: (String) -> Unit
+    selectedImage: Bitmap?,
+    onImageSelected: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -188,25 +246,19 @@ private fun ImageUploadSection(
                 .height(200.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(Color.White.copy(alpha = 0.05f))
-                .clickable {
-                    // In a real app, this would open image picker
-                    // For now, we'll just set a placeholder
-                    onImageSelected("placeholder_image_base64")
-                },
+                .clickable(onClick = onImageSelected),
             contentAlignment = Alignment.Center
         ) {
             if (selectedImage != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Gray.copy(alpha = 0.3f)),
-                    contentAlignment = Alignment.Center
+                androidx.compose.material3.Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    shape = RoundedCornerShape(16.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Image,
+                    androidx.compose.foundation.Image(
+                        bitmap = androidx.compose.ui.graphics.asImageBitmap(selectedImage),
                         contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = Color(0xFF00BCD4)
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
             } else {
@@ -302,6 +354,153 @@ private fun AnalysisTypeChip(
             fontWeight = FontWeight.SemiBold,
             color = Color.White
         )
+    }
+}
+
+@Composable
+private fun VisionAnalysisResults(
+    confidence: Int,
+    mood: String,
+    detectedItems: List<String>,
+    analysisText: String
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = "Résultats de l'analyse",
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White
+        )
+        
+        // Confidence Score
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Confiance",
+                fontSize = 14.sp,
+                color = Color.White.copy(alpha = 0.7f)
+            )
+            
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(8.dp)
+                    .padding(horizontal = 12.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color.White.copy(alpha = 0.1f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(confidence / 100f)
+                        .background(Color(0xFF00BCD4))
+                )
+            }
+            
+            Text(
+                text = "$confidence%",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF00BCD4)
+            )
+        }
+        
+        // Mood
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Ambiance",
+                fontSize = 14.sp,
+                color = Color.White.copy(alpha = 0.7f)
+            )
+            
+            Text(
+                text = mood.replaceFirstChar { it.uppercase() },
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF00BCD4)
+            )
+        }
+        
+        // Detected Items
+        if (detectedItems.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Éléments détectés",
+                    fontSize = 12.sp,
+                    color = Color.White.copy(alpha = 0.7f)
+                )
+                
+                Wrap(
+                    modifier = Modifier.fillMaxWidth(),
+                    items = detectedItems,
+                    spacing = 8.dp
+                ) { item ->
+                    Box(
+                        modifier = Modifier
+                            .background(Color(0xFF00BCD4).copy(alpha = 0.2f), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = item,
+                            fontSize = 12.sp,
+                            color = Color(0xFF00BCD4)
+                        )
+                    }
+                }
+            }
+        }
+        
+        // Analysis Text
+        if (analysisText.isNotEmpty()) {
+            Text(
+                text = analysisText,
+                fontSize = 13.sp,
+                color = Color.White.copy(alpha = 0.8f),
+                lineHeight = 18.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun Wrap(
+    modifier: Modifier = Modifier,
+    items: List<String>,
+    spacing: androidx.compose.ui.unit.Dp,
+    content: @Composable (String) -> Unit
+) {
+    var width = 0
+    val itemWidths = mutableListOf<Int>()
+    
+    Column(modifier = modifier) {
+        var currentRow = mutableListOf<String>()
+        
+        items.forEach { item ->
+            currentRow.add(item)
+        }
+        
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing)
+        ) {
+            currentRow.forEach { item ->
+                content(item)
+            }
+        }
     }
 }
 
