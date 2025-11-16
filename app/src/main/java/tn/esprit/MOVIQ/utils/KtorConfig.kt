@@ -16,7 +16,7 @@ import kotlinx.coroutines.runBlocking
 import tn.esprit.MOVIQ.Models.TokenResponse
 
 object KtorConfig {
-    const val BASE_URL = "http://172.18.18.126:3000"
+    const val BASE_URL = "http://10.107.207.80:3000"
     var tokenManager: TokenManager? = null
 
     fun initialize(context: Context) {

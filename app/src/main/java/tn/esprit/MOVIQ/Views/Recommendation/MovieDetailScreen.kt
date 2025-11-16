@@ -103,7 +103,7 @@ fun MovieDetailScreen(
                 when (selectedTab) {
                     "synopsis" -> {
                         item {
-                            SynopsisTab(movie)
+                            SynopsisTab(movie, navController)
                         }
                     }
                     "details" -> {
@@ -113,7 +113,7 @@ fun MovieDetailScreen(
                     }
                     "cast" -> {
                         item {
-                            CastTab(movie)
+                            CastTab(movie, navController)
                         }
                     }
                     "similaires" -> {
@@ -147,11 +147,24 @@ fun MovieDetailScreen(
 }
 
 @Composable
-private fun CastPreviewItem(member: CastMember) {
+private fun CastPreviewItem(
+    member: CastMember,
+    navController: NavController
+) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.width(100.dp)
+        modifier = Modifier
+            .width(100.dp)
+            .clickable {
+                val profilePath = member.profilePath ?: ""
+                val encodedName = java.net.URLEncoder.encode(member.name, "UTF-8")
+                val encodedCharacter = java.net.URLEncoder.encode(member.character, "UTF-8")
+                val encodedProfilePath = java.net.URLEncoder.encode(profilePath, "UTF-8")
+                navController.navigate(
+                    "actorDetail/${member.id}/$encodedName/$encodedCharacter/$encodedProfilePath"
+                )
+            }
     ) {
         if (!member.profileUrl.isNullOrEmpty()) {
             AsyncImage(
@@ -550,7 +563,10 @@ private fun TabUnderlineButton(
 }
 
 @Composable
-private fun SynopsisTab(movie: Movie) {
+private fun SynopsisTab(
+    movie: Movie,
+    navController: NavController
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -604,7 +620,7 @@ private fun SynopsisTab(movie: Movie) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(castList) { member ->
-                        CastPreviewItem(member)
+                        CastPreviewItem(member, navController)
                     }
                 }
             }
@@ -687,7 +703,10 @@ private fun DetailItem(label: String, value: String?) {
 }
 
 @Composable
-private fun CastTab(movie: Movie) {
+private fun CastTab(
+    movie: Movie,
+    navController: NavController
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -696,7 +715,7 @@ private fun CastTab(movie: Movie) {
     ) {
         if (!movie.cast.isNullOrEmpty()) {
             movie.cast.forEach { member ->
-                CastMemberItem(member)
+                CastMemberItem(member, navController)
             }
         } else {
             Text(
@@ -710,12 +729,24 @@ private fun CastTab(movie: Movie) {
 }
 
 @Composable
-private fun CastMemberItem(member: tn.esprit.MOVIQ.Models.CastMember) {
+private fun CastMemberItem(
+    member: tn.esprit.MOVIQ.Models.CastMember,
+    navController: NavController
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(Color.White.copy(alpha = 0.05f))
+            .clickable {
+                val profilePath = member.profilePath ?: ""
+                val encodedName = java.net.URLEncoder.encode(member.name, "UTF-8")
+                val encodedCharacter = java.net.URLEncoder.encode(member.character, "UTF-8")
+                val encodedProfilePath = java.net.URLEncoder.encode(profilePath, "UTF-8")
+                navController.navigate(
+                    "actorDetail/${member.id}/$encodedName/$encodedCharacter/$encodedProfilePath"
+                )
+            }
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically

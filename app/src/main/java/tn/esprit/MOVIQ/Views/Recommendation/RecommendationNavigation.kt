@@ -5,6 +5,8 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import io.ktor.client.HttpClient
@@ -72,6 +74,43 @@ fun RecommendationNavigation(
                 navController = recommendationNavController,
                 movieId = movieId,
                 viewModel = viewModel
+            )
+        }
+        
+        composable(
+            route = "actorDetail/{actorId}/{actorName}/{actorCharacter}/{actorProfilePath}",
+            arguments = listOf(
+                navArgument("actorId") { type = NavType.IntType },
+                navArgument("actorName") { type = NavType.StringType },
+                navArgument("actorCharacter") { type = NavType.StringType },
+                navArgument("actorProfilePath") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) { backStackEntry ->
+        val actorId = backStackEntry.arguments?.getInt("actorId") ?: 0
+        val actorName = java.net.URLDecoder.decode(
+            backStackEntry.arguments?.getString("actorName") ?: "", "UTF-8"
+        )
+        val actorCharacter = java.net.URLDecoder.decode(
+            backStackEntry.arguments?.getString("actorCharacter") ?: "", "UTF-8"
+        )
+        val actorProfilePath = backStackEntry.arguments?.getString("actorProfilePath")?.let {
+            java.net.URLDecoder.decode(it, "UTF-8")
+        }
+            
+            val actor = tn.esprit.MOVIQ.Models.CastMember(
+                id = actorId,
+                name = actorName,
+                character = actorCharacter,
+                profilePath = actorProfilePath
+            )
+            
+            ActorDetailScreen(
+                navController = recommendationNavController,
+                actor = actor
             )
         }
     }
@@ -146,6 +185,43 @@ fun NavGraphBuilder.addRecommendationNavigation(
             navController = navController,
             movieId = movieId,
             viewModel = viewModel
+        )
+    }
+    
+    composable(
+        route = "actorDetail/{actorId}/{actorName}/{actorCharacter}/{actorProfilePath}",
+        arguments = listOf(
+            navArgument("actorId") { type = NavType.IntType },
+            navArgument("actorName") { type = NavType.StringType },
+            navArgument("actorCharacter") { type = NavType.StringType },
+            navArgument("actorProfilePath") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }
+        )
+    ) { backStackEntry ->
+        val actorId = backStackEntry.arguments?.getInt("actorId") ?: 0
+        val actorName = java.net.URLDecoder.decode(
+            backStackEntry.arguments?.getString("actorName") ?: "", "UTF-8"
+        )
+        val actorCharacter = java.net.URLDecoder.decode(
+            backStackEntry.arguments?.getString("actorCharacter") ?: "", "UTF-8"
+        )
+        val actorProfilePath = backStackEntry.arguments?.getString("actorProfilePath")?.let {
+            java.net.URLDecoder.decode(it, "UTF-8")
+        }
+        
+        val actor = tn.esprit.MOVIQ.Models.CastMember(
+            id = actorId,
+            name = actorName,
+            character = actorCharacter,
+            profilePath = actorProfilePath
+        )
+        
+        ActorDetailScreen(
+            navController = navController,
+            actor = actor
         )
     }
 }
