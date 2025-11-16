@@ -9,6 +9,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -18,7 +20,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -111,27 +116,33 @@ class MainActivity : ComponentActivity() {
                 }
 
                 if (showAnimatedBack) AnimatedBackground()
-                Scaffold(
-                    modifier = Modifier.fillMaxSize(),
-                    bottomBar = {
-                        if (showBottomBar)
-                            CustomBottomNavigationBar(navController = navController) { text ->
-                                title = text
-                            }
-                    },
-                    topBar = {
-                        if (showTopBar)
-                            CustomTopAppBar(navController)
-                    },
-                    snackbarHost = {
-                        SnackbarHost(snackbarHostState)
-                    }) { innerPadding ->
+                Box(
+                    modifier = Modifier.fillMaxSize()
+                ) {
                     VideoBackground(videoUri)
-                    NavHost(
-                        navController = navController,
-                        startDestination = "splash",
-                        modifier = Modifier.padding(innerPadding)
-                    ) {
+                    Scaffold(
+                        modifier = Modifier.fillMaxSize(),
+                        bottomBar = {
+                            if (showBottomBar)
+                                CustomBottomNavigationBar(navController = navController) { text ->
+                                    title = text
+                                }
+                        },
+                        topBar = {
+                            if (showTopBar)
+                                CustomTopAppBar(navController)
+                        },
+                        snackbarHost = {
+                            SnackbarHost(snackbarHostState)
+                        },
+                        containerColor = Color.Transparent,
+                        contentColor = androidx.compose.material3.LocalContentColor.current
+                    ) { innerPadding ->
+                        NavHost(
+                            navController = navController,
+                            startDestination = "splash",
+                            modifier = Modifier.padding(innerPadding)
+                        ) {
                         composable("splash") {
                             showBottomBar = false
                             showTopBar = false
@@ -217,7 +228,10 @@ class MainActivity : ComponentActivity() {
                             showBottomBar = true
                             showTopBar = false
                             showAnimatedBack = false
-                            HomeScreen(navController)
+                            HomeScreen(
+                                navController = navController,
+                                onShowBottomBar = { show -> showBottomBar = show }
+                            )
                         }
                         composable("onboarding/{username}") { entry ->
                             showBottomBar = false
@@ -368,6 +382,7 @@ class MainActivity : ComponentActivity() {
 
 
 
+                    }
                     }
                 }
             }

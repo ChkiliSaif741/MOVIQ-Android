@@ -1,0 +1,185 @@
+package tn.esprit.MOVIQ.ModelViews.Recommendation
+
+import android.graphics.Bitmap
+import android.util.Base64
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import tn.esprit.MOVIQ.Models.Movie
+import tn.esprit.MOVIQ.services.RecommendationService
+import java.io.ByteArrayOutputStream
+import java.util.Date
+
+data class VisionAnalysisResult(
+    val genres: List<String>,
+    val mood: String,
+    val confidence: Int,
+    val detectedElements: List<String>,
+    val colorPalette: List<String>,
+    val recommendedMovies: List<Movie>,
+    val analysisText: String,
+    val timestamp: Date
+)
+
+data class VisionAnalysisHistory(
+    val _id: String,
+    val userId: String,
+    val imageThumbnail: String,
+    val result: VisionAnalysisResult,
+    val timestamp: Date
+)
+
+class VisionViewModel : ViewModel() {
+    private val recommendationService = RecommendationService.getInstance()
+
+    // UI State
+    private val _selectedImage = MutableStateFlow<Bitmap?>(null)
+    val selectedImage: StateFlow<Bitmap?> = _selectedImage.asStateFlow()
+
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+
+    private val _analysisResult = MutableStateFlow<VisionAnalysisResult?>(null)
+    val analysisResult: StateFlow<VisionAnalysisResult?> = _analysisResult.asStateFlow()
+
+    private val _suggestedMovies = MutableStateFlow<List<Movie>>(emptyList())
+    val suggestedMovies: StateFlow<List<Movie>> = _suggestedMovies.asStateFlow()
+
+    private val _detectedItems = MutableStateFlow<List<String>>(emptyList())
+    val detectedItems: StateFlow<List<String>> = _detectedItems.asStateFlow()
+
+    private val _confidence = MutableStateFlow(0)
+    val confidence: StateFlow<Int> = _confidence.asStateFlow()
+
+    private val _colorPalette = MutableStateFlow<List<String>>(emptyList())
+    val colorPalette: StateFlow<List<String>> = _colorPalette.asStateFlow()
+
+    private val _mood = MutableStateFlow("")
+    val mood: StateFlow<String> = _mood.asStateFlow()
+
+    private val _analysisText = MutableStateFlow("")
+    val analysisText: StateFlow<String> = _analysisText.asStateFlow()
+
+    private val _analysisHistory = MutableStateFlow<List<VisionAnalysisHistory>>(emptyList())
+    val analysisHistory: StateFlow<List<VisionAnalysisHistory>> = _analysisHistory.asStateFlow()
+
+    private val _analysisType = MutableStateFlow("ambiance")
+    val analysisType: StateFlow<String> = _analysisType.asStateFlow()
+
+    val analysisTypes = listOf("ambiance", "actor", "movie")
+
+    // MARK: - Analyze Image
+    fun analyzeImage(bitmap: Bitmap) {
+        viewModelScope.launch {
+            try {
+                _isLoading.value = true
+                _errorMessage.value = null
+                _selectedImage.value = bitmap
+
+                // Convert bitmap to base64
+                val base64Image = bitmapToBase64(bitmap)
+
+                // Call API with current analysis type
+                val result = recommendationService.analyzeImage(
+                    imageData = base64Image,
+                    mimeType = "image/jpeg",
+                    description = null,
+                    analysisType = _analysisType.value
+                )
+
+                // Update UI
+                _analysisResult.value = result
+                _suggestedMovies.value = result.recommendedMovies
+                _detectedItems.value = result.detectedElements
+                _confidence.value = result.confidence
+                _colorPalette.value = result.colorPalette
+                _mood.value = result.mood
+                _analysisText.value = result.analysisText
+                _isLoading.value = false
+            } catch (e: Exception) {
+                _errorMessage.value = "Erreur: ${e.localizedMessage}"
+                _isLoading.value = false
+            }
+        }
+    }
+
+    // MARK: - Get Analysis History
+    fun getAnalysisHistory() {
+        viewModelScope.launch {
+            try {
+                _isLoading.value = true
+                _errorMessage.value = null
+
+                val history = recommendationService.getAnalysisHistory(limit = 10)
+                _analysisHistory.value = history
+                _isLoading.value = false
+            } catch (e: Exception) {
+                _errorMessage.value = "Erreur lors du chargement de l'historique"
+                _isLoading.value = false
+            }
+        }
+    }
+
+    // MARK: - Delete Analysis
+    fun deleteAnalysis(analysisId: String) {
+        viewModelScope.launch {
+            try {
+                val success = recommendationService.deleteAnalysis(analysisId)
+                if (success) {
+                    _analysisHistory.value = _analysisHistory.value.filter { it._id != analysisId }
+                } else {
+                    _errorMessage.value = "Impossible de supprimer l'analyse"
+                }
+            } catch (e: Exception) {
+                _errorMessage.value = "Erreur: ${e.localizedMessage}"
+            }
+        }
+    }
+
+    // MARK: - Get Confidence Percentage
+    fun getConfidencePercentage(): String {
+        return "${_confidence.value}%"
+    }
+
+    // MARK: - Get Confidence Label
+    fun getConfidenceLabel(): String {
+        return when {
+            _confidence.value > 80 -> "Très confiant"
+            _confidence.value > 60 -> "Assez confiant"
+            _confidence.value > 40 -> "Modérément confiant"
+            else -> "Faible confiance"
+        }
+    }
+
+    // MARK: - Set Analysis Type
+    fun setAnalysisType(type: String) {
+        _analysisType.value = type
+    }
+
+    // MARK: - Reset
+    fun reset() {
+        _selectedImage.value = null
+        _suggestedMovies.value = emptyList()
+        _detectedItems.value = emptyList()
+        _confidence.value = 0
+        _errorMessage.value = null
+        _analysisResult.value = null
+        _colorPalette.value = emptyList()
+        _mood.value = ""
+        _analysisText.value = ""
+    }
+
+    // MARK: - Helper Methods
+    private fun bitmapToBase64(bitmap: Bitmap): String {
+        val outputStream = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 80, outputStream)
+        val imageBytes = outputStream.toByteArray()
+        return Base64.encodeToString(imageBytes, Base64.DEFAULT)
+    }
+}

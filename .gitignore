@@ -14,3 +14,8 @@
 .cxx
 local.properties
 .idea/
+gradle/caches/
+gradle/daemon/
+gradle/wrapper/dists/
+gradle/kotlin-profile/
+gradle/native/

@@ -1,0 +1,241 @@
+package tn.esprit.MOVIQ.Views.Recommendation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import io.ktor.client.HttpClient
+import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
+import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
+import tn.esprit.MOVIQ.utils.ViewModelFactory
+
+/**
+ * Composable pour la navigation des écrans de recommandation
+ * À intégrer dans le NavGraph principal de l'application
+ */
+@Composable
+fun RecommendationNavigation(
+    navController: NavController,
+    httpClient: HttpClient
+) {
+    val factory = ViewModelFactory(httpClient)
+    val viewModel: RecommendationViewModel = viewModel(factory = factory)
+    
+    val recommendationNavController = rememberNavController()
+    
+    androidx.navigation.compose.NavHost(
+        navController = recommendationNavController,
+        startDestination = "recommendation_home"
+    ) {
+        composable("recommendation_home") {
+            RecommendationHomeScreen(
+                navController = recommendationNavController,
+                viewModel = viewModel
+            )
+        }
+        
+        composable("suggestion") {
+            SuggestionScreen(
+                navController = recommendationNavController,
+                viewModel = viewModel
+            )
+        }
+        
+        composable("chatbot") {
+            ChatbotScreen(
+                navController = recommendationNavController,
+                viewModel = viewModel
+            )
+        }
+        
+        composable("vision") {
+            val visionViewModel: VisionViewModel = viewModel()
+            VisionScreen(
+                navController = recommendationNavController,
+                viewModel = visionViewModel
+            )
+        }
+        
+        composable("stats") {
+            StatsScreen(
+                navController = recommendationNavController,
+                viewModel = viewModel
+            )
+        }
+        
+        composable("movieDetail/{movieId}") { backStackEntry ->
+            val movieId = backStackEntry.arguments?.getString("movieId") ?: ""
+            MovieDetailScreen(
+                navController = recommendationNavController,
+                movieId = movieId,
+                viewModel = viewModel
+            )
+        }
+        
+        composable(
+            route = "actorDetail/{actorId}/{actorName}/{actorCharacter}/{actorProfilePath}",
+            arguments = listOf(
+                navArgument("actorId") { type = NavType.IntType },
+                navArgument("actorName") { type = NavType.StringType },
+                navArgument("actorCharacter") { type = NavType.StringType },
+                navArgument("actorProfilePath") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) { backStackEntry ->
+        val actorId = backStackEntry.arguments?.getInt("actorId") ?: 0
+        val actorName = java.net.URLDecoder.decode(
+            backStackEntry.arguments?.getString("actorName") ?: "", "UTF-8"
+        )
+        val actorCharacter = java.net.URLDecoder.decode(
+            backStackEntry.arguments?.getString("actorCharacter") ?: "", "UTF-8"
+        )
+        val actorProfilePath = backStackEntry.arguments?.getString("actorProfilePath")?.let {
+            java.net.URLDecoder.decode(it, "UTF-8")
+        }
+            
+            val actor = tn.esprit.MOVIQ.Models.CastMember(
+                id = actorId,
+                name = actorName,
+                character = actorCharacter,
+                profilePath = actorProfilePath
+            )
+            
+            ActorDetailScreen(
+                navController = recommendationNavController,
+                actor = actor
+            )
+        }
+        
+        composable("watchlist") {
+            WatchlistScreen(
+                navController = recommendationNavController,
+                httpClient = httpClient
+            )
+        }
+    }
+}
+
+/**
+ * Extension pour ajouter la navigation des recommandations au NavGraph principal
+ * Utilisation dans MainActivity:
+ * 
+ * navGraphBuilder.navigation(
+ *     startDestination = "recommendation_home",
+ *     route = "recommendations"
+ * ) {
+ *     addRecommendationNavigation(navController, httpClient)
+ * }
+ */
+fun NavGraphBuilder.addRecommendationNavigation(
+    navController: NavController,
+    httpClient: HttpClient
+) {
+    val factory = ViewModelFactory(httpClient)
+
+    composable("recommendation_home") {
+        val parentEntry = remember(it) { navController.getBackStackEntry("recommendations") }
+        val viewModel: RecommendationViewModel = viewModel(parentEntry, factory = factory)
+        RecommendationHomeScreen(
+            navController = navController,
+            viewModel = viewModel
+        )
+    }
+
+    composable("suggestion") {
+        val parentEntry = remember(it) { navController.getBackStackEntry("recommendations") }
+        val viewModel: RecommendationViewModel = viewModel(parentEntry, factory = factory)
+        SuggestionScreen(
+            navController = navController,
+            viewModel = viewModel
+        )
+    }
+
+    composable("chatbot") {
+        val parentEntry = remember(it) { navController.getBackStackEntry("recommendations") }
+        val viewModel: RecommendationViewModel = viewModel(parentEntry, factory = factory)
+        ChatbotScreen(
+            navController = navController,
+            viewModel = viewModel
+        )
+    }
+
+    composable("vision") {
+        val visionViewModel: VisionViewModel = viewModel()
+        VisionScreen(
+            navController = navController,
+            viewModel = visionViewModel
+        )
+    }
+
+    composable("stats") {
+        val parentEntry = remember(it) { navController.getBackStackEntry("recommendations") }
+        val viewModel: RecommendationViewModel = viewModel(parentEntry, factory = factory)
+        StatsScreen(
+            navController = navController,
+            viewModel = viewModel
+        )
+    }
+
+    composable("movieDetail/{movieId}") { backStackEntry ->
+        val movieId = backStackEntry.arguments?.getString("movieId") ?: ""
+        val parentEntry = remember(backStackEntry) { navController.getBackStackEntry("recommendations") }
+        val viewModel: RecommendationViewModel = viewModel(parentEntry, factory = factory)
+        MovieDetailScreen(
+            navController = navController,
+            movieId = movieId,
+            viewModel = viewModel
+        )
+    }
+    
+    composable(
+        route = "actorDetail/{actorId}/{actorName}/{actorCharacter}/{actorProfilePath}",
+        arguments = listOf(
+            navArgument("actorId") { type = NavType.IntType },
+            navArgument("actorName") { type = NavType.StringType },
+            navArgument("actorCharacter") { type = NavType.StringType },
+            navArgument("actorProfilePath") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }
+        )
+    ) { backStackEntry ->
+        val actorId = backStackEntry.arguments?.getInt("actorId") ?: 0
+        val actorName = java.net.URLDecoder.decode(
+            backStackEntry.arguments?.getString("actorName") ?: "", "UTF-8"
+        )
+        val actorCharacter = java.net.URLDecoder.decode(
+            backStackEntry.arguments?.getString("actorCharacter") ?: "", "UTF-8"
+        )
+        val actorProfilePath = backStackEntry.arguments?.getString("actorProfilePath")?.let {
+            java.net.URLDecoder.decode(it, "UTF-8")
+        }
+        
+        val actor = tn.esprit.MOVIQ.Models.CastMember(
+            id = actorId,
+            name = actorName,
+            character = actorCharacter,
+            profilePath = actorProfilePath
+        )
+        
+        ActorDetailScreen(
+            navController = navController,
+            actor = actor
+        )
+    }
+    
+    composable("watchlist") {
+        WatchlistScreen(
+            navController = navController,
+            httpClient = httpClient
+        )
+    }
+}
