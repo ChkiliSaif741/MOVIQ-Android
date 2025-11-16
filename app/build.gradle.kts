@@ -103,6 +103,7 @@ dependencies {
 
     // Coil for image loading
     implementation("io.coil-kt:coil-compose:2.5.0")
+    implementation("io.coil-kt:coil-gif:2.5.0")
     
     // Accompanist Pager for swipeable pages
     implementation("com.google.accompanist:accompanist-pager:0.32.0")
@@ -113,4 +114,5 @@ dependencies {
 
     // Jetpack Compose Coil integration (for loading network images)
     implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("io.coil-kt:coil-gif:2.7.0")
 }

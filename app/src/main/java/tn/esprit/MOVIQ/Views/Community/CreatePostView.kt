@@ -29,6 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import coil.decode.GifDecoder
+import coil.decode.ImageDecoderDecoder
+import coil.request.ImageRequest
 import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.Models.Community.MediaType
 import tn.esprit.MOVIQ.Models.Community.Mood
@@ -853,6 +856,7 @@ private fun GifSuggestionCard(
     isSelected: Boolean,
     onSelect: () -> Unit
 ) {
+    val context = LocalContext.current
     Box(
         modifier = Modifier
             .size(120.dp)
@@ -869,7 +873,16 @@ private fun GifSuggestionCard(
             .clickable(onClick = onSelect)
     ) {
         AsyncImage(
-            model = gifUrl,
+            model = ImageRequest.Builder(context)
+                .data(gifUrl)
+                .decoderFactory(
+                    if (android.os.Build.VERSION.SDK_INT >= 28) {
+                        ImageDecoderDecoder.Factory()
+                    } else {
+                        GifDecoder.Factory()
+                    }
+                )
+                .build(),
             contentDescription = "GIF suggestion",
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop

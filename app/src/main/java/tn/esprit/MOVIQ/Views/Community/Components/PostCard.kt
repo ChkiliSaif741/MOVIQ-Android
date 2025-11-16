@@ -24,6 +24,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.decode.GifDecoder
+import coil.decode.ImageDecoderDecoder
+import coil.request.ImageRequest
 import tn.esprit.MOVIQ.Models.Community.MediaType
 import tn.esprit.MOVIQ.Models.Community.Post
 import tn.esprit.MOVIQ.ui.theme.MoviqColors
@@ -103,8 +106,8 @@ fun PostCard(
             }
             
             // Movie Card
-            post.tmdbMovieId?.let { tmdbId ->
-                MovieCard(tmdbId = tmdbId)
+            post.movieData?.let { movieData ->
+                MovieCard(movieData = movieData)
             }
             
             // Media
@@ -213,7 +216,7 @@ private fun AuthorRow(post: Post) {
 }
 
 @Composable
-private fun MovieCard(tmdbId: Int) {
+private fun MovieCard(movieData: tn.esprit.MOVIQ.Models.Community.MovieData) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -225,31 +228,64 @@ private fun MovieCard(tmdbId: Int) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(width = 60.dp, height = 85.dp)
-                .background(
-                    color = Color(0xFF2A2A2A),
-                    shape = RoundedCornerShape(10.dp)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(text = "🎬", fontSize = 28.sp)
+        // Movie Poster
+        if (movieData.poster != null) {
+            AsyncImage(
+                model = movieData.poster,
+                contentDescription = "Movie Poster",
+                modifier = Modifier
+                    .size(width = 60.dp, height = 85.dp)
+                    .clip(RoundedCornerShape(10.dp)),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(width = 60.dp, height = 85.dp)
+                    .background(
+                        color = Color(0xFF2A2A2A),
+                        shape = RoundedCornerShape(10.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "🎬", fontSize = 28.sp)
+            }
         }
         
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "TMDB #$tmdbId",
+                text = movieData.title,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = Color.White,
+                maxLines = 2
             )
             
-            Text(
-                text = "Tagged movie",
-                fontSize = 13.sp,
-                color = Color.White.copy(alpha = 0.6f)
-            )
+            if (movieData.genres.isNotEmpty()) {
+                Text(
+                    text = movieData.genres.take(2).joinToString(" • "),
+                    fontSize = 13.sp,
+                    color = Color.White.copy(alpha = 0.6f),
+                    maxLines = 1
+                )
+            }
+            
+            movieData.rating?.let { rating ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "⭐",
+                        fontSize = 12.sp
+                    )
+                    Text(
+                        text = String.format("%.1f", rating),
+                        fontSize = 13.sp,
+                        color = Color.White.copy(alpha = 0.8f)
+                    )
+                }
+            }
         }
     }
 }
@@ -260,10 +296,31 @@ private fun MediaContent(
     mediaType: MediaType?
 ) {
     when (mediaType) {
-        MediaType.IMAGE, MediaType.GIF -> {
+        MediaType.GIF -> {
+            // Use Coil with GIF decoder for animated GIFs
+            val context = androidx.compose.ui.platform.LocalContext.current
+            AsyncImage(
+                model = ImageRequest.Builder(context)
+                    .data(mediaUrl)
+                    .decoderFactory(
+                        if (android.os.Build.VERSION.SDK_INT >= 28) {
+                            ImageDecoderDecoder.Factory()
+                        } else {
+                            GifDecoder.Factory()
+                        }
+                    )
+                    .build(),
+                contentDescription = "GIF",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp)),
+                contentScale = ContentScale.FillWidth
+            )
+        }
+        MediaType.IMAGE -> {
             AsyncImage(
                 model = mediaUrl,
-                contentDescription = "Post media",
+                contentDescription = "Post image",
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp)),

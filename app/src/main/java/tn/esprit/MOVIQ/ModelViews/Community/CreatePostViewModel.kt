@@ -1,3 +1,4 @@
+// ModelViews/Community/CreatePostViewModel.kt
 package tn.esprit.MOVIQ.ModelViews.Community
 
 import android.content.Context
@@ -7,6 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.ktor.client.call.body
+import io.ktor.client.request.get
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -16,6 +19,7 @@ import tn.esprit.MOVIQ.Models.Community.MovieSearchResult
 import tn.esprit.MOVIQ.Models.Community.Post
 import tn.esprit.MOVIQ.services.FeedService
 import tn.esprit.MOVIQ.services.PostIntelligenceService
+import tn.esprit.MOVIQ.utils.KtorConfig
 import java.io.ByteArrayOutputStream
 
 class CreatePostViewModel(
@@ -227,6 +231,15 @@ class CreatePostViewModel(
         )
     }
 
+    private suspend fun downloadGif(url: String): ByteArray {
+        return try {
+            KtorConfig.client.get(url).body()
+        } catch (e: Exception) {
+            println("Error downloading GIF: ${e.message}")
+            throw Exception("Failed to download GIF")
+        }
+    }
+
     fun removeMedia() {
         selectedMedia = null
     }
@@ -246,29 +259,31 @@ class CreatePostViewModel(
 
             val media = selectedMedia
 
-            val post = if (media?.isGif == true) {
-                // For GIF from suggestions, send URL
-                feedService.createPost(
-                    content = text,
-                    tmdbMovieId = selectedMovie?.id,
-                    mood = selectedEmotion?.value,
-                    tags = if (allTags.isEmpty()) null else allTags,
-                    imageData = null,
-                    fileName = null,
-                    mimeType = null
-                )
-            } else {
-                // For uploaded media, send bytes
-                feedService.createPost(
-                    content = text,
-                    tmdbMovieId = selectedMovie?.id,
-                    mood = selectedEmotion?.value,
-                    tags = if (allTags.isEmpty()) null else allTags,
-                    imageData = media?.data as? ByteArray,
-                    fileName = media?.fileName,
-                    mimeType = media?.mimeType
-                )
+            // If GIF from suggestions, download it first
+            val imageData: ByteArray? = when {
+                media == null -> null
+                media.isGif && media.data is String -> {
+                    // Download GIF from URL
+                    try {
+                        downloadGif(media.data as String)
+                    } catch (e: Exception) {
+                        error = "Failed to download GIF: ${e.message}"
+                        return null
+                    }
+                }
+                media.data is ByteArray -> media.data as ByteArray
+                else -> null
             }
+
+            val post = feedService.createPost(
+                content = text,
+                tmdbMovieId = selectedMovie?.id,
+                mood = selectedEmotion?.value,
+                tags = if (allTags.isEmpty()) null else allTags,
+                imageData = imageData,
+                fileName = media?.fileName,
+                mimeType = media?.mimeType
+            )
 
             reset()
             post

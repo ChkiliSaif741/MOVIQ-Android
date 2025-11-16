@@ -5,12 +5,22 @@ import tn.esprit.MOVIQ.Models.UserProfile
 import tn.esprit.MOVIQ.utils.KtorConfig
 import java.util.Date
 
+data class MovieData(
+    val title: String,
+    val poster: String?,
+    val genres: List<String> = emptyList(),
+    val releaseDate: String? = null,
+    val rating: Double? = null
+)
+
 data class Post(
     @SerializedName("_id")
     val id: String,
     val user: UserProfile,
     @SerializedName("tmdb_movie_id")
     val tmdbMovieId: Int? = null,
+    @SerializedName("movie_data")
+    val movieData: MovieData? = null,
     val content: String,
     val mood: Mood? = null,
     val tags: List<String> = emptyList(),
