@@ -15,7 +15,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -24,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import tn.esprit.MOVIQ.Models.ChatMessage
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
+import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
 
 @Composable
 fun ChatbotScreen(
@@ -41,18 +41,11 @@ fun ChatbotScreen(
     }
     
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF1a1a2e),
-                        Color(0xFF16213e),
-                        Color(0xFF0f3460)
-                    )
-                )
-            )
+        modifier = Modifier.fillMaxSize()
     ) {
+        // Animated background
+        AnimatedBackground()
+        
         Column(modifier = Modifier.fillMaxSize()) {
             // Header
             ChatbotHeader(navController)

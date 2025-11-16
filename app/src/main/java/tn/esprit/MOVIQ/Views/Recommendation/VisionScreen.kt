@@ -18,7 +18,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -30,6 +29,7 @@ import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
+import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
 
 @Composable
 fun VisionScreen(
@@ -68,18 +68,11 @@ fun VisionScreen(
     val analysisTypes = listOf("ambiance", "actor", "movie")
     
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF1a1a2e),
-                        Color(0xFF16213e),
-                        Color(0xFF0f3460)
-                    )
-                )
-            )
+        modifier = Modifier.fillMaxSize()
     ) {
+        // Animated background
+        AnimatedBackground()
+        
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -234,13 +227,47 @@ private fun ImageUploadSection(
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
     ) {
-        Text(
-            text = "Sélectionnez une image",
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-            modifier = Modifier.padding(bottom = 12.dp)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (selectedImage != null) "Image sélectionnée" else "Sélectionnez une image",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+            
+            if (selectedImage != null) {
+                Button(
+                    onClick = onImageSelected,
+                    modifier = Modifier
+                        .height(36.dp)
+                        .clip(RoundedCornerShape(8.dp)),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF6B4CE5)
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = "Changer",
+                        modifier = Modifier.size(16.dp),
+                        tint = Color.White
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Changer",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White
+                    )
+                }
+            }
+        }
         
         Box(
             modifier = Modifier
