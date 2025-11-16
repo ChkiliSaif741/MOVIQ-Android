@@ -39,6 +39,7 @@ fun onLoginButtonClick(
             // Login
             val response = authService.login(userLogin)
             println("🔐 Login API Response - Token: ${response.accessToken.take(30)}...")
+            println("🔐 Login API Response - UserId: ${response.userId ?: "NULL"}")
 
             // Clear any existing tokens first - WAIT for it to complete
             tokenManager?.clearTokens()
@@ -51,6 +52,18 @@ fun onLoginButtonClick(
                 null
             )
             println("✅ Tokens saved for session - Token: ${response.accessToken.take(30)}...")
+            
+            // Save userId if available
+            if (response.userId != null) {
+                tokenManager?.saveUserId(response.userId)
+                println("✅ UserId saved: ${response.userId}")
+                
+                // Verify it was saved
+                val retrievedUserId = tokenManager?.getUserId()
+                println("🔍 Verification - Retrieved UserId: ${retrievedUserId ?: "NULL"}")
+            } else {
+                println("⚠️ WARNING: userId is NULL in login response!")
+            }
             
             // Verify tokens were saved
             val savedToken = tokenManager?.getAccessToken()
@@ -75,6 +88,10 @@ fun onLoginButtonClick(
             val profile = userService?.getUserProfile(response.accessToken)
 
             if (profile != null) {
+                // Save userId from profile as a fallback (more reliable)
+                tokenManager?.saveUserId(profile.id)
+                println("✅ UserId saved from profile: ${profile.id}")
+                
                 // Notify AppViewModel
                 appViewModel?.onLoginSuccess(profile)
 

@@ -101,6 +101,10 @@ class AppViewModel(
 
                     if (profile != null){
                         userProfile = profile
+                        // Save userId for later use
+                        tokenManager.saveUserId(profile.id)
+                        println("✅ UserId saved: ${profile.id}")
+                        
                         if (profile.hasCompletedSetup) {
                             println("✅ User authenticated and setup complete - navigating to Home")
                             isAuthenticated = true
@@ -129,6 +133,12 @@ class AppViewModel(
         userProfile = profile
         isAuthenticated = true
         shouldShowOnboarding = !profile.hasCompletedSetup
+        
+        // Save userId
+        viewModelScope.launch {
+            tokenManager.saveUserId(profile.id)
+            println("✅ UserId saved on login success: ${profile.id}")
+        }
     }
 
     fun onSetupComplete() {

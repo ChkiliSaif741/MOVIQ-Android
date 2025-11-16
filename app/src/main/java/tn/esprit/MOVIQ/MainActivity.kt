@@ -34,6 +34,9 @@ import tn.esprit.MOVIQ.services.AuthService
 import tn.esprit.MOVIQ.services.UserService
 import tn.esprit.MOVIQ.utils.GoogleAuthHelper
 import tn.esprit.MOVIQ.Views.CommunityScreen
+import tn.esprit.MOVIQ.Views.Community.CommunityFeedView
+import tn.esprit.MOVIQ.Views.Community.CreatePostView
+import tn.esprit.MOVIQ.Views.Community.PostDetailView
 import tn.esprit.MOVIQ.Views.DiscoverScreen
 import tn.esprit.MOVIQ.Views.EditProfileScreen
 import tn.esprit.MOVIQ.Views.ForgotPasswordScreen
@@ -260,7 +263,17 @@ class MainActivity : ComponentActivity() {
                             showBottomBar = true
                             showTopBar = false
                             showAnimatedBack = false
-                            CommunityScreen(navController)
+                            CommunityFeedView(navController)
+                        }
+                        composable(
+                            route = "post/{postId}",
+                            arguments = listOf(navArgument("postId") { type = NavType.StringType })
+                        ) { backStackEntry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            val postId = backStackEntry.arguments?.getString("postId") ?: ""
+                            PostDetailView(postId = postId, navController = navController)
                         }
                         composable("Games") {
                             showBottomBar = true

@@ -25,6 +25,7 @@ class TokenManager(private val context: Context) {
         private const val ACCESS_TOKEN_KEY = "access_token"
         private const val REFRESH_TOKEN_KEY = "refresh_token"
         private const val TOKEN_EXPIRY_KEY = "token_expiry"
+        private const val USER_ID_KEY = "user_id"
     }
 
     suspend fun saveTokens(accessToken: String, refreshToken: String, expiresIn: Long? = null) {
@@ -65,5 +66,16 @@ class TokenManager(private val context: Context) {
         val hasTokens = !accessToken.isNullOrEmpty()
         println("🔍 TokenManager: hasTokens = $hasTokens")
         hasTokens
+    }
+    
+    suspend fun saveUserId(userId: String) = mutex.withLock {
+        sharedPreferences.edit().apply {
+            putString(USER_ID_KEY, userId)
+            apply()
+        }
+    }
+    
+    suspend fun getUserId(): String? = mutex.withLock {
+        sharedPreferences.getString(USER_ID_KEY, null)
     }
 }

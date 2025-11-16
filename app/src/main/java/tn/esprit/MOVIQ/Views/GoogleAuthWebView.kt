@@ -92,10 +92,18 @@ fun GoogleAuthWebView(
                                                     null
                                                 )
                                                 
+                                                // Save userId if available
+                                                response.userId?.let { userId ->
+                                                    KtorConfig.tokenManager?.saveUserId(userId)
+                                                }
+                                                
                                                 // Fetch user profile
                                                 val profile = userService.getUserProfile(response.accessToken)
                                                 
                                                 if (profile != null) {
+                                                    // Save userId from profile (more reliable)
+                                                    KtorConfig.tokenManager?.saveUserId(profile.id)
+                                                    
                                                     appViewModel?.onLoginSuccess(profile)
                                                     
                                                     // Navigate based on setup status
@@ -132,6 +140,7 @@ fun GoogleAuthWebView(
                                             val json = JSONObject(cleanHtml)
                                             val accessToken = json.getString("accessToken")
                                             val refreshToken = json.getString("refreshToken")
+                                            val userId = json.optString("userId", null)
                                             
                                             scope.launch {
                                                 try {
@@ -142,10 +151,20 @@ fun GoogleAuthWebView(
                                                         null
                                                     )
                                                     
+                                                    // Save userId if available
+                                                    userId?.let { id ->
+                                                        if (id.isNotEmpty()) {
+                                                            KtorConfig.tokenManager?.saveUserId(id)
+                                                        }
+                                                    }
+                                                    
                                                     // Fetch user profile
                                                     val profile = userService.getUserProfile(accessToken)
                                                     
                                                     if (profile != null) {
+                                                        // Save userId from profile (more reliable)
+                                                        KtorConfig.tokenManager?.saveUserId(profile.id)
+                                                        
                                                         appViewModel?.onLoginSuccess(profile)
                                                         
                                                         // Navigate based on setup status
