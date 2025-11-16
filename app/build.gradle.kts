@@ -56,6 +56,9 @@ dependencies {
     //ROOM Dependency
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.ui)
+    implementation(libs.androidx.compose.animation.core)
+    implementation(libs.androidx.compose.animation)
     ksp(libs.androidx.room.compiler)
 
     //KTOR Dependency
