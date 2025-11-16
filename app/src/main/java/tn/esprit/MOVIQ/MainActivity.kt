@@ -39,10 +39,12 @@ import tn.esprit.MOVIQ.services.AuthService
 import tn.esprit.MOVIQ.services.UserService
 import tn.esprit.MOVIQ.utils.GoogleAuthHelper
 import tn.esprit.MOVIQ.Views.CommunityScreen
+import tn.esprit.MOVIQ.Views.Community.CommunityFeedView
+import tn.esprit.MOVIQ.Views.Community.CreatePostView
+import tn.esprit.MOVIQ.Views.Community.PostDetailView
 import tn.esprit.MOVIQ.Views.DiscoverScreen
 import tn.esprit.MOVIQ.Views.EditProfileScreen
 import tn.esprit.MOVIQ.Views.ForgotPasswordScreen
-import tn.esprit.MOVIQ.Views.GamesScreen
 import tn.esprit.MOVIQ.Views.GoogleAuthWebView
 import tn.esprit.MOVIQ.Views.HomeScreen
 import tn.esprit.MOVIQ.Views.ImprovedOnboardingScreen
@@ -56,18 +58,23 @@ import tn.esprit.MOVIQ.Views.SplashScreen
 import tn.esprit.MOVIQ.Views.VerifyCodeScreen
 import tn.esprit.MOVIQ.Views.VideoBackground
 import tn.esprit.MOVIQ.Views.WelcomeScreen
+import tn.esprit.MOVIQ.Views.games.GamesScreen
 import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
 import tn.esprit.MOVIQ.ui.theme.PlanoraTheme
 import tn.esprit.MOVIQ.utils.KtorConfig
 import tn.esprit.MOVIQ.utils.TokenManager
 import tn.esprit.MOVIQ.utils.bottomNavigationItems
+import tn.esprit.MOVIQ.Views.solo.SoloDifficultyScreen
+import tn.esprit.MOVIQ.Views.solo.SoloQuizScreen
+import tn.esprit.MOVIQ.Views.solo.SoloQuizSummaryScreen
+
 
 class MainActivity : ComponentActivity() {
     private var pendingNavController: androidx.navigation.NavHostController? = null
     private var pendingScope: kotlinx.coroutines.CoroutineScope? = null
     private var pendingSnackbarHostState: SnackbarHostState? = null
     private var pendingAppViewModel: AppViewModel? = null
-    
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
@@ -89,12 +96,12 @@ class MainActivity : ComponentActivity() {
 
                 // Initialize AppViewModel
                 val appViewModel = remember { AppViewModel(tokenManager) }
-                
+
                 // Initialize AppViewModel with context
                 LaunchedEffect(Unit) {
                     appViewModel.initialize(applicationContext)
                 }
-                
+
                 // Store references for deep link handling
                 LaunchedEffect(Unit) {
                     pendingNavController = navController
@@ -102,12 +109,12 @@ class MainActivity : ComponentActivity() {
                     pendingSnackbarHostState = snackbarHostState
                     pendingAppViewModel = appViewModel
                 }
-                
+
                 // Handle Google OAuth deep link from intent
                 LaunchedEffect(intent) {
                     handleIntent(intent, navController, scope, snackbarHostState, appViewModel)
                 }
-                
+
                 if (showAnimatedBack) AnimatedBackground()
                 Box(
                     modifier = Modifier.fillMaxSize()
@@ -274,25 +281,118 @@ class MainActivity : ComponentActivity() {
                             showBottomBar = true
                             showTopBar = false
                             showAnimatedBack = false
-                            CommunityScreen(navController)
+                            CommunityFeedView(navController)
+                        }
+                        composable(
+                            route = "post/{postId}",
+                            arguments = listOf(navArgument("postId") { type = NavType.StringType })
+                        ) { backStackEntry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            val postId = backStackEntry.arguments?.getString("postId") ?: ""
+                            PostDetailView(postId = postId, navController = navController)
                         }
                         composable("Games") {
                             showBottomBar = true
                             showTopBar = false
                             showAnimatedBack = false
-                            GamesScreen(navController)
+                            GamesScreen(onCategoryClick = { selected ->
+                                if (selected == "Solo") {
+                                    navController.navigate("difficulty")
+                                }
+                            })
                         }
+                        composable("difficulty") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+
+                            SoloDifficultyScreen(
+                                onDifficultySelected = { diff ->
+                                    navController.navigate("soloQuiz/$diff")
+                                },
+                                onBack = {
+                                    navController.popBackStack()
+                                }
+                            )
+                        }
+                        composable(
+                            route = "soloQuiz/{difficulty}",
+                            arguments = listOf(
+                                navArgument("difficulty") { type = NavType.StringType }
+                            )
+                        ) { entry ->
+
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+
+                            val difficulty = entry.arguments?.getString("difficulty") ?: "easy"
+
+                            SoloQuizScreen(
+                                difficulty = difficulty,
+                                onQuit = {
+                                    navController.popBackStack("Games", inclusive = false)
+                                },
+                                onFinished = { score, correct, total, time ->
+                                    navController.navigate("summary/$score/$correct/$total/$time/$difficulty")
+                                }
+                            )
+                        }
+
+                        composable(
+                            route = "summary/{score}/{correct}/{total}/{time}/{difficulty}",
+                            arguments = listOf(
+                                navArgument("score") { type = NavType.IntType },
+                                navArgument("correct") { type = NavType.IntType },
+                                navArgument("total") { type = NavType.IntType },
+                                navArgument("time") { type = NavType.IntType },
+                                navArgument("difficulty") { type = NavType.StringType }
+                            )
+                        ) { entry ->
+
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+
+                            val score = entry.arguments?.getInt("score") ?: 0
+                            val correct = entry.arguments?.getInt("correct") ?: 0
+                            val total = entry.arguments?.getInt("total") ?: 10
+                            val time = entry.arguments?.getInt("time") ?: 0
+                            val difficulty = entry.arguments?.getString("difficulty") ?: "easy"
+
+                            SoloQuizSummaryScreen(
+                                score = score,
+                                correctCount = correct,
+                                totalQuestions = total,
+                                timeSpentSeconds = time,
+                                difficulty = difficulty,
+                                userId = "TEMP_USER", // replace with actual user from your auth
+                                onRetry = {
+                                    navController.navigate("soloQuiz/$difficulty") {
+                                        popUpTo("soloQuiz/{difficulty}") { inclusive = true }
+                                    }
+                                },
+                                onBackToGames = {
+                                    navController.popBackStack("Games", inclusive = false)
+                                }
+                            )
+                        }
+
+
+
                     }
                     }
                 }
             }
         }
     }
-    
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        
+
         // Handle deep link when returning from Chrome Custom Tab
         pendingNavController?.let { navController ->
             pendingScope?.let { scope ->
@@ -304,7 +404,7 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-    
+
     private fun handleIntent(
         intent: Intent?,
         navController: androidx.navigation.NavHostController,
@@ -314,18 +414,18 @@ class MainActivity : ComponentActivity() {
     ) {
         intent?.data?.let { uri ->
             android.util.Log.d("GoogleAuth", "Received deep link: $uri")
-            
+
             // Check if it's Google OAuth callback
             if (uri.scheme == "moviq" && uri.host == "auth") {
                 val pathSegments = uri.pathSegments
                 if (pathSegments.isNotEmpty() && pathSegments[0] == "google" && pathSegments.getOrNull(1) == "callback") {
                     val authCode = GoogleAuthHelper.extractAuthCode(uri)
                     android.util.Log.d("GoogleAuth", "Extracted auth code: $authCode")
-                    
+
                     if (authCode != null) {
                         val authService = AuthService()
                         val userService = UserService()
-                        
+
                         scope.launch {
                             try {
                                 android.util.Log.d("GoogleAuth", "Calling handleGoogleCallback with code: $authCode")
