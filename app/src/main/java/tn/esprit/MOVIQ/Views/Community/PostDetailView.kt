@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
+import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.Models.Community.Comment
 import tn.esprit.MOVIQ.Models.Community.CommentReply
 import tn.esprit.MOVIQ.Models.Community.MediaType
@@ -46,12 +48,13 @@ fun PostDetailView(
     viewModel: PostDetailViewModel = viewModel()
 ) {
     var currentUserId by remember { mutableStateOf<String?>(null) }
+    val listState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         currentUserId = KtorConfig.tokenManager?.getUserId()
         Log.d("PostDetailView", "🔍 Retrieved currentUserId: ${currentUserId ?: "NULL"}")
 
-        // Also try to get and log the token to verify tokenManager is working
         val token = KtorConfig.tokenManager?.getAccessToken()
         Log.d("PostDetailView", "🔍 Retrieved token: ${token?.take(30) ?: "NULL"}...")
     }
@@ -84,6 +87,10 @@ fun PostDetailView(
                 onTextChange = { viewModel.replyText = it },
                 onSend = {
                     viewModel.postComment()
+                    coroutineScope.launch {
+                        kotlinx.coroutines.delay(100)
+                        listState.animateScrollToItem(2)
+                    }
                 },
                 activeReplyUsername = viewModel.activeReplyCommentId?.let { commentId ->
                     viewModel.comments.find { it.id == commentId }?.user?.username
@@ -108,11 +115,12 @@ fun PostDetailView(
             } else {
                 viewModel.post?.let { post ->
                     LazyColumn(
+                        state = listState, // Add state parameter
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        // Post Content
+                        // Post Content (index 0)
                         item {
                             PostDetailContent(
                                 post = post,
@@ -129,12 +137,12 @@ fun PostDetailView(
                             )
                         }
 
-                        // Reactions Summary
+                        // Reactions Summary (index 1)
                         item {
                             PostDetailReactions(post = post)
                         }
 
-                        // Comments Header
+                        // Comments Header (index 2)
                         item {
                             Text(
                                 text = "Comments (${post.commentsCount})",
@@ -145,7 +153,7 @@ fun PostDetailView(
                             )
                         }
 
-                        // Comments List
+                        // Comments List (starting from index 3)
                         if (viewModel.comments.isEmpty() && !viewModel.isLoadingComments) {
                             item {
                                 Box(
@@ -209,7 +217,6 @@ fun PostDetailView(
         }
     }
 }
-
 @Composable
 private fun PostDetailContent(
     post: tn.esprit.MOVIQ.Models.Community.Post,
