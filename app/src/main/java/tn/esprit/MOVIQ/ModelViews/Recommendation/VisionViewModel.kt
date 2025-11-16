@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.services.RecommendationService
 import java.io.ByteArrayOutputStream
 import java.util.Date

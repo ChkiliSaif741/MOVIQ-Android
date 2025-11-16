@@ -275,7 +275,7 @@ class RecommendationService(private val httpClient: HttpClient) {
         private var instance: RecommendationService? = null
         
         fun getInstance(): RecommendationService {
-            return instance ?: RecommendationService(KtorConfig.httpClient).also { instance = it }
+            return instance ?: RecommendationService(KtorConfig.client).also { instance = it }
         }
     }
 }

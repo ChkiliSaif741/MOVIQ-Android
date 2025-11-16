@@ -12,6 +12,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import io.ktor.client.HttpClient
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
+import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
 import tn.esprit.MOVIQ.services.RecommendationService
 import tn.esprit.MOVIQ.ui.theme.previewColor
 import tn.esprit.MOVIQ.utils.KtorConfig
@@ -68,9 +69,10 @@ fun HomeScreen(
         }
         
         composable("vision") {
+            val visionViewModel: VisionViewModel = viewModel()
             VisionScreen(
                 navController = recommendationNavController,
-                viewModel = viewModel
+                viewModel = visionViewModel
             )
         }
         

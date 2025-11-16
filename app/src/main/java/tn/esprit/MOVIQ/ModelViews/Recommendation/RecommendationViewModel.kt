@@ -251,7 +251,7 @@ class RecommendationViewModel(
             try {
                 val response = recommendationService.analyzeImage(imageBase64, analysisType)
                 if (response != null) {
-                    _recommendations.value = response.suggestedMovies
+                    _recommendations.value = response.recommendedMovies
                 }
             } catch (e: Exception) {
                 _errorMessage.value = e.message ?: "Erreur lors de l'analyse de l'image"

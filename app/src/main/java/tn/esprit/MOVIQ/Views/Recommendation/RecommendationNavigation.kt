@@ -9,6 +9,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import io.ktor.client.HttpClient
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
+import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
 import tn.esprit.MOVIQ.utils.ViewModelFactory
 
 /**
@@ -51,9 +52,10 @@ fun RecommendationNavigation(
         }
         
         composable("vision") {
+            val visionViewModel: VisionViewModel = viewModel()
             VisionScreen(
                 navController = recommendationNavController,
-                viewModel = viewModel
+                viewModel = visionViewModel
             )
         }
         
@@ -120,11 +122,10 @@ fun NavGraphBuilder.addRecommendationNavigation(
     }
 
     composable("vision") {
-        val parentEntry = remember(it) { navController.getBackStackEntry("recommendations") }
-        val viewModel: RecommendationViewModel = viewModel(parentEntry, factory = factory)
+        val visionViewModel: VisionViewModel = viewModel()
         VisionScreen(
             navController = navController,
-            viewModel = viewModel
+            viewModel = visionViewModel
         )
     }
 
