@@ -9,6 +9,7 @@ import io.ktor.client.call.body
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.get
+import io.ktor.client.request.delete
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
@@ -96,7 +97,7 @@ class RecommendationService(private val httpClient: HttpClient) {
     // MARK: - Get User Profile
     suspend fun getUserProfile(): UserProfile? = withContext(Dispatchers.IO) {
         try {
-            val response = httpClient.get("$apiBaseURL/api/users/me")
+            val response = httpClient.get("$apiBaseURL/api/user/me")
             
             response.body<UserProfile>()
         } catch (e: Exception) {
@@ -267,6 +268,83 @@ class RecommendationService(private val httpClient: HttpClient) {
             result["success"] ?: false
         } catch (e: Exception) {
             println("❌ Error deleting analysis: ${e.message}")
+            false
+        }
+    }
+    
+    // MARK: - Watchlist Methods
+    suspend fun createWatchlist(request: CreateWatchlistRequest): Watchlist = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.post("$apiBaseURL/api/recommendations/watchlist") {
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+            
+            response.body<Watchlist>()
+        } catch (e: Exception) {
+            println("❌ Error creating watchlist: ${e.message}")
+            throw e
+        }
+    }
+    
+    suspend fun getUserWatchlists(): List<Watchlist> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/watchlist")
+            
+            response.body<List<Watchlist>>()
+        } catch (e: Exception) {
+            println("❌ Error fetching watchlists: ${e.message}")
+            emptyList()
+        }
+    }
+    
+    suspend fun getWatchlistById(watchlistId: String): Watchlist? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/watchlist/$watchlistId")
+            
+            response.body<Watchlist>()
+        } catch (e: Exception) {
+            println("❌ Error fetching watchlist: ${e.message}")
+            null
+        }
+    }
+    
+    suspend fun addMovieToWatchlist(request: AddToWatchlistRequest): Watchlist = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.post("$apiBaseURL/api/recommendations/watchlist/add") {
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+            
+            response.body<Watchlist>()
+        } catch (e: Exception) {
+            println("❌ Error adding movie to watchlist: ${e.message}")
+            throw e
+        }
+    }
+    
+    suspend fun removeMovieFromWatchlist(request: RemoveFromWatchlistRequest): Watchlist = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.post("$apiBaseURL/api/recommendations/watchlist/remove") {
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+            
+            response.body<Watchlist>()
+        } catch (e: Exception) {
+            println("❌ Error removing movie from watchlist: ${e.message}")
+            throw e
+        }
+    }
+    
+    suspend fun deleteWatchlist(watchlistId: String): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.delete("$apiBaseURL/api/recommendations/watchlist/$watchlistId")
+            
+            val result: Map<String, Any> = response.body()
+            (result["success"] as? Boolean) ?: false
+        } catch (e: Exception) {
+            println("❌ Error deleting watchlist: ${e.message}")
             false
         }
     }

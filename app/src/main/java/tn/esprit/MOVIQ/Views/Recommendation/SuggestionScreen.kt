@@ -8,6 +8,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -188,7 +190,8 @@ fun SuggestionScreen(
                 item {
                     TopSuggestionForYou(
                         movie = recommendations[0],
-                        navController = navController
+                        navController = navController,
+                        httpClient = tn.esprit.MOVIQ.utils.KtorConfig.client
                     )
                 }
             }
@@ -413,8 +416,13 @@ private fun formatDuration(minutes: Int): String {
 @Composable
 private fun TopSuggestionForYou(
     movie: Movie,
-    navController: NavController
+    navController: NavController,
+    httpClient: io.ktor.client.HttpClient = tn.esprit.MOVIQ.utils.KtorConfig.client
 ) {
+    val factory = tn.esprit.MOVIQ.utils.ViewModelFactory(httpClient)
+    val watchlistViewModel: tn.esprit.MOVIQ.ModelViews.Recommendation.WatchlistViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = factory)
+    var showAddToWatchlistDialog by remember { mutableStateOf(false) }
+    
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -458,6 +466,33 @@ private fun TopSuggestionForYou(
                     )
                 }
             }
+            
+            // Add to Watchlist Button
+            IconButton(
+                onClick = {
+                    watchlistViewModel.loadWatchlists()
+                    showAddToWatchlistDialog = true
+                },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp)
+                    .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Add to Watchlist",
+                    tint = Color.White
+                )
+            }
+        }
+        
+        // Add to Watchlist Dialog
+        if (showAddToWatchlistDialog) {
+            AddToWatchlistDialog(
+                movie = movie,
+                watchlistViewModel = watchlistViewModel,
+                onDismiss = { showAddToWatchlistDialog = false }
+            )
         }
         
         Spacer(modifier = Modifier.height(16.dp))
@@ -755,4 +790,230 @@ private fun SuggestionHistorySection(
             }
         }
     }
+}
+
+@Composable
+fun AddToWatchlistDialog(
+    movie: Movie,
+    watchlistViewModel: tn.esprit.MOVIQ.ModelViews.Recommendation.WatchlistViewModel,
+    onDismiss: () -> Unit
+) {
+    val watchlists by watchlistViewModel.watchlists.collectAsState()
+    val isLoading by watchlistViewModel.isLoading.collectAsState()
+    var showCreateNewDialog by remember { mutableStateOf(false) }
+    
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Ajouter à la playlist", color = Color.White) },
+        text = {
+            if (isLoading) {
+                CircularProgressIndicator(color = Color(0xFF6B4CE5))
+            } else if (watchlists.isEmpty()) {
+                Column {
+                    Text("Aucune playlist disponible", color = Color.White)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Créez une nouvelle playlist", color = Color.White.copy(alpha = 0.7f))
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 400.dp)
+                ) {
+                    item {
+                        Button(
+                            onClick = {
+                                showCreateNewDialog = true
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF6B4CE5)
+                            )
+                        ) {
+                            Text("Créer une nouvelle playlist")
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    
+                    items(watchlists) { watchlist ->
+                        val isMovieInWatchlist = watchlist.movies.any { it.movieId == movie.id }
+                        
+                        println("🎬 Watchlist item: id=${watchlist.id}, name=${watchlist.name}")
+                        
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                                .clickable {
+                                    println("✅ Clicked on watchlist: id=${watchlist.id}, name=${watchlist.name}")
+                                    if (!isMovieInWatchlist) {
+                                        watchlistViewModel.addMovieToWatchlist(
+                                            movieId = movie.id,
+                                            watchlistId = watchlist.id
+                                        )
+                                    }
+                                    onDismiss()
+                                },
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (isMovieInWatchlist) 
+                                    Color.Green.copy(alpha = 0.2f) 
+                                else 
+                                    Color.White.copy(alpha = 0.05f)
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = watchlist.name,
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    if (!watchlist.description.isNullOrEmpty()) {
+                                        Text(
+                                            text = watchlist.description ?: "",
+                                            color = Color.White.copy(alpha = 0.7f),
+                                            fontSize = 12.sp
+                                        )
+                                    }
+                                    Text(
+                                        text = "${watchlist.movies.size} film${if (watchlist.movies.size > 1) "s" else ""}",
+                                        color = Color.White.copy(alpha = 0.5f),
+                                        fontSize = 12.sp
+                                    )
+                                }
+                                
+                                if (isMovieInWatchlist) {
+                                    Icon(
+                                        Icons.Default.CheckCircle,
+                                        "Already in watchlist",
+                                        tint = Color.Green
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Fermer", color = Color.White)
+            }
+        },
+        containerColor = Color(0xFF1A1A2E),
+        titleContentColor = Color.White,
+        textContentColor = Color.White
+    )
+    
+    if (showCreateNewDialog) {
+        CreateNewWatchlistForMovieDialog(
+            movie = movie,
+            watchlistViewModel = watchlistViewModel,
+            onDismiss = { 
+                showCreateNewDialog = false
+                onDismiss()
+            }
+        )
+    }
+}
+
+@Composable
+private fun CreateNewWatchlistForMovieDialog(
+    movie: Movie,
+    watchlistViewModel: tn.esprit.MOVIQ.ModelViews.Recommendation.WatchlistViewModel,
+    onDismiss: () -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var isCreating by remember { mutableStateOf(false) }
+    
+    AlertDialog(
+        onDismissRequest = { if (!isCreating) onDismiss() },
+        title = { Text("Nouvelle playlist", color = Color.White) },
+        text = {
+            if (isCreating) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = Color(0xFF6B4CE5))
+                }
+            } else {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("Nom de la playlist") },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = Color(0xFF6B4CE5),
+                            unfocusedBorderColor = Color.White.copy(alpha = 0.5f)
+                        )
+                    )
+                    
+                    OutlinedTextField(
+                        value = description,
+                        onValueChange = { description = it },
+                        label = { Text("Description (optionnel)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        maxLines = 3,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = Color(0xFF6B4CE5),
+                            unfocusedBorderColor = Color.White.copy(alpha = 0.5f)
+                        )
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (name.isNotEmpty() && !isCreating) {
+                        isCreating = true
+                        watchlistViewModel.createWatchlist(
+                            name = name,
+                            description = if (description.isEmpty()) null else description
+                        )
+                        // Add movie to the newly created watchlist
+                        watchlistViewModel.addMovieToWatchlist(
+                            movieId = movie.id,
+                            watchlistId = null,
+                            watchlistName = name
+                        )
+                        onDismiss()
+                    }
+                },
+                enabled = name.isNotEmpty() && !isCreating,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF6B4CE5),
+                    disabledContainerColor = Color(0xFF6B4CE5).copy(alpha = 0.5f)
+                )
+            ) {
+                Text("Créer et ajouter")
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isCreating
+            ) {
+                Text("Annuler", color = Color.White)
+            }
+        },
+        containerColor = Color(0xFF1A1A2E),
+        titleContentColor = Color.White,
+        textContentColor = Color.White
+    )
 }

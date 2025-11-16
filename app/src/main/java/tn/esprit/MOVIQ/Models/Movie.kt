@@ -202,3 +202,43 @@ data class FavoritesList(
     val createdAt: String,
     val isPublic: Boolean = false
 )
+
+@Serializable
+data class Watchlist(
+    @SerialName("_id")
+    @com.google.gson.annotations.SerializedName("_id")
+    val id: String,
+    val userId: String,
+    val name: String,
+    val description: String? = null,
+    val movies: List<WatchlistMovie> = emptyList(),
+    val isDefault: Boolean = false,
+    val createdAt: String? = null,
+    val updatedAt: String? = null
+)
+
+@Serializable
+data class WatchlistMovie(
+    val movieId: String,
+    val addedAt: String,
+    val movie: Movie
+)
+
+@Serializable
+data class CreateWatchlistRequest(
+    val name: String,
+    val description: String? = null
+)
+
+@Serializable
+data class AddToWatchlistRequest(
+    val movieId: String,
+    val watchlistId: String? = null,
+    val watchlistName: String? = null
+)
+
+@Serializable
+data class RemoveFromWatchlistRequest(
+    val movieId: String,
+    val watchlistId: String
+)

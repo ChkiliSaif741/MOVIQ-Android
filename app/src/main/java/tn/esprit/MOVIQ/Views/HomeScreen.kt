@@ -130,6 +130,13 @@ fun HomeScreen(
                 actor = actor
             )
         }
+        
+        composable("watchlist") {
+            WatchlistScreen(
+                navController = recommendationNavController,
+                httpClient = KtorConfig.client
+            )
+        }
     }
 }
 

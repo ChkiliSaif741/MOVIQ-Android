@@ -351,6 +351,16 @@ private fun QuickActionGrid(navController: NavController, isAppeared: Boolean) {
                 onClick = { navController.navigate("stats") }
             )
         }
+        
+        item {
+            QuickActionCard(
+                icon = Icons.Default.PlaylistPlay,
+                title = "Watchlist",
+                subtitle = "Mes playlists",
+                gradient = listOf(Color(0xFF9C27B0), Color(0xFF673AB7)),
+                onClick = { navController.navigate("watchlist") }
+            )
+        }
     }
 }
 

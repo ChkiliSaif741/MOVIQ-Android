@@ -113,6 +113,13 @@ fun RecommendationNavigation(
                 actor = actor
             )
         }
+        
+        composable("watchlist") {
+            WatchlistScreen(
+                navController = recommendationNavController,
+                httpClient = httpClient
+            )
+        }
     }
 }
 
@@ -222,6 +229,13 @@ fun NavGraphBuilder.addRecommendationNavigation(
         ActorDetailScreen(
             navController = navController,
             actor = actor
+        )
+    }
+    
+    composable("watchlist") {
+        WatchlistScreen(
+            navController = navController,
+            httpClient = httpClient
         )
     }
 }

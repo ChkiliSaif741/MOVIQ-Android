@@ -30,14 +30,19 @@ import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
 fun MovieDetailScreen(
     navController: NavController,
     movieId: String,
-    viewModel: RecommendationViewModel
+    viewModel: RecommendationViewModel,
+    httpClient: io.ktor.client.HttpClient = tn.esprit.MOVIQ.utils.KtorConfig.client
 ) {
     var selectedTab by remember { mutableStateOf("synopsis") }
     var isFavorite by remember { mutableStateOf(false) }
+    var showAddToWatchlistDialog by remember { mutableStateOf(false) }
     val movieDetailsFlow = remember(movieId) { viewModel.getMovieDetails(movieId) }
     val movieDetails by movieDetailsFlow.collectAsState()
     val similarMoviesFlow = remember(movieId) { viewModel.getSimilarMovies(movieId) }
     val similarMovies by similarMoviesFlow.collectAsState()
+    
+    val factory = tn.esprit.MOVIQ.utils.ViewModelFactory(httpClient)
+    val watchlistViewModel: tn.esprit.MOVIQ.ModelViews.Recommendation.WatchlistViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = factory)
     
     if (movieDetails != null) {
         val movie = movieDetails!!
@@ -87,7 +92,11 @@ fun MovieDetailScreen(
                 item {
                     ActionButtons(
                         isFavorite = isFavorite,
-                        onFavoriteClick = { isFavorite = !isFavorite }
+                        onFavoriteClick = { isFavorite = !isFavorite },
+                        onWatchlistClick = {
+                            watchlistViewModel.loadWatchlists()
+                            showAddToWatchlistDialog = true
+                        }
                     )
                 }
                 
@@ -143,6 +152,14 @@ fun MovieDetailScreen(
         ) {
             CircularProgressIndicator(color = Color(0xFF6B4CE5))
         }
+    }
+    
+    if (showAddToWatchlistDialog && movieDetails != null) {
+        AddToWatchlistDialog(
+            movie = movieDetails!!,
+            watchlistViewModel = watchlistViewModel,
+            onDismiss = { showAddToWatchlistDialog = false }
+        )
     }
 }
 
@@ -419,7 +436,8 @@ private fun MovieTitleSection(movie: Movie) {
 @Composable
 private fun ActionButtons(
     isFavorite: Boolean,
-    onFavoriteClick: () -> Unit
+    onFavoriteClick: () -> Unit,
+    onWatchlistClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -458,6 +476,7 @@ private fun ActionButtons(
         Column(
             modifier = Modifier
                 .weight(1f)
+                .clickable { onWatchlistClick() }
                 .padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
