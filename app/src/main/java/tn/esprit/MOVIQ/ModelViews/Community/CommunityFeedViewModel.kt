@@ -38,6 +38,10 @@ class CommunityFeedViewModel(
 
     var showCreatePost by mutableStateOf(false)
 
+    // Scroll control
+    var shouldScrollToTop by mutableStateOf(false)
+        private set
+
     private var nextCursor: String? = null
     private var hasMore = true
 
@@ -52,22 +56,22 @@ class CommunityFeedViewModel(
             try {
                 isLoading = true
                 nextCursor = null
-                
+
                 // Determine API parameters based on filter type
                 val mood = if (currentFilter == FilterType.MOOD && selectedMood != null) {
                     selectedMood!!.name.lowercase()
                 } else {
                     null
                 }
-                
+
                 val sortBy = when (currentFilter) {
                     FilterType.TRENDING -> "trending"
                     else -> null // Default is recent
                 }
-                
+
                 val response = feedService.getPosts(
-                    limit = 10, 
-                    cursor = null, 
+                    limit = 10,
+                    cursor = null,
                     mood = mood,
                     sortBy = sortBy
                 )
@@ -99,21 +103,21 @@ class CommunityFeedViewModel(
         viewModelScope.launch {
             try {
                 isLoadingMore = true
-                
+
                 // Use same parameters for pagination
                 val mood = if (currentFilter == FilterType.MOOD && selectedMood != null) {
                     selectedMood!!.name.lowercase()
                 } else {
                     null
                 }
-                
+
                 val sortBy = when (currentFilter) {
                     FilterType.TRENDING -> "trending"
                     else -> null
                 }
-                
+
                 val response = feedService.getPosts(
-                    limit = 10, 
+                    limit = 10,
                     cursor = nextCursor,
                     mood = mood,
                     sortBy = sortBy
@@ -134,8 +138,8 @@ class CommunityFeedViewModel(
         return if (searchQuery.isNotEmpty()) {
             posts.filter {
                 it.content.contains(searchQuery, ignoreCase = true) ||
-                it.user.username?.contains(searchQuery, ignoreCase = true) == true ||
-                it.parsedTags.any { tag -> tag.contains(searchQuery, ignoreCase = true) }
+                        it.user.username?.contains(searchQuery, ignoreCase = true) == true ||
+                        it.parsedTags.any { tag -> tag.contains(searchQuery, ignoreCase = true) }
             }
         } else {
             posts
@@ -146,6 +150,7 @@ class CommunityFeedViewModel(
     fun onFilterChanged(filter: FilterType) {
         if (currentFilter != filter) {
             currentFilter = filter
+            shouldScrollToTop = true // Trigger scroll to top
             loadPosts()
         }
     }
@@ -155,8 +160,13 @@ class CommunityFeedViewModel(
         if (selectedMood != mood) {
             selectedMood = mood
             currentFilter = FilterType.MOOD
+            shouldScrollToTop = true // Trigger scroll to top
             loadPosts()
         }
+    }
+
+    fun resetScrollToTop() {
+        shouldScrollToTop = false
     }
 
     fun toggleLike(post: Post) {
@@ -165,7 +175,7 @@ class CommunityFeedViewModel(
                 val index = posts.indexOf(post)
                 if (index != -1) {
                     val isCurrentlyLiked = post.isLiked ?: false
-                    
+
                     // Optimistic update
                     posts[index] = post.copy(
                         isLiked = !isCurrentlyLiked,

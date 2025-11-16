@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.Models.Community.Mood
 import tn.esprit.MOVIQ.ModelViews.Community.CommunityFeedViewModel
 import tn.esprit.MOVIQ.Views.Community.Components.PostCard
@@ -38,17 +40,25 @@ fun CommunityFeedView(
     viewModel: CommunityFeedViewModel = viewModel()
 ) {
     var showCreatePost by remember { mutableStateOf(false) }
-    
-    LaunchedEffect(Unit) {
-        //if (viewModel.posts.isEmpty()) {
-            viewModel.fetchPosts()
-       // }
-    }
-    
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
+    val listState = rememberLazyListState() // Add LazyListState
+    val coroutineScope = rememberCoroutineScope() // Add CoroutineScope
 
+    LaunchedEffect(Unit) {
+        viewModel.fetchPosts()
+    }
+
+    // Scroll to top when filter changes
+    LaunchedEffect(viewModel.shouldScrollToTop) {
+        if (viewModel.shouldScrollToTop) {
+            coroutineScope.launch {
+                listState.animateScrollToItem(0)
+                viewModel.resetScrollToTop()
+            }
+        }
+    }
+
+    Box(
+        modifier = Modifier.fillMaxSize()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Top Bar
@@ -57,13 +67,13 @@ fun CommunityFeedView(
                 onSearchChange = { viewModel.searchQuery = it },
                 onSearchClear = { viewModel.searchQuery = "" }
             )
-            
+
             // Filter Tabs
             FilterTabs(
                 currentFilter = viewModel.currentFilter,
                 onFilterChange = { viewModel.onFilterChanged(it) }
             )
-            
+
             // Mood Filter
             if (viewModel.currentFilter == CommunityFeedViewModel.FilterType.MOOD) {
                 MoodFilterRow(
@@ -71,10 +81,10 @@ fun CommunityFeedView(
                     onMoodSelected = { viewModel.onMoodChanged(it) }
                 )
             }
-            
+
             // Posts List
             val filteredPosts = viewModel.filteredPosts()
-            
+
             if (viewModel.isLoading && viewModel.posts.isEmpty()) {
                 Box(
                     modifier = Modifier
@@ -103,6 +113,7 @@ fun CommunityFeedView(
                 }
             } else {
                 LazyColumn(
+                    state = listState, // Add state parameter
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -117,7 +128,7 @@ fun CommunityFeedView(
                             onShareToggle = { /* TODO: Share functionality */ },
                             onPostClick = { navController.navigate("post/${post.id}") }
                         )
-                        
+
                         // Trigger load more when reaching the last few items
                         if (index >= filteredPosts.size - 2 && !viewModel.isLoadingMore) {
                             LaunchedEffect(Unit) {
@@ -125,7 +136,7 @@ fun CommunityFeedView(
                             }
                         }
                     }
-                    
+
                     if (viewModel.isLoadingMore) {
                         item {
                             Box(
@@ -144,7 +155,7 @@ fun CommunityFeedView(
                 }
             }
         }
-        
+
         // Floating Action Button
         FloatingActionButton(
             onClick = { showCreatePost = true },
@@ -177,7 +188,7 @@ fun CommunityFeedView(
             }
         }
     }
-    
+
     // Create Post Dialog
     if (showCreatePost) {
         CreatePostView(
@@ -208,7 +219,7 @@ private fun TopBar(
             color = Color.White,
             modifier = Modifier.padding(bottom = 16.dp)
         )
-        
+
         // Search Bar
         TextField(
             value = searchQuery,
@@ -334,7 +345,7 @@ private fun MoodFilterRow(
                 onClick = { onMoodSelected(null) }
             )
         }
-        
+
         items(Mood.values()) { mood ->
             MoodChip(
                 emoji = mood.emoji,
