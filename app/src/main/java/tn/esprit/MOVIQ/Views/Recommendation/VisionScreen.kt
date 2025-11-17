@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -45,6 +47,7 @@ fun VisionScreen(
     val mood by viewModel.mood.collectAsState()
     val analysisText by viewModel.analysisText.collectAsState()
     val detectedItems by viewModel.detectedItems.collectAsState()
+    val showValidationPrompt by viewModel.showValidationPrompt.collectAsState()
     
     val context = LocalContext.current
     val galleryLauncher = rememberLauncherForActivityResult(
@@ -126,7 +129,7 @@ fun VisionScreen(
                         )
                     } else {
                         Text(
-                            text = "Analyser l'image",
+                            text = "Analyze Image",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
@@ -161,7 +164,9 @@ fun VisionScreen(
                         confidence = confidence,
                         mood = mood,
                         detectedItems = detectedItems,
-                        analysisText = analysisText
+                        analysisText = analysisText,
+                        analysisType = selectedAnalysisType,
+                        onValidateClick = { viewModel.showValidationPrompt() }
                     )
                 }
             }
@@ -175,6 +180,20 @@ fun VisionScreen(
                     )
                 }
             }
+        }
+
+        // Validation Modal
+        if (showValidationPrompt) {
+            ValidationModal(
+                actorName = detectedItems.firstOrNull() ?: "Acteur",
+                onConfirm = { actorName ->
+                    val faceToken = java.util.UUID.randomUUID().toString()
+                    viewModel.registerValidatedFaceToken(faceToken, actorName)
+                },
+                onCancel = {
+                    viewModel.hideValidationPrompt()
+                }
+            )
         }
     }
 }
@@ -202,13 +221,13 @@ private fun VisionHeader(navController: NavController) {
         
         Column {
             Text(
-                text = "Analyse d'image",
+                text = "Image Analysis",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             Text(
-                text = "Reconnaissance d'images",
+                text = "Image Recognition",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.7f)
@@ -235,9 +254,9 @@ private fun ImageUploadSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if (selectedImage != null) "Image sélectionnée" else "Sélectionnez une image",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
+                text = "Select an Image",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = Color.White
             )
             
@@ -254,13 +273,13 @@ private fun ImageUploadSection(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Edit,
-                        contentDescription = "Changer",
+                        contentDescription = "Change",
                         modifier = Modifier.size(16.dp),
                         tint = Color.White
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Changer",
+                        text = "Change",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         color = Color.White
@@ -306,7 +325,7 @@ private fun ImageUploadSection(
                     Spacer(modifier = Modifier.height(12.dp))
                     
                     Text(
-                        text = "Appuyez pour sélectionner une image",
+                        text = "Tap to select an image",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = Color.White
@@ -328,7 +347,7 @@ private fun AnalysisTypeSelector(
             .padding(horizontal = 20.dp)
     ) {
         Text(
-            text = "Type d'analyse",
+            text = "Analysis Type",
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
@@ -337,8 +356,8 @@ private fun AnalysisTypeSelector(
         
         val types = listOf(
             "ambiance" to "🎨 Ambiance",
-            "actor" to "👤 Acteur",
-            "movie" to "🎬 Film"
+            "actor" to "👤 Actor",
+            "movie" to "🎬 Movie"
         )
         
         Row(
@@ -391,7 +410,9 @@ private fun VisionAnalysisResults(
     confidence: Int,
     mood: String,
     detectedItems: List<String>,
-    analysisText: String
+    analysisText: String,
+    analysisType: String = "ambiance",
+    onValidateClick: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -402,7 +423,7 @@ private fun VisionAnalysisResults(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "Résultats de l'analyse",
+            text = "Analysis Results",
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White
@@ -415,7 +436,7 @@ private fun VisionAnalysisResults(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Confiance",
+                text = "Confidence",
                 fontSize = 14.sp,
                 color = Color.White.copy(alpha = 0.7f)
             )
@@ -451,7 +472,7 @@ private fun VisionAnalysisResults(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Ambiance",
+                text = "Mood",
                 fontSize = 14.sp,
                 color = Color.White.copy(alpha = 0.7f)
             )
@@ -468,7 +489,7 @@ private fun VisionAnalysisResults(
         if (detectedItems.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Éléments détectés",
+                    text = "Detected Elements",
                     fontSize = 12.sp,
                     color = Color.White.copy(alpha = 0.7f)
                 )
@@ -501,6 +522,34 @@ private fun VisionAnalysisResults(
                 color = Color.White.copy(alpha = 0.8f),
                 lineHeight = 18.sp
             )
+        }
+
+        // Validate & Save Button (only for actor analysis)
+        if (analysisType == "actor" && detectedItems.isNotEmpty()) {
+            Button(
+                onClick = onValidateClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(12.dp)),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF4CAF50)
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = "Validate",
+                    modifier = Modifier.size(18.dp),
+                    tint = Color.White
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Validate & Save",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White
+                )
+            }
         }
     }
 }
@@ -544,7 +593,7 @@ private fun VisionResults(
             .padding(horizontal = 20.dp)
     ) {
         Text(
-            text = "Films recommandés",
+            text = "Recommended Movies",
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
@@ -562,6 +611,103 @@ private fun VisionResults(
                         navController.navigate("movieDetail/${movie.id}")
                     }
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ValidationModal(
+    actorName: String,
+    onConfirm: (String) -> Unit,
+    onCancel: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.4f))
+            .clickable(enabled = true, onClick = onCancel),
+        contentAlignment = Alignment.Center
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth(0.85f)
+                .clip(RoundedCornerShape(16.dp))
+                .clickable(enabled = false, onClick = {}),
+            colors = CardDefaults.cardColors(
+                containerColor = Color(0xFF1A1A2E)
+            )
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = "Validate Detection",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+
+                Text(
+                    text = "Is this detection correct?",
+                    fontSize = 14.sp,
+                    color = Color.White.copy(alpha = 0.7f),
+                    textAlign = TextAlign.Center
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Button(
+                        onClick = onCancel,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(12.dp)),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.Gray.copy(alpha = 0.3f)
+                        )
+                    ) {
+                        Text(
+                            text = "Cancel",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
+                        )
+                    }
+
+                    Button(
+                        onClick = { onConfirm(actorName) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(12.dp)),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF4CAF50)
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = "Confirm",
+                            modifier = Modifier.size(16.dp),
+                            tint = Color.White
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Confirm",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
+                        )
+                    }
+                }
             }
         }
     }

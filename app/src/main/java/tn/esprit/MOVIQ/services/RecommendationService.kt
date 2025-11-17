@@ -271,6 +271,55 @@ class RecommendationService(private val httpClient: HttpClient) {
             false
         }
     }
+
+    // MARK: - Register Validated Face Token
+    suspend fun registerValidatedFaceToken(faceToken: String, actorName: String): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val request = mapOf(
+                "faceToken" to faceToken,
+                "actorName" to actorName
+            )
+            
+            val response = httpClient.post("$apiBaseURL/api/vision/register-face-token") {
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+            
+            val result: Map<String, Any> = response.body()
+            (result["success"] as? Boolean) ?: false
+        } catch (e: Exception) {
+            println("❌ Error registering face token: ${e.message}")
+            false
+        }
+    }
+
+    // MARK: - Get Validated Tokens
+    suspend fun getValidatedTokens(): List<tn.esprit.MOVIQ.ModelViews.Recommendation.ValidatedFaceToken> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/vision/validated-tokens")
+            
+            val result: Map<String, List<tn.esprit.MOVIQ.ModelViews.Recommendation.ValidatedFaceToken>> = response.body()
+            result["tokens"] ?: emptyList()
+        } catch (e: Exception) {
+            println("❌ Error fetching validated tokens: ${e.message}")
+            emptyList()
+        }
+    }
+
+    // MARK: - Clear Validated Tokens
+    suspend fun clearValidatedTokens(): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.post("$apiBaseURL/api/vision/clear-validated-tokens") {
+                contentType(ContentType.Application.Json)
+            }
+            
+            val result: Map<String, Any> = response.body()
+            (result["success"] as? Boolean) ?: false
+        } catch (e: Exception) {
+            println("❌ Error clearing validated tokens: ${e.message}")
+            false
+        }
+    }
     
     // MARK: - Watchlist Methods
     suspend fun createWatchlist(request: CreateWatchlistRequest): Watchlist = withContext(Dispatchers.IO) {

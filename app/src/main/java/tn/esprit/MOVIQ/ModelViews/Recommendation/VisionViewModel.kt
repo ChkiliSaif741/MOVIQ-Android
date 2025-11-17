@@ -32,6 +32,11 @@ data class VisionAnalysisHistory(
     val timestamp: Date
 )
 
+data class ValidatedFaceToken(
+    val faceToken: String,
+    val actorName: String
+)
+
 class VisionViewModel : ViewModel() {
     private val recommendationService = RecommendationService.getInstance()
 
@@ -71,6 +76,12 @@ class VisionViewModel : ViewModel() {
 
     private val _analysisType = MutableStateFlow("ambiance")
     val analysisType: StateFlow<String> = _analysisType.asStateFlow()
+
+    private val _showValidationPrompt = MutableStateFlow(false)
+    val showValidationPrompt: StateFlow<Boolean> = _showValidationPrompt.asStateFlow()
+
+    private val _validatedTokens = MutableStateFlow<List<ValidatedFaceToken>>(emptyList())
+    val validatedTokens: StateFlow<List<ValidatedFaceToken>> = _validatedTokens.asStateFlow()
 
     val analysisTypes = listOf("ambiance", "actor", "movie")
 
@@ -162,6 +173,59 @@ class VisionViewModel : ViewModel() {
         _analysisType.value = type
     }
 
+    // MARK: - Register Validated Face Token
+    fun registerValidatedFaceToken(faceToken: String, actorName: String) {
+        viewModelScope.launch {
+            try {
+                recommendationService.registerValidatedFaceToken(
+                    faceToken = faceToken,
+                    actorName = actorName
+                )
+
+                _validatedTokens.value = _validatedTokens.value + ValidatedFaceToken(faceToken, actorName)
+                _errorMessage.value = null
+                _showValidationPrompt.value = false
+            } catch (e: Exception) {
+                _errorMessage.value = "Erreur lors de l'enregistrement: ${e.localizedMessage}"
+            }
+        }
+    }
+
+    // MARK: - Get Validated Tokens
+    fun getValidatedTokens() {
+        viewModelScope.launch {
+            try {
+                val tokens = recommendationService.getValidatedTokens()
+                _validatedTokens.value = tokens
+            } catch (e: Exception) {
+                _errorMessage.value = "Erreur lors du chargement des tokens"
+            }
+        }
+    }
+
+    // MARK: - Clear Validated Tokens
+    fun clearValidatedTokens() {
+        viewModelScope.launch {
+            try {
+                recommendationService.clearValidatedTokens()
+                _validatedTokens.value = emptyList()
+                _errorMessage.value = null
+            } catch (e: Exception) {
+                _errorMessage.value = "Erreur lors de la suppression des tokens"
+            }
+        }
+    }
+
+    // MARK: - Show Validation Prompt
+    fun showValidationPrompt() {
+        _showValidationPrompt.value = true
+    }
+
+    // MARK: - Hide Validation Prompt
+    fun hideValidationPrompt() {
+        _showValidationPrompt.value = false
+    }
+
     // MARK: - Reset
     fun reset() {
         _selectedImage.value = null
@@ -173,6 +237,7 @@ class VisionViewModel : ViewModel() {
         _colorPalette.value = emptyList()
         _mood.value = ""
         _analysisText.value = ""
+        _showValidationPrompt.value = false
     }
 
     // MARK: - Helper Methods

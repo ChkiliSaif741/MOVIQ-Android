@@ -17,7 +17,7 @@ import tn.esprit.MOVIQ.Models.TokenResponse
 import com.google.gson.GsonBuilder
 
 object KtorConfig {
-    const val BASE_URL = "http://10.162.65.109:3000"
+    const val BASE_URL = "http://10.107.207.80:3000"
     var tokenManager: TokenManager? = null
 
     fun initialize(context: Context) {
