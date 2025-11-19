@@ -223,6 +223,78 @@ class RecommendationService(private val httpClient: HttpClient) {
         }
     }
     
+    // MARK: - Detect Film Subjects with Gemini
+    suspend fun detectFilmSubjects(
+        imageData: String,
+        mimeType: String = "image/jpeg"
+    ): tn.esprit.MOVIQ.ModelViews.Recommendation.GeminiFilmDetectionResult = withContext(Dispatchers.IO) {
+        try {
+            val request = mapOf(
+                "imageData" to imageData,
+                "mimeType" to mimeType
+            )
+            
+            val response = httpClient.post("$apiBaseURL/api/vision/gemini/detect-film-subjects") {
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+            
+            response.body<tn.esprit.MOVIQ.ModelViews.Recommendation.GeminiFilmDetectionResult>()
+        } catch (e: Exception) {
+            println("❌ Error detecting film subjects: ${e.message}")
+            throw e
+        }
+    }
+    
+    // MARK: - Search Movies by Title
+    suspend fun searchMoviesByTitle(movieTitle: String, limit: Int = 50): List<Movie> = withContext(Dispatchers.IO) {
+        try {
+            // Get trending movies and filter by title similarity
+            val allMovies = getTrendingMovies(timeframe = "week", limit = limit)
+            
+            // Simple title matching
+            val searchTitleLower = movieTitle.lowercase()
+            val keyWords = searchTitleLower
+                .replace(Regex("[0-9]"), "")
+                .replace(Regex("[^a-z ]"), "")
+                .trim()
+                .split(" ")
+                .filter { it.length > 2 }
+            
+            val moviesWithScores = allMovies.mapNotNull { movie ->
+                val movieTitleLower = movie.title.lowercase()
+                var score = 0.0
+                
+                // Exact match
+                if (movieTitleLower.contains(searchTitleLower) || searchTitleLower.contains(movieTitleLower)) {
+                    score = 1.0
+                } else {
+                    // Keyword matching
+                    var matchingWords = 0
+                    for (keyword in keyWords) {
+                        if (movieTitleLower.contains(keyword)) {
+                            matchingWords++
+                        }
+                    }
+                    if (keyWords.isNotEmpty()) {
+                        score = matchingWords.toDouble() / keyWords.size
+                    }
+                }
+                
+                if (score > 0.5) {
+                    movie to score
+                } else {
+                    null
+                }
+            }.sortedByDescending { it.second }
+            
+            moviesWithScores.take(1).map { it.first }
+        } catch (e: Exception) {
+            println("❌ Error searching movies by title: ${e.message}")
+            emptyList()
+        }
+    }
+    
     // MARK: - Get Top Genres
     suspend fun getTopGenres(limit: Int = 5): Map<String, Int> = withContext(Dispatchers.IO) {
         try {

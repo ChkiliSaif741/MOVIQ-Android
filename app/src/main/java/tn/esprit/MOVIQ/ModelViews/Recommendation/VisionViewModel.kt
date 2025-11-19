@@ -37,6 +37,23 @@ data class ValidatedFaceToken(
     val actorName: String
 )
 
+// MARK: - Gemini Film Detection Models
+data class FilmSubject(
+    val label: String,
+    val type: String, // "actor", "poster", "character", "other"
+    val confidence: Double,
+    val bounding_box: List<Double>? = null,
+    val metadata: Map<String, Any>? = null
+)
+
+data class GeminiFilmDetectionResult(
+    val decision: String, // "film" or "not_film"
+    val subjects: List<FilmSubject>? = null,
+    val confidence: Double? = null,
+    val timestamp: String? = null
+)
+
+
 class VisionViewModel : ViewModel() {
     private val recommendationService = RecommendationService.getInstance()
 
@@ -92,6 +109,9 @@ class VisionViewModel : ViewModel() {
     private val _validatedTokens = MutableStateFlow<List<ValidatedFaceToken>>(emptyList())
     val validatedTokens: StateFlow<List<ValidatedFaceToken>> = _validatedTokens.asStateFlow()
 
+    private val _detectedSubjects = MutableStateFlow<List<FilmSubject>>(emptyList())
+    val detectedSubjects: StateFlow<List<FilmSubject>> = _detectedSubjects.asStateFlow()
+
     val analysisTypes = listOf("ambiance", "actor", "movie")
 
     // MARK: - Analyze Image
@@ -106,52 +126,123 @@ class VisionViewModel : ViewModel() {
                 // Convert bitmap to base64
                 val base64Image = bitmapToBase64(bitmap)
 
-                // Call API with current analysis type
-                val result = recommendationService.analyzeImage(
-                    imageData = base64Image,
-                    mimeType = "image/jpeg",
-                    description = null,
-                    analysisType = _analysisType.value
-                )
+                // Use Gemini for film detection if analyzing actor or movie
+                if (_analysisType.value == "actor" || _analysisType.value == "movie") {
+                    val geminiResult = recommendationService.detectFilmSubjects(
+                        imageData = base64Image,
+                        mimeType = "image/jpeg"
+                    )
+                    
+                    _confidence.value = ((geminiResult.confidence ?: 0.0) * 100).toInt()
+                    val subjects = geminiResult.subjects ?: emptyList()
+                    _detectedSubjects.value = subjects
+                    
+                    // Check for movie poster detection
+                    val posterSubject = subjects.firstOrNull { it.type == "poster" }
+                    if (posterSubject != null) {
+                        // Extract movie title from metadata
+                        val movieTitle = (posterSubject.metadata?.get("possible_movie_title") as? String)
+                            ?: posterSubject.label
+                        
+                        // If user selected "actor" but poster detected
+                        if (_analysisType.value == "actor") {
+                            _infoMessage.value = "ℹ️ Un poster de film a été détecté. Essayez le mode 'Movie' pour de meilleurs résultats."
+                        }
+                        
+                        _detectedItems.value = listOf(movieTitle)
+                        _detectedActorName.value = movieTitle
+                        _analysisText.value = "🎬 $movieTitle"
+                        searchMoviesByTitle(movieTitle)
+                    } else {
+                        // Actor / other subjects
+                        _detectedItems.value = subjects.map { 
+                            "${it.label} (${it.type})"
+                        }
+                        
+                        val mainSubject = subjects.firstOrNull()
+                        if (mainSubject != null) {
+                            _detectedActorName.value = mainSubject.label
+                            _analysisText.value = generateUserFriendlyAnalysisText(
+                                analysisType = _analysisType.value,
+                                detectedElements = _detectedItems.value,
+                                confidence = _confidence.value
+                            )
+                            
+                            // If user selected "movie" but actor detected
+                            if (_analysisType.value == "movie" && mainSubject.type == "actor") {
+                                _infoMessage.value = "ℹ️ Un acteur a été détecté au lieu d'un poster de film. Essayez le mode 'Actor' pour voir tous ses films."
+                                _suggestedMovies.value = emptyList()
+                            } else if (mainSubject.type == "actor") {
+                                val actorName = mainSubject.label.replace("acteur: ", "").replace("actor: ", "").trim()
+                                if (actorName.isNotEmpty()) {
+                                    searchMoviesByActor(actorName)
+                                }
+                            } else if (mainSubject.type == "character") {
+                                if (_analysisType.value == "actor") {
+                                    _infoMessage.value = "ℹ️ Un personnage a été détecté, mais pas l'acteur. Essayez une photo de l'acteur directement pour voir ses films."
+                                } else {
+                                    _infoMessage.value = "ℹ️ Un personnage a été détecté. Pour voir les films, essayez une photo de l'acteur ou un poster de film."
+                                }
+                            } else {
+                                if (_analysisType.value == "actor") {
+                                    _infoMessage.value = "ℹ️ Aucun acteur de cinéma détecté. Assurez-vous que l'image contient une photo d'acteur connu."
+                                } else if (_analysisType.value == "movie") {
+                                    _infoMessage.value = "ℹ️ Aucun poster de film détecté. Assurez-vous que l'image contient un poster de film ou essayez le mode 'Actor' pour une photo d'acteur."
+                                } else {
+                                    _infoMessage.value = "ℹ️ Aucun élément cinématographique détecté. Assurez-vous que l'image contient un acteur, un poster de film ou un personnage."
+                                }
+                            }
+                        } else {
+                            if (_analysisType.value == "actor") {
+                                _infoMessage.value = "ℹ️ Aucun acteur détecté dans l'image. Veuillez essayer avec une photo claire d'un acteur de cinéma."
+                            } else if (_analysisType.value == "movie") {
+                                _infoMessage.value = "ℹ️ Aucun poster de film détecté. Veuillez essayer avec une image de poster de film ou le mode 'Actor' pour une photo d'acteur."
+                            } else {
+                                _infoMessage.value = "ℹ️ Aucun élément cinématographique détecté. Veuillez essayer avec une photo d'acteur ou un poster de film."
+                            }
+                        }
+                    }
+                } else {
+                    // Ambiance mode — use old service
+                    val result = recommendationService.analyzeImage(
+                        imageData = base64Image,
+                        mimeType = "image/jpeg",
+                        description = null,
+                        analysisType = _analysisType.value
+                    )
 
-                // Update UI
-                _analysisResult.value = result
-                _suggestedMovies.value = result.recommendedMovies
-                _detectedItems.value = result.detectedElements
-                _confidence.value = result.confidence
-                _colorPalette.value = result.colorPalette
-                _mood.value = result.mood
-                
-                // Generate user-friendly analysis text in French
-                val detectedElements = result.detectedElements
-                _analysisText.value = generateUserFriendlyAnalysisText(
-                    analysisType = _analysisType.value,
-                    detectedElements = detectedElements,
-                    confidence = result.confidence
-                )
-                
-                // Check if actor is detected and search for movies
-                if (_analysisType.value == "actor" && detectedElements.isNotEmpty()) {
-                    // Try to extract actor name from detected elements
-                    val actorName = detectedElements.firstOrNull()?.replace("acteur: ", "")?.replace("actor: ", "")?.trim()
-                    if (!actorName.isNullOrEmpty()) {
-                        _detectedActorName.value = actorName
-                        searchMoviesByActor(actorName)
-                    }
-                } else if (_analysisType.value == "movie" && detectedElements.isNotEmpty()) {
-                    // Check if actor was detected instead of movie poster
-                    val firstElement = detectedElements.firstOrNull() ?: ""
-                    if (firstElement.contains("actor", ignoreCase = true) || 
-                        firstElement.contains("acteur", ignoreCase = true)) {
-                        _infoMessage.value = "ℹ️ Un acteur a été détecté au lieu d'un poster de film. Essayez le mode 'Actor' pour voir tous ses films."
-                        _suggestedMovies.value = emptyList()
-                    }
+                    // Update UI
+                    _analysisResult.value = result
+                    _suggestedMovies.value = result.recommendedMovies
+                    _detectedItems.value = result.detectedElements
+                    _confidence.value = result.confidence
+                    _colorPalette.value = result.colorPalette
+                    _mood.value = result.mood
+                    _analysisText.value = generateUserFriendlyAnalysisText(
+                        analysisType = _analysisType.value,
+                        detectedElements = result.detectedElements,
+                        confidence = result.confidence
+                    )
                 }
                 
                 _isLoading.value = false
             } catch (e: Exception) {
-                _errorMessage.value = "Erreur: ${e.localizedMessage}"
                 _isLoading.value = false
+                
+                // Check if it's a timeout error
+                val isTimeout = e.message?.contains("timeout", ignoreCase = true) == true ||
+                        e.message?.contains("timed out", ignoreCase = true) == true ||
+                        e.cause?.message?.contains("timeout", ignoreCase = true) == true ||
+                        e.cause?.message?.contains("timed out", ignoreCase = true) == true ||
+                        e.javaClass.simpleName.contains("Timeout", ignoreCase = true)
+                
+                if (isTimeout) {
+                    _infoMessage.value = "⏱️ Le traitement de l'image prend trop de temps. Veuillez essayer avec une image plus claire et de meilleure qualité."
+                    _errorMessage.value = null
+                } else {
+                    _errorMessage.value = "Erreur: ${e.localizedMessage}"
+                    _infoMessage.value = null
+                }
             }
         }
     }
@@ -177,7 +268,61 @@ class VisionViewModel : ViewModel() {
                 }
             } catch (e: Exception) {
                 _isLoadingMovies.value = false
-                _errorMessage.value = "Erreur lors de la recherche: ${e.localizedMessage}"
+                
+                // Check if it's a timeout error
+                val isTimeout = e.message?.contains("timeout", ignoreCase = true) == true ||
+                        e.message?.contains("timed out", ignoreCase = true) == true ||
+                        e.cause?.message?.contains("timeout", ignoreCase = true) == true ||
+                        e.cause?.message?.contains("timed out", ignoreCase = true) == true ||
+                        e.javaClass.simpleName.contains("Timeout", ignoreCase = true)
+                
+                if (isTimeout) {
+                    _infoMessage.value = "⏱️ La recherche des films prend trop de temps. Veuillez réessayer avec une image plus claire de l'acteur."
+                    _errorMessage.value = null
+                } else {
+                    _errorMessage.value = "Erreur lors de la recherche: ${e.localizedMessage}"
+                    _infoMessage.value = null
+                }
+            }
+        }
+    }
+    
+    // MARK: - Search Movies by Title
+    fun searchMoviesByTitle(movieTitle: String) {
+        viewModelScope.launch {
+            try {
+                _isLoadingMovies.value = true
+                _suggestedMovies.value = emptyList()
+                _infoMessage.value = null
+                
+                val movies = recommendationService.searchMoviesByTitle(movieTitle = movieTitle, limit = 50)
+                
+                _suggestedMovies.value = movies
+                _isLoadingMovies.value = false
+                
+                if (movies.isEmpty()) {
+                    _infoMessage.value = "ℹ️ Le film '$movieTitle' n'a pas été trouvé dans notre base de données."
+                    _errorMessage.value = null
+                } else {
+                    _infoMessage.value = null
+                }
+            } catch (e: Exception) {
+                _isLoadingMovies.value = false
+                
+                // Check if it's a timeout error
+                val isTimeout = e.message?.contains("timeout", ignoreCase = true) == true ||
+                        e.message?.contains("timed out", ignoreCase = true) == true ||
+                        e.cause?.message?.contains("timeout", ignoreCase = true) == true ||
+                        e.cause?.message?.contains("timed out", ignoreCase = true) == true ||
+                        e.javaClass.simpleName.contains("Timeout", ignoreCase = true)
+                
+                if (isTimeout) {
+                    _infoMessage.value = "⏱️ La recherche du film prend trop de temps. Veuillez réessayer avec une image de poster plus claire."
+                    _errorMessage.value = null
+                } else {
+                    _errorMessage.value = "Erreur lors de la recherche: ${e.localizedMessage}"
+                    _infoMessage.value = null
+                }
             }
         }
     }
@@ -232,6 +377,19 @@ class VisionViewModel : ViewModel() {
 
     // MARK: - Set Analysis Type
     fun setAnalysisType(type: String) {
+        // Si le type change, supprimer l'image et réinitialiser les états
+        if (_analysisType.value != type) {
+            _selectedImage.value = null
+            _suggestedMovies.value = emptyList()
+            _detectedItems.value = emptyList()
+            _detectedActorName.value = null
+            _analysisText.value = ""
+            _errorMessage.value = null
+            _infoMessage.value = null
+            _confidence.value = 0
+            _detectedSubjects.value = emptyList()
+            _analysisResult.value = null
+        }
         _analysisType.value = type
     }
 
@@ -293,6 +451,7 @@ class VisionViewModel : ViewModel() {
         _selectedImage.value = null
         _suggestedMovies.value = emptyList()
         _detectedItems.value = emptyList()
+        _detectedSubjects.value = emptyList()
         _confidence.value = 0
         _errorMessage.value = null
         _infoMessage.value = null
