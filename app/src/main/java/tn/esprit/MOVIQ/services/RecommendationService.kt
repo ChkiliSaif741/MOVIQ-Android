@@ -130,6 +130,20 @@ class RecommendationService(private val httpClient: HttpClient) {
         }
     }
     
+    // MARK: - Get Movies by Actor
+    suspend fun getMoviesByActor(actorName: String, limit: Int? = null): List<Movie> = withContext(Dispatchers.IO) {
+        try {
+            val encodedActorName = java.net.URLEncoder.encode(actorName, "UTF-8")
+            val limitParam = if (limit != null && limit > 0) "&limit=$limit" else "&limit=0"
+            val response = httpClient.get("$apiBaseURL/api/recommendations/movies/by-actor?actorName=$encodedActorName$limitParam")
+            
+            response.body<List<Movie>>()
+        } catch (e: Exception) {
+            println("❌ Error fetching movies by actor: ${e.message}")
+            emptyList()
+        }
+    }
+    
     // MARK: - Get Similar Movies
     suspend fun getSimilarMovies(movieId: String, limit: Int = 10): List<Movie> = withContext(Dispatchers.IO) {
         try {

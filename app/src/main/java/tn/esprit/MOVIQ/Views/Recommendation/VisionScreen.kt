@@ -21,7 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -42,7 +45,9 @@ fun VisionScreen(
     val selectedAnalysisType by viewModel.analysisType.collectAsState()
     val suggestedMovies by viewModel.suggestedMovies.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
+    val isLoadingMovies by viewModel.isLoadingMovies.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
+    val infoMessage by viewModel.infoMessage.collectAsState()
     val confidence by viewModel.confidence.collectAsState()
     val mood by viewModel.mood.collectAsState()
     val analysisText by viewModel.analysisText.collectAsState()
@@ -138,19 +143,54 @@ fun VisionScreen(
                 }
             }
             
-            // Error Message
-            if (errorMessage != null) {
+            // Info Message
+            if (infoMessage != null) {
                 item {
-                    Box(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 20.dp)
-                            .background(Color.Red.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
-                            .padding(16.dp)
+                            .background(Color(0xFF00BCD4).copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = "Info",
+                            tint = Color(0xFF00BCD4),
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = infoMessage ?: "",
+                            color = Color.White.copy(alpha = 0.9f),
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+            }
+            
+            // Error Message
+            if (errorMessage != null) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .background(Color.Yellow.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = "Warning",
+                            tint = Color.Yellow,
+                            modifier = Modifier.size(20.dp)
+                        )
                         Text(
                             text = errorMessage ?: "",
-                            color = Color.Red,
+                            color = Color.White.copy(alpha = 0.9f),
                             fontSize = 14.sp
                         )
                     }
@@ -171,13 +211,50 @@ fun VisionScreen(
                 }
             }
             
+            // Loading Movies Animation
+            if (isLoadingMovies) {
+                item {
+                    LoadingMoviesAnimation()
+                }
+            }
+            
             // Results
             if (suggestedMovies.isNotEmpty()) {
                 item {
                     VisionResults(
                         movies = suggestedMovies,
-                        navController = navController
+                        navController = navController,
+                        movieCount = suggestedMovies.size
                     )
+                }
+            } else if (!isLoadingMovies && confidence > 0 && selectedAnalysisType == "actor") {
+                // Empty state for actor search
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .height(60.dp)
+                            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Movie,
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                                tint = Color.White.copy(alpha = 0.5f)
+                            )
+                            Text(
+                                text = "Aucun film trouvé",
+                                fontSize = 14.sp,
+                                color = Color.White.copy(alpha = 0.6f)
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -585,20 +662,35 @@ private fun Wrap(
 @Composable
 private fun VisionResults(
     movies: List<Movie>,
-    navController: NavController
+    navController: NavController,
+    movieCount: Int = movies.size
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
     ) {
-        Text(
-            text = "Recommended Movies",
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-            modifier = Modifier.padding(bottom = 12.dp)
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Suggested Movies",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+            if (movieCount > 0) {
+                Text(
+                    text = "($movieCount)",
+                    fontSize = 14.sp,
+                    color = Color.White.copy(alpha = 0.7f)
+                )
+            }
+        }
+        
+        Spacer(modifier = Modifier.height(12.dp))
         
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
@@ -613,6 +705,118 @@ private fun VisionResults(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun LoadingMoviesAnimation() {
+    val infiniteTransition = rememberInfiniteTransition(label = "loading")
+    
+    val rotationAngle by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "rotation"
+    )
+    
+    val dotScale1 by infiniteTransition.animateFloat(
+        initialValue = 0.8f,
+        targetValue = 1.2f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(600, delayMillis = 0, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "dot1"
+    )
+    
+    val dotScale2 by infiniteTransition.animateFloat(
+        initialValue = 0.8f,
+        targetValue = 1.2f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(600, delayMillis = 200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "dot2"
+    )
+    
+    val dotScale3 by infiniteTransition.animateFloat(
+        initialValue = 0.8f,
+        targetValue = 1.2f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(600, delayMillis = 400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "dot3"
+    )
+    
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .height(80.dp)
+            .background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Animated film icon
+        Icon(
+            imageVector = Icons.Default.Movie,
+            contentDescription = null,
+            modifier = Modifier
+                .size(32.dp)
+                .graphicsLayer {
+                    rotationZ = rotationAngle
+                },
+            tint = Color(0xFF00BCD4)
+        )
+        
+        Spacer(modifier = Modifier.width(16.dp))
+        
+        // Animated dots
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .graphicsLayer {
+                        scaleX = dotScale1
+                        scaleY = dotScale1
+                    }
+                    .background(Color(0xFF00BCD4), CircleShape)
+            )
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .graphicsLayer {
+                        scaleX = dotScale2
+                        scaleY = dotScale2
+                    }
+                    .background(Color(0xFF00BCD4), CircleShape)
+            )
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .graphicsLayer {
+                        scaleX = dotScale3
+                        scaleY = dotScale3
+                    }
+                    .background(Color(0xFF00BCD4), CircleShape)
+            )
+        }
+        
+        Spacer(modifier = Modifier.width(16.dp))
+        
+        Text(
+            text = "Chargement des films...",
+            fontSize = 14.sp,
+            color = Color.White.copy(alpha = 0.8f)
+        )
     }
 }
 
