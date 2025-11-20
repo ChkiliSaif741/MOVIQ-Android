@@ -40,6 +40,9 @@ import tn.esprit.MOVIQ.services.UserService
 import tn.esprit.MOVIQ.utils.GoogleAuthHelper
 import tn.esprit.MOVIQ.Views.CommunityScreen
 import tn.esprit.MOVIQ.Views.Community.CommunityFeedView
+import tn.esprit.MOVIQ.Views.Community.CommunityHubView
+import tn.esprit.MOVIQ.Views.Community.CommunityNewsScreen
+import tn.esprit.MOVIQ.Views.Community.CommunityArticleDetailScreen
 import tn.esprit.MOVIQ.Views.Community.CreatePostView
 import tn.esprit.MOVIQ.Views.Community.PostDetailView
 import tn.esprit.MOVIQ.Views.DiscoverScreen
@@ -281,7 +284,30 @@ class MainActivity : ComponentActivity() {
                             showBottomBar = true
                             showTopBar = false
                             showAnimatedBack = false
+                            CommunityHubView(navController)
+                        }
+                        composable("CommunityFeed") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
                             CommunityFeedView(navController)
+                        }
+                        composable("CommunityNews") {
+                            showBottomBar = true
+                            showTopBar = false
+                            showAnimatedBack = false
+                            CommunityNewsScreen(navController)
+                        }
+                        composable(
+                            route = "CommunityNewsDetail/{link}",
+                            arguments = listOf(navArgument("link") { type = NavType.StringType })
+                        ) { entry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            val encodedLink = entry.arguments?.getString("link") ?: ""
+                            val articleLink = java.net.URLDecoder.decode(encodedLink, "UTF-8")
+                            CommunityArticleDetailScreen(navController, articleLink)
                         }
                         composable(
                             route = "post/{postId}",
