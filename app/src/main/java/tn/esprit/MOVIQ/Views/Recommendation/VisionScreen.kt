@@ -73,7 +73,7 @@ fun VisionScreen(
         }
     }
     
-    val analysisTypes = listOf("ambiance", "actor", "movie")
+    val analysisTypes = listOf("actor", "movie")
     
     Box(
         modifier = Modifier.fillMaxSize()
@@ -219,6 +219,8 @@ fun VisionScreen(
             }
             
             // Results
+            android.util.Log.d("VisionScreen", "🎬 Suggested movies count: ${suggestedMovies.size}, isLoading: $isLoadingMovies, confidence: $confidence, type: $selectedAnalysisType")
+            
             if (suggestedMovies.isNotEmpty()) {
                 item {
                     VisionResults(
@@ -432,7 +434,6 @@ private fun AnalysisTypeSelector(
         )
         
         val types = listOf(
-            "ambiance" to "🎨 Ambiance",
             "actor" to "👤 Actor",
             "movie" to "🎬 Movie"
         )
@@ -488,7 +489,7 @@ private fun VisionAnalysisResults(
     mood: String,
     detectedItems: List<String>,
     analysisText: String,
-    analysisType: String = "ambiance",
+    analysisType: String = "actor",
     onValidateClick: () -> Unit = {}
 ) {
     Column(

@@ -100,7 +100,7 @@ class VisionViewModel : ViewModel() {
     private val _analysisHistory = MutableStateFlow<List<VisionAnalysisHistory>>(emptyList())
     val analysisHistory: StateFlow<List<VisionAnalysisHistory>> = _analysisHistory.asStateFlow()
 
-    private val _analysisType = MutableStateFlow("ambiance")
+    private val _analysisType = MutableStateFlow("actor")
     val analysisType: StateFlow<String> = _analysisType.asStateFlow()
 
     private val _showValidationPrompt = MutableStateFlow(false)
@@ -112,7 +112,7 @@ class VisionViewModel : ViewModel() {
     private val _detectedSubjects = MutableStateFlow<List<FilmSubject>>(emptyList())
     val detectedSubjects: StateFlow<List<FilmSubject>> = _detectedSubjects.asStateFlow()
 
-    val analysisTypes = listOf("ambiance", "actor", "movie")
+    val analysisTypes = listOf("actor", "movie")
 
     // MARK: - Analyze Image
     fun analyzeImage(bitmap: Bitmap) {
@@ -202,27 +202,6 @@ class VisionViewModel : ViewModel() {
                             }
                         }
                     }
-                } else {
-                    // Ambiance mode — use old service
-                    val result = recommendationService.analyzeImage(
-                        imageData = base64Image,
-                        mimeType = "image/jpeg",
-                        description = null,
-                        analysisType = _analysisType.value
-                    )
-
-                    // Update UI
-                    _analysisResult.value = result
-                    _suggestedMovies.value = result.recommendedMovies
-                    _detectedItems.value = result.detectedElements
-                    _confidence.value = result.confidence
-                    _colorPalette.value = result.colorPalette
-                    _mood.value = result.mood
-                    _analysisText.value = generateUserFriendlyAnalysisText(
-                        analysisType = _analysisType.value,
-                        detectedElements = result.detectedElements,
-                        confidence = result.confidence
-                    )
                 }
                 
                 _isLoading.value = false
@@ -257,8 +236,12 @@ class VisionViewModel : ViewModel() {
                 
                 val moviesWithActor = recommendationService.getMoviesByActor(actorName = actorName, limit = null)
                 
+                android.util.Log.d("VisionViewModel", "✅ Found ${moviesWithActor.size} movies for actor: $actorName")
+                
                 _suggestedMovies.value = moviesWithActor
                 _isLoadingMovies.value = false
+                
+                android.util.Log.d("VisionViewModel", "📊 Suggested movies count after update: ${_suggestedMovies.value.size}")
                 
                 if (moviesWithActor.isEmpty()) {
                     _infoMessage.value = "ℹ️ $actorName a été détecté(e), mais aucun film n'a été trouvé dans notre base de données. Cette personne n'est peut-être pas une actrice/acteur de cinéma, ou les informations ne sont pas disponibles."
@@ -493,14 +476,6 @@ class VisionViewModel : ViewModel() {
                     "🎬 $movieTitle détecté avec ${confidence}% de confiance"
                 } else {
                     "Aucun poster de film détecté dans l'image"
-                }
-            }
-            "ambiance" -> {
-                if (detectedElements.isNotEmpty()) {
-                    val elements = detectedElements.take(3).joinToString(", ")
-                    "Analyse de l'ambiance : $elements (${confidence}% de confiance)"
-                } else {
-                    "Analyse de l'ambiance effectuée (${confidence}% de confiance)"
                 }
             }
             else -> {

@@ -2,6 +2,7 @@ package tn.esprit.MOVIQ.Models
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import com.google.gson.annotations.SerializedName
 
 @Serializable
 data class CastMember(
@@ -9,6 +10,7 @@ data class CastMember(
     val name: String,
     val character: String,
     @SerialName("profile_path")
+    @SerializedName("profile_path")
     val profilePath: String? = null
 ) {
     val profileUrl: String?
@@ -42,21 +44,30 @@ data class Movie(
     val synopsis: String? = null,
     val genre: List<String> = emptyList(),
     val duration: Int = 120,
+    @SerializedName("releaseDate")
     val releaseDate: String? = null,
+    @SerializedName("posterUrl")
     val posterUrl: String? = null,
+    @SerializedName("backdropUrl")
     val backdropUrl: String? = null,
     val rating: Double = 0.0,
     val actors: List<String>? = null,
     val director: String? = null,
+    @SerializedName("tmdbId")
     val tmdbId: Int? = null,
+    @SerializedName("trailerUrl")
     val trailerUrl: String? = null,
     val cast: List<CastMember>? = null,
+    @SerializedName("originalLanguage")
     val originalLanguage: String = "en",
     val language: String? = null,
     val budget: String? = null,
     val revenue: Int? = null,
+    @SerializedName("dominantColor")
     val dominantColor: String? = null,
+    @SerializedName("recommendationReason")
     val recommendationReason: String? = null,
+    @SerializedName("relevanceScore")
     val relevanceScore: Int? = null
 ) {
     val overview: String
