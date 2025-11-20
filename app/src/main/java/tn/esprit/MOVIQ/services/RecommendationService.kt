@@ -168,6 +168,29 @@ class RecommendationService(private val httpClient: HttpClient) {
         }
     }
     
+    // MARK: - Get Watch Providers
+    suspend fun getWatchProviders(movieId: String): WatchProvidersResponse? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/watch-providers/$movieId")
+            val result = response.body<WatchProvidersResponse>()
+            android.util.Log.d("WatchProviders", "🎬 Watch providers for movie $movieId: rent=${result.rent.size}, buy=${result.buy.size}, flatrate=${result.flatrate.size}")
+            if (result.rent.isNotEmpty()) {
+                result.rent.forEach { provider ->
+                    android.util.Log.d("WatchProviders", "  Rent: ${provider.name} - price=${provider.price}, currency=${provider.currency}, formatted=${provider.formattedPrice}, displayPrice=${provider.displayPrice}")
+                }
+            }
+            if (result.buy.isNotEmpty()) {
+                result.buy.forEach { provider ->
+                    android.util.Log.d("WatchProviders", "  Buy: ${provider.name} - price=${provider.price}, currency=${provider.currency}, formatted=${provider.formattedPrice}, displayPrice=${provider.displayPrice}")
+                }
+            }
+            result
+        } catch (e: Exception) {
+            android.util.Log.e("WatchProviders", "❌ Error fetching watch providers: ${e.message}")
+            null
+        }
+    }
+    
     // MARK: - Add Movie Review
     suspend fun addMovieReview(
         movieId: String,

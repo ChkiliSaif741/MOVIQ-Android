@@ -1,19 +1,26 @@
 package tn.esprit.MOVIQ.Views.Recommendation
 
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -40,6 +47,32 @@ fun MovieDetailScreen(
     val movieDetails by movieDetailsFlow.collectAsState()
     val similarMoviesFlow = remember(movieId) { viewModel.getSimilarMovies(movieId) }
     val similarMovies by similarMoviesFlow.collectAsState()
+    
+    // Watch providers state
+    var watchProviders by remember { mutableStateOf<tn.esprit.MOVIQ.Models.WatchProvidersResponse?>(null) }
+    var isLoadingProviders by remember { mutableStateOf(false) }
+    var hasError by remember { mutableStateOf(false) }
+    
+    // Load watch providers when movie ID changes
+    LaunchedEffect(movieId) {
+        isLoadingProviders = true
+        hasError = false
+        watchProviders = null
+        try {
+            val service = tn.esprit.MOVIQ.services.RecommendationService(httpClient)
+            val result = service.getWatchProviders(movieId)
+            watchProviders = result
+            android.util.Log.d("MovieDetailScreen", "🎬 Loaded watch providers: ${result?.flatrate?.size} flatrate, ${result?.rent?.size} rent, ${result?.buy?.size} buy")
+            if (watchProviders == null) {
+                hasError = false  // Not an error, just no data
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("MovieDetailScreen", "❌ Error loading watch providers: ${e.message}", e)
+            hasError = true
+        } finally {
+            isLoadingProviders = false
+        }
+    }
     
     val factory = tn.esprit.MOVIQ.utils.ViewModelFactory(httpClient)
     val watchlistViewModel: tn.esprit.MOVIQ.ModelViews.Recommendation.WatchlistViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = factory)
@@ -125,7 +158,16 @@ fun MovieDetailScreen(
                             CastTab(movie, navController)
                         }
                     }
-                    "similaires" -> {
+                    "watch" -> {
+                        item {
+                            WatchTab(
+                                watchProviders = watchProviders,
+                                isLoading = isLoadingProviders,
+                                hasError = hasError
+                            )
+                        }
+                    }
+                    "similares" -> {
                         item {
                             SimilaresTab(
                                 movies = similarMovies,
@@ -546,6 +588,11 @@ private fun TabSelector(
             onClick = { onTabSelected("cast") }
         )
         TabUnderlineButton(
+            label = "Où regarder",
+            isSelected = selectedTab == "watch",
+            onClick = { onTabSelected("watch") }
+        )
+        TabUnderlineButton(
             label = "Similaires",
             isSelected = selectedTab == "similaires",
             onClick = { onTabSelected("similaires") }
@@ -810,6 +857,478 @@ private fun CastMemberItem(
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.6f)
             )
+        }
+    }
+}
+
+@Composable
+private fun WatchTab(
+    watchProviders: tn.esprit.MOVIQ.Models.WatchProvidersResponse?,
+    isLoading: Boolean,
+    hasError: Boolean = false
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.PlayCircle,
+                contentDescription = "Watch",
+                modifier = Modifier.size(28.dp),
+                tint = Color.White
+            )
+            Text(
+                text = "Où regarder",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+        }
+        
+        if (isLoading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 60.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = Color(0xFF6B4CE5))
+            }
+        } else if (hasError) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 40.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ErrorOutline,
+                        contentDescription = "Error",
+                        modifier = Modifier.size(48.dp),
+                        tint = Color.White.copy(alpha = 0.5f)
+                    )
+                    Text(
+                        text = "Erreur lors du chargement",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White.copy(alpha = 0.7f)
+                    )
+                }
+            }
+        } else if (watchProviders != null) {
+            // Streaming (Flatrate)
+            if (watchProviders.flatrate.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PlayCircle,
+                            contentDescription = "Streaming",
+                            modifier = Modifier.size(24.dp),
+                            tint = Color(0xFF4CAF50)
+                        )
+                        Text(
+                            text = "Streaming",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
+                        )
+                    }
+                    
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp)
+                    ) {
+                        items(watchProviders.flatrate) { provider ->
+                            WatchProviderCard(provider = provider)
+                        }
+                    }
+                }
+            }
+            
+            // Rent
+            if (watchProviders.rent.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AttachMoney,
+                            contentDescription = "Rent",
+                            modifier = Modifier.size(24.dp),
+                            tint = Color(0xFFFF9800)
+                        )
+                        Text(
+                            text = "Location",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
+                        )
+                    }
+                    
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp)
+                    ) {
+                        items(watchProviders.rent) { provider ->
+                            val isLowestPrice = isLowestPriceProvider(provider, watchProviders.rent)
+                            WatchProviderCard(
+                                provider = provider,
+                                showPrice = true,
+                                priceType = "rent",
+                                isLowestPrice = isLowestPrice
+                            )
+                        }
+                    }
+                }
+            }
+            
+            // Buy
+            if (watchProviders.buy.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ShoppingCart,
+                            contentDescription = "Buy",
+                            modifier = Modifier.size(24.dp),
+                            tint = Color(0xFF2196F3)
+                        )
+                        Text(
+                            text = "Achat",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
+                        )
+                    }
+                    
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp)
+                    ) {
+                        items(watchProviders.buy) { provider ->
+                            val isLowestPrice = isLowestPriceProvider(provider, watchProviders.buy)
+                            WatchProviderCard(
+                                provider = provider,
+                                showPrice = true,
+                                priceType = "buy",
+                                isLowestPrice = isLowestPrice
+                            )
+                        }
+                    }
+                }
+            }
+            
+            if (watchProviders.flatrate.isEmpty() && watchProviders.rent.isEmpty() && watchProviders.buy.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 40.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.TvOff,
+                            contentDescription = "No providers",
+                            modifier = Modifier.size(48.dp),
+                            tint = Color.White.copy(alpha = 0.5f)
+                        )
+                        Text(
+                            text = "Aucune plateforme disponible",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color.White.copy(alpha = 0.7f)
+                        )
+                    }
+                }
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 40.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ErrorOutline,
+                        contentDescription = "Error",
+                        modifier = Modifier.size(48.dp),
+                        tint = Color.White.copy(alpha = 0.5f)
+                    )
+                    Text(
+                        text = "Impossible de charger les plateformes",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White.copy(alpha = 0.7f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun isLowestPriceProvider(
+    provider: tn.esprit.MOVIQ.Models.WatchProvider,
+    providers: List<tn.esprit.MOVIQ.Models.WatchProvider>
+): Boolean {
+    val providerPrice = provider.price?.toDoubleOrNull() ?: return false
+    
+    for (otherProvider in providers) {
+        val otherPrice = otherProvider.price?.toDoubleOrNull() ?: continue
+        if (otherPrice < providerPrice) {
+            return false
+        }
+    }
+    
+    return true
+}
+
+@Composable
+private fun WatchProviderCard(
+    provider: tn.esprit.MOVIQ.Models.WatchProvider,
+    showPrice: Boolean = false,
+    priceType: String? = null,
+    isLowestPrice: Boolean = false
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var isAnimating by remember { mutableStateOf(false) }
+    
+    LaunchedEffect(isLowestPrice) {
+        if (isLowestPrice) {
+            isAnimating = true
+        }
+    }
+    
+    Box {
+        Column(
+            modifier = Modifier
+                .width(90.dp)
+                .height(160.dp)
+                .clickable {
+                    openProviderLink(context, provider)
+                }
+                .padding(vertical = 8.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Logo container with fixed size for perfect alignment
+            Box(
+                modifier = Modifier
+                    .size(80.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color.White.copy(alpha = 0.08f)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (!provider.logoUrl.isNullOrEmpty()) {
+                    AsyncImage(
+                        model = provider.logoUrl,
+                        contentDescription = provider.name,
+                        modifier = Modifier
+                            .size(70.dp)
+                            .clip(RoundedCornerShape(8.dp)),
+                        contentScale = ContentScale.Fit
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Tv,
+                        contentDescription = provider.name,
+                        modifier = Modifier.size(36.dp),
+                        tint = Color.White.copy(alpha = 0.5f)
+                    )
+                }
+            }
+            
+            // Provider name with fixed height for perfect alignment (even if 2 lines)
+            Text(
+                text = provider.name,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White,
+                maxLines = 2,
+                minLines = if (showPrice) 1 else 2,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier
+                    .width(80.dp)
+                    .height(if (showPrice) 24.dp else 32.dp)
+            )
+            
+            // Price display
+            if (showPrice) {
+                if (provider.displayPrice != null) {
+                    val priceText = provider.displayPrice!!
+                    val isReallyLowest = isLowestPrice && !priceText.contains("0.00")
+                    val priceColor = if (isReallyLowest) Color(0xFFFFD700) else Color(0xFF4CAF50)
+                    
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(24.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (priceType == "rent") Icons.Default.AttachMoney else Icons.Default.ShoppingCart,
+                            contentDescription = "Price",
+                            modifier = Modifier.size(12.dp),
+                            tint = priceColor
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = priceText,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = priceColor,
+                            maxLines = 1
+                        )
+                    }
+                } else {
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(24.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (priceType == "rent") Icons.Default.AttachMoney else Icons.Default.ShoppingCart,
+                            contentDescription = "Price",
+                            modifier = Modifier.size(12.dp),
+                            tint = Color(0xFFFF9800)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Voir prix",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFFFF9800).copy(alpha = 0.9f),
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+        
+        // "Meilleur prix" badge - simplified version
+        if (isLowestPrice && showPrice) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 15.dp, y = (-15).dp)
+            ) {
+                // Outer pulsing circle
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .border(
+                            width = 2.dp,
+                            color = Color(0xFFFFD700).copy(alpha = 0.5f),
+                            shape = CircleShape
+                        )
+                )
+                
+                // Main badge
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(
+                            brush = Brush.linearGradient(
+                                colors = listOf(Color(0xFFFFD700), Color(0xFFFF8C00)),
+                                start = Offset.Zero,
+                                end = Offset(100f, 100f)
+                            )
+                        )
+                        .shadow(
+                            elevation = 8.dp,
+                            shape = CircleShape,
+                            ambientColor = Color(0xFFFFD700).copy(alpha = 0.8f)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Star,
+                            contentDescription = "Meilleur prix",
+                            modifier = Modifier.size(12.dp),
+                            tint = Color.White
+                        )
+                        Text(
+                            text = "Meilleur",
+                            fontSize = 7.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 1,
+                            lineHeight = 7.sp
+                        )
+                        Text(
+                            text = "prix",
+                            fontSize = 7.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 1,
+                            lineHeight = 7.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun openProviderLink(context: android.content.Context, provider: tn.esprit.MOVIQ.Models.WatchProvider) {
+    // Open the provider-specific link (not TMDB)
+    if (!provider.platformLink.isNullOrEmpty()) {
+        try {
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(provider.platformLink))
+            intent.flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+            context.startActivity(intent)
+            android.util.Log.d("WatchProvider", "Opening provider link: ${provider.platformLink}")
+            return
+        } catch (e: Exception) {
+            android.util.Log.e("WatchProvider", "Error opening provider link: ${e.message}")
+        }
+    }
+    
+    // Fallback to deep link to app if available
+    val deepLink = provider.getDeepLinkUrl()
+    if (!deepLink.isNullOrEmpty()) {
+        try {
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(deepLink))
+            intent.flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+            
+            if (intent.resolveActivity(context.packageManager) != null) {
+                context.startActivity(intent)
+                android.util.Log.d("WatchProvider", "Opening deep link: $deepLink")
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("WatchProvider", "Error opening deep link: ${e.message}")
         }
     }
 }

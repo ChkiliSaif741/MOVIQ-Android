@@ -253,3 +253,90 @@ data class RemoveFromWatchlistRequest(
     val movieId: String,
     val watchlistId: String
 )
+
+@Serializable
+data class WatchProvider(
+    @SerialName("provider_id")
+    @SerializedName("provider_id")
+    val id: Int,
+    @SerialName("provider_name")
+    @SerializedName("provider_name")
+    val name: String,
+    @SerialName("logo_path")
+    @SerializedName("logo_path")
+    val logoPath: String? = null,
+    val link: String? = null,
+    @SerialName("display_priority")
+    @SerializedName("display_priority")
+    val displayPriority: Int? = null,
+    val price: String? = null,
+    val currency: String? = null,
+    @SerialName("formattedPrice")
+    @SerializedName("formattedPrice")
+    val formattedPrice: String? = null
+) {
+    val logoUrl: String?
+        get() = logoPath?.let { "https://image.tmdb.org/t/p/w300$it" }
+    
+    // Get platform-specific link (points to JustWatch which shows prices)
+    val platformLink: String?
+        get() = link
+    
+    // Display price if available
+    val displayPrice: String?
+        get() {
+            // Try formattedPrice first (should have $ symbol already)
+            if (!formattedPrice.isNullOrEmpty() && formattedPrice != "null") {
+                return formattedPrice
+            }
+            
+            // Build from price + currency if formattedPrice is empty
+            if (!price.isNullOrEmpty() && price != "null" && !currency.isNullOrEmpty() && currency != "null") {
+                val symbol = if (currency == "USD") "$" else currency
+                    return "$symbol$price"
+            }
+            
+            return null
+        }
+    
+    // Deep link URLs for popular platforms
+    fun getDeepLinkUrl(): String? {
+        val providerDeepLinks = mapOf(
+            "Netflix" to "nflx://",
+            "Disney Plus" to "disneyplus://",
+            "Amazon Prime Video" to "intent://play/",
+            "Hulu" to "hulu://",
+            "HBO Max" to "hbomax://",
+            "Apple TV Plus" to "tv.apple.com",
+            "Paramount Plus" to "paramountplus://",
+            "Peacock" to "peacocktv://"
+        )
+        
+        for ((providerName, deepLink) in providerDeepLinks) {
+            if (name.contains(providerName)) {
+                return deepLink
+            }
+        }
+        
+        return null
+    }
+}
+
+@Serializable
+data class WatchProvidersResponse(
+    val flatrate: List<WatchProvider> = emptyList(),
+    val rent: List<WatchProvider> = emptyList(),
+    val buy: List<WatchProvider> = emptyList(),
+    val link: String? = null,
+    @SerialName("allRegions")
+    @SerializedName("allRegions")
+    val allRegions: Map<String, WatchProviderRegion>? = null
+)
+
+@Serializable
+data class WatchProviderRegion(
+    val link: String? = null,
+    val flatrate: List<WatchProvider>? = null,
+    val rent: List<WatchProvider>? = null,
+    val buy: List<WatchProvider>? = null
+)
