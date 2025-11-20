@@ -1,10 +1,12 @@
 package tn.esprit.MOVIQ.Views.Recommendation
 
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -28,13 +31,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
-import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
+import tn.esprit.MOVIQ.Views.VideoBackground
 
 @Composable
 fun VisionScreen(
@@ -78,9 +82,11 @@ fun VisionScreen(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
-        // Animated background
-        AnimatedBackground()
+        // 🎥 Background video (same as Home)
+        val videoUri = Uri.parse("android.resource://tn.esprit.MOVIQ/raw/background_video")
+        VideoBackground(videoUri)
         
+        // Content
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -120,9 +126,10 @@ fun VisionScreen(
                         .fillMaxWidth()
                         .height(56.dp)
                         .padding(horizontal = 20.dp)
-                        .clip(RoundedCornerShape(12.dp)),
+                        .clip(RoundedCornerShape(16.dp)),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF00BCD4)
+                        containerColor = Color(0xFF6B4CE5),
+                        disabledContainerColor = Color.White.copy(alpha = 0.1f)
                     ),
                     enabled = !isLoading && selectedImage != null
                 ) {
@@ -130,9 +137,23 @@ fun VisionScreen(
                         CircularProgressIndicator(
                             modifier = Modifier.size(24.dp),
                             color = Color.White,
-                            strokeWidth = 2.dp
+                            strokeWidth = 2.5.dp
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = "Analyzing...",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
                         )
                     } else {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = Color.White
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = "Analyze Image",
                             fontSize = 16.sp,
@@ -150,21 +171,32 @@ fun VisionScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 20.dp)
-                            .background(Color(0xFF00BCD4).copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+                            .background(Color(0xFF00BCD4).copy(alpha = 0.12f), RoundedCornerShape(16.dp))
                             .padding(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Info,
-                            contentDescription = "Info",
-                            tint = Color(0xFF00BCD4),
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .background(
+                                    Color(0xFF00BCD4).copy(alpha = 0.2f),
+                                    shape = CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Info,
+                                contentDescription = "Information",
+                                tint = Color(0xFF00BCD4),
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                         Text(
                             text = infoMessage ?: "",
-                            color = Color.White.copy(alpha = 0.9f),
-                            fontSize = 14.sp
+                            color = Color.White.copy(alpha = 0.95f),
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp
                         )
                     }
                 }
@@ -177,21 +209,32 @@ fun VisionScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 20.dp)
-                            .background(Color.Yellow.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+                            .background(Color(0xFFFF1744).copy(alpha = 0.12f), RoundedCornerShape(16.dp))
                             .padding(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = "Warning",
-                            tint = Color.Yellow,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .background(
+                                    Color(0xFFFF1744).copy(alpha = 0.2f),
+                                    shape = CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = "Warning",
+                                tint = Color(0xFFFF1744),
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                         Text(
                             text = errorMessage ?: "",
-                            color = Color.White.copy(alpha = 0.9f),
-                            fontSize = 14.sp
+                            color = Color.White.copy(alpha = 0.95f),
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp
                         )
                     }
                 }
@@ -211,17 +254,58 @@ fun VisionScreen(
                 }
             }
             
-            // Loading Movies Animation
-            if (isLoadingMovies) {
-                item {
-                    LoadingMoviesAnimation()
-                }
-            }
-            
             // Results
             android.util.Log.d("VisionScreen", "🎬 Suggested movies count: ${suggestedMovies.size}, isLoading: $isLoadingMovies, confidence: $confidence, type: $selectedAnalysisType")
             
-            if (suggestedMovies.isNotEmpty()) {
+            if (isLoadingMovies) {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 20.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 14.dp, end = 20.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .background(
+                                            Color(0xFFFF1744).copy(alpha = 0.2f),
+                                            shape = CircleShape
+                                        )
+                                )
+                                Icon(
+                                    imageVector = Icons.Default.Movie,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = Color(0xFFFF1744)
+                                )
+                            }
+
+                            Text(
+                                text = "Suggested Movies",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                        
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            contentPadding = PaddingValues(end = 20.dp)
+                        ) {
+                            items(3) { EnhancedMovieCardPlaceholder() }
+                        }
+                    }
+                }
+            } else if (suggestedMovies.isNotEmpty()) {
                 item {
                     VisionResults(
                         movies = suggestedMovies,
@@ -232,30 +316,41 @@ fun VisionScreen(
             } else if (!isLoadingMovies && confidence > 0 && selectedAnalysisType == "actor") {
                 // Empty state for actor search
                 item {
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 20.dp)
-                            .height(60.dp)
-                            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center
+                            .padding(vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .background(
+                                    Color.White.copy(alpha = 0.08f),
+                                    shape = CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Movie,
                                 contentDescription = null,
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(28.dp),
                                 tint = Color.White.copy(alpha = 0.5f)
                             )
-                            Text(
-                                text = "Aucun film trouvé",
-                                fontSize = 14.sp,
-                                color = Color.White.copy(alpha = 0.6f)
-                            )
                         }
+                        Text(
+                            text = "No movies found",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White.copy(alpha = 0.7f)
+                        )
+                        Text(
+                            text = "Try with another image",
+                            fontSize = 13.sp,
+                            color = Color.White.copy(alpha = 0.5f)
+                        )
                     }
                 }
             }
@@ -279,38 +374,59 @@ fun VisionScreen(
 
 @Composable
 private fun VisionHeader(navController: NavController) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
-        IconButton(
-            onClick = { navController.popBackStack() },
-            modifier = Modifier.size(40.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.ArrowBack,
-                contentDescription = "Back",
-                tint = Color.White,
-                modifier = Modifier.size(24.dp)
-            )
-        }
-        
-        Column {
-            Text(
-                text = "Image Analysis",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-            Text(
-                text = "Image Recognition",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color.White.copy(alpha = 0.7f)
-            )
+            IconButton(
+                onClick = { navController.popBackStack() },
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ArrowBack,
+                    contentDescription = "Back",
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .background(
+                            Color(0xFF00BCD4).copy(alpha = 0.15f),
+                            shape = CircleShape
+                        )
+                )
+                Icon(
+                    imageVector = Icons.Default.AutoAwesome,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = Color(0xFF00BCD4)
+                )
+            }
+
+            Column {
+                Text(
+                    text = "Image Analysis",
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Color.White
+                )
+                Text(
+                    text = "Detect actors and movies",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White.copy(alpha = 0.8f)
+                )
+            }
         }
     }
 }
@@ -328,40 +444,52 @@ private fun ImageUploadSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .background(
+                            Color(0xFF00BCD4).copy(alpha = 0.2f),
+                            shape = CircleShape
+                        )
+                )
+                Icon(
+                    imageVector = Icons.Default.Collections,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = Color(0xFF00BCD4)
+                )
+            }
+
             Text(
                 text = "Select an Image",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             
             if (selectedImage != null) {
-                Button(
+                Spacer(modifier = Modifier.weight(1f))
+                TextButton(
                     onClick = onImageSelected,
-                    modifier = Modifier
-                        .height(36.dp)
-                        .clip(RoundedCornerShape(8.dp)),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF6B4CE5)
-                    ),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Edit,
                         contentDescription = "Change",
                         modifier = Modifier.size(16.dp),
-                        tint = Color.White
+                        tint = Color(0xFF00BCD4)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "Change",
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Color.White
+                        color = Color(0xFF00BCD4)
                     )
                 }
             }
@@ -370,16 +498,19 @@ private fun ImageUploadSection(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(200.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color.White.copy(alpha = 0.05f))
+                .height(240.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(
+                    if (selectedImage != null) Color.Transparent else Color.White.copy(alpha = 0.08f),
+                    RoundedCornerShape(20.dp)
+                )
                 .clickable(onClick = onImageSelected),
             contentAlignment = Alignment.Center
         ) {
             if (selectedImage != null) {
                 androidx.compose.material3.Surface(
                     modifier = Modifier.fillMaxSize(),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(20.dp)
                 ) {
                     Image(
                         bitmap = selectedImage.asImageBitmap(),
@@ -394,20 +525,37 @@ private fun ImageUploadSection(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .background(
+                                Color(0xFF00BCD4).copy(alpha = 0.15f),
+                                shape = CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
                     Icon(
                         imageVector = Icons.Default.PhotoCamera,
                         contentDescription = null,
-                        modifier = Modifier.size(48.dp),
+                        modifier = Modifier.size(32.dp),
                         tint = Color(0xFF00BCD4)
                     )
+                    }
                     
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                     
                     Text(
-                        text = "Tap to select an image",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
+                        text = "Tap to select",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "an image to analyze",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White.copy(alpha = 0.7f)
                     )
                 }
             }
@@ -425,26 +573,51 @@ private fun AnalysisTypeSelector(
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
     ) {
-        Text(
-            text = "Analysis Type",
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-            modifier = Modifier.padding(bottom = 12.dp)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .background(
+                            Color(0xFF6B4CE5).copy(alpha = 0.2f),
+                            shape = CircleShape
+                        )
+                )
+                Icon(
+                    imageVector = Icons.Default.Apps,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = Color(0xFF6B4CE5)
+                )
+            }
+
+            Text(
+                text = "Analysis Type",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+        }
         
         val types = listOf(
-            "actor" to "👤 Actor",
-            "movie" to "🎬 Movie"
+            "actor" to Pair("👤", "Actor"),
+            "movie" to Pair("🎬", "Movie")
         )
         
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            types.forEach { (typeValue, typeLabel) ->
+            types.forEach { (typeValue, typeInfo) ->
                 AnalysisTypeChip(
-                    label = typeLabel,
+                    icon = typeInfo.first,
+                    label = typeInfo.second,
                     isSelected = selectedType == typeValue,
                     onClick = { onTypeSelected(typeValue) },
                     modifier = Modifier.weight(1f)
@@ -456,6 +629,7 @@ private fun AnalysisTypeSelector(
 
 @Composable
 private fun AnalysisTypeChip(
+    icon: String,
     label: String,
     isSelected: Boolean,
     onClick: () -> Unit,
@@ -463,23 +637,32 @@ private fun AnalysisTypeChip(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(
                 if (isSelected)
-                    Color(0xFF00BCD4)
+                    Color(0xFF6B4CE5).copy(alpha = 0.3f)
                 else
-                    Color.White.copy(alpha = 0.1f)
+                    Color.White.copy(alpha = 0.08f)
             )
             .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
+            .padding(vertical = 16.dp, horizontal = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Color.White
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = icon,
+                fontSize = 20.sp
+            )
+            Text(
+                text = label,
+                fontSize = 15.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                color = if (isSelected) Color(0xFF6B4CE5) else Color.White.copy(alpha = 0.8f)
+            )
+        }
     }
 }
 
@@ -496,96 +679,115 @@ private fun VisionAnalysisResults(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(20.dp))
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = "Analysis Results",
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White
-        )
-        
-        // Confidence Score
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = "Confidence",
-                fontSize = 14.sp,
-                color = Color.White.copy(alpha = 0.7f)
-            )
-            
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(8.dp)
-                    .padding(horizontal = 12.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Color.White.copy(alpha = 0.1f))
-            ) {
+            Box(contentAlignment = Alignment.Center) {
                 Box(
                     modifier = Modifier
-                        .fillMaxHeight()
-                        .fillMaxWidth(confidence / 100f)
-                        .background(Color(0xFF00BCD4))
+                        .size(32.dp)
+                        .background(
+                            Color(0xFF00BCD4).copy(alpha = 0.2f),
+                            shape = CircleShape
+                        )
+                )
+                Icon(
+                    imageVector = Icons.Default.Assessment,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = Color(0xFF00BCD4)
                 )
             }
-            
+
             Text(
-                text = "$confidence%",
-                fontSize = 14.sp,
+                text = "Analysis Results",
+                fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF00BCD4)
+                color = Color.White
             )
         }
         
-        // Mood
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Mood",
-                fontSize = 14.sp,
-                color = Color.White.copy(alpha = 0.7f)
-            )
-            
-            Text(
-                text = mood.replaceFirstChar { it.uppercase() },
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF00BCD4)
-            )
+        // Confidence Score
+        if (confidence > 0) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Confidence",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White.copy(alpha = 0.8f)
+                    )
+                    
+                    Text(
+                        text = "$confidence%",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF00BCD4)
+                    )
+                }
+                
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(Color.White.copy(alpha = 0.1f))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(confidence / 100f)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(
+                                when {
+                                    confidence >= 80 -> Color(0xFF0FD584)
+                                    confidence >= 50 -> Color(0xFFFFD700)
+                                    else -> Color(0xFFFF1744)
+                                }
+                            )
+                    )
+                }
+            }
         }
         
         // Detected Items
         if (detectedItems.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Detected Elements",
-                    fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.7f)
+                    text = "Detected Items",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White.copy(alpha = 0.8f)
                 )
                 
                 Wrap(
                     modifier = Modifier.fillMaxWidth(),
                     items = detectedItems,
-                    spacing = 8.dp
+                    spacing = 10.dp
                 ) { item ->
                     Box(
                         modifier = Modifier
-                            .background(Color(0xFF00BCD4).copy(alpha = 0.2f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .background(
+                                Color(0xFF6B4CE5).copy(alpha = 0.2f),
+                                RoundedCornerShape(12.dp)
+                            )
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
                     ) {
                         Text(
                             text = item,
-                            fontSize = 12.sp,
-                            color = Color(0xFF00BCD4)
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFF6B4CE5)
                         )
                     }
                 }
@@ -594,12 +796,23 @@ private fun VisionAnalysisResults(
         
         // Analysis Text
         if (analysisText.isNotEmpty()) {
-            Text(
-                text = analysisText,
-                fontSize = 13.sp,
-                color = Color.White.copy(alpha = 0.8f),
-                lineHeight = 18.sp
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Color.White.copy(alpha = 0.05f),
+                        RoundedCornerShape(12.dp)
+                    )
+                    .padding(14.dp)
+            ) {
+                Text(
+                    text = analysisText,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White.copy(alpha = 0.9f),
+                    lineHeight = 20.sp
+                )
+            }
         }
 
         // Validate & Save Button (only for actor analysis)
@@ -608,23 +821,23 @@ private fun VisionAnalysisResults(
                 onClick = onValidateClick,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(12.dp)),
+                    .height(50.dp)
+                    .clip(RoundedCornerShape(16.dp)),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF4CAF50)
+                    containerColor = Color(0xFF0FD584)
                 )
             ) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = "Validate",
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(20.dp),
                     tint = Color.White
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "Validate & Save",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    text = "Validate and Save",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
             }
@@ -669,36 +882,60 @@ private fun VisionResults(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
+            .padding(start = 20.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 14.dp, end = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .background(
+                            Color(0xFFFF1744).copy(alpha = 0.2f),
+                            shape = CircleShape
+                        )
+                )
+                Icon(
+                    imageVector = Icons.Default.Movie,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = Color(0xFFFF1744)
+                )
+            }
+
             Text(
                 text = "Suggested Movies",
-                fontSize = 16.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
+            
             if (movieCount > 0) {
                 Text(
-                    text = "($movieCount)",
-                    fontSize = 14.sp,
-                    color = Color.White.copy(alpha = 0.7f)
+                    text = "• $movieCount",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White.copy(alpha = 0.6f),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.White.copy(alpha = 0.1f))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
                 )
             }
         }
         
-        Spacer(modifier = Modifier.height(12.dp))
-        
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(end = 20.dp)
         ) {
             items(movies) { movie ->
-                MovieCard(
+                EnhancedMovieCard(
                     movie = movie,
                     onClick = {
                         navController.navigate("movieDetail/${movie.id}")
@@ -709,117 +946,6 @@ private fun VisionResults(
     }
 }
 
-@Composable
-private fun LoadingMoviesAnimation() {
-    val infiniteTransition = rememberInfiniteTransition(label = "loading")
-    
-    val rotationAngle by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "rotation"
-    )
-    
-    val dotScale1 by infiniteTransition.animateFloat(
-        initialValue = 0.8f,
-        targetValue = 1.2f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(600, delayMillis = 0, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "dot1"
-    )
-    
-    val dotScale2 by infiniteTransition.animateFloat(
-        initialValue = 0.8f,
-        targetValue = 1.2f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(600, delayMillis = 200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "dot2"
-    )
-    
-    val dotScale3 by infiniteTransition.animateFloat(
-        initialValue = 0.8f,
-        targetValue = 1.2f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(600, delayMillis = 400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "dot3"
-    )
-    
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .height(80.dp)
-            .background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
-            .padding(16.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Animated film icon
-        Icon(
-            imageVector = Icons.Default.Movie,
-            contentDescription = null,
-            modifier = Modifier
-                .size(32.dp)
-                .graphicsLayer {
-                    rotationZ = rotationAngle
-                },
-            tint = Color(0xFF00BCD4)
-        )
-        
-        Spacer(modifier = Modifier.width(16.dp))
-        
-        // Animated dots
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .graphicsLayer {
-                        scaleX = dotScale1
-                        scaleY = dotScale1
-                    }
-                    .background(Color(0xFF00BCD4), CircleShape)
-            )
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .graphicsLayer {
-                        scaleX = dotScale2
-                        scaleY = dotScale2
-                    }
-                    .background(Color(0xFF00BCD4), CircleShape)
-            )
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .graphicsLayer {
-                        scaleX = dotScale3
-                        scaleY = dotScale3
-                    }
-                    .background(Color(0xFF00BCD4), CircleShape)
-            )
-        }
-        
-        Spacer(modifier = Modifier.width(16.dp))
-        
-        Text(
-            text = "Chargement des films...",
-            fontSize = 14.sp,
-            color = Color.White.copy(alpha = 0.8f)
-        )
-    }
-}
 
 @Composable
 private fun ValidationModal(
@@ -830,38 +956,58 @@ private fun ValidationModal(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.4f))
+            .background(Color.Black.copy(alpha = 0.5f))
             .clickable(enabled = true, onClick = onCancel),
         contentAlignment = Alignment.Center
     ) {
         Card(
             modifier = Modifier
-                .fillMaxWidth(0.85f)
-                .clip(RoundedCornerShape(16.dp))
+                .fillMaxWidth(0.9f)
+                .clip(RoundedCornerShape(24.dp))
                 .clickable(enabled = false, onClick = {}),
             colors = CardDefaults.cardColors(
-                containerColor = Color(0xFF1A1A2E)
-            )
+                containerColor = Color(0xFF1A1A2E).copy(alpha = 0.95f)
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .padding(28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .background(
+                            Color(0xFF00BCD4).copy(alpha = 0.15f),
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        modifier = Modifier.size(32.dp),
+                        tint = Color(0xFF00BCD4)
+                    )
+                }
+                
                 Text(
                     text = "Validate Detection",
-                    fontSize = 20.sp,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
 
                 Text(
-                    text = "Is this detection correct?",
-                    fontSize = 14.sp,
-                    color = Color.White.copy(alpha = 0.7f),
-                    textAlign = TextAlign.Center
+                    text = "Is this detection correct?\n\n$actorName",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White.copy(alpha = 0.8f),
+                    textAlign = TextAlign.Center,
+                    lineHeight = 22.sp
                 )
 
                 Row(
@@ -870,46 +1016,48 @@ private fun ValidationModal(
                         .padding(top = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Button(
+                    OutlinedButton(
                         onClick = onCancel,
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(12.dp)),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.Gray.copy(alpha = 0.3f)
+                            .height(50.dp)
+                            .clip(RoundedCornerShape(16.dp)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = Color.White
+                        ),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.5.dp,
+                            Color.White.copy(alpha = 0.3f)
                         )
                     ) {
                         Text(
                             text = "Cancel",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
-
+                    
                     Button(
                         onClick = { onConfirm(actorName) },
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(12.dp)),
+                            .height(50.dp)
+                            .clip(RoundedCornerShape(16.dp)),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF4CAF50)
+                            containerColor = Color(0xFF0FD584)
                         )
                     ) {
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
-                            contentDescription = "Confirm",
-                            modifier = Modifier.size(16.dp),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
                             tint = Color.White
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Confirm",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White
+                            text = "Validate",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }

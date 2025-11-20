@@ -906,7 +906,7 @@ fun EnhancedMovieCard(
 }
 
 @Composable
-private fun EnhancedMovieCardPlaceholder() {
+fun EnhancedMovieCardPlaceholder() {
     Column(
         modifier = Modifier.width(160.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
