@@ -191,6 +191,7 @@ fun CommunityHubView(navController: NavController) {
                     modifier = Modifier.weight(1f)
                 ) {
                     // TODO: Navigate to quote detector when available
+                    navController.navigate("QuoteDetector")
                 }
             }
 
