@@ -1,5 +1,7 @@
 package tn.esprit.MOVIQ.Views.Community.Components
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,6 +22,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,6 +45,8 @@ fun PostCard(
     onPostClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -130,7 +135,7 @@ fun PostCard(
             InteractionRow(
                 post = post,
                 onLikeToggle = onLikeToggle,
-                onShareToggle = onShareToggle
+                onShareToggle = { sharePost(context, post) }
             )
         }
     }
@@ -443,4 +448,61 @@ private fun formatCount(count: Int): String {
     } else {
         count.toString()
     }
+}
+
+private fun sharePost(context: Context, post: Post) {
+    val shareText = buildString {
+        // Post content
+        appendLine(post.content)
+        appendLine()
+        
+        // Add hashtags
+        if (post.parsedTags.isNotEmpty()) {
+            appendLine(post.parsedTags.joinToString(" ") { "#$it" })
+            appendLine()
+        }
+        
+        // Add movie info if available
+        post.movieData?.let { movie ->
+            appendLine("🎬 ${movie.title}")
+            if (movie.genres.isNotEmpty()) {
+                appendLine("Genre: ${movie.genres.joinToString(", ")}")
+            }
+            appendLine()
+        }
+        
+        // Add author info
+        appendLine("Shared from MOVIQ by @${post.user.username ?: "user"}")
+        
+        // Add media URL if available
+        post.mediaURL?.let { 
+            appendLine()
+            appendLine("Media: $it")
+        }
+    }
+    
+    val sendIntent = Intent().apply {
+        action = Intent.ACTION_SEND
+        
+        // If there's media, try to include it
+        if (post.mediaURL != null) {
+            type = when (post.mediaType) {
+                MediaType.IMAGE, MediaType.GIF -> "image/*"
+                MediaType.VIDEO -> "video/*"
+                else -> "text/plain"
+            }
+            // Note: For remote URLs, we're sharing the text with URL
+            // For actual media sharing, we'd need to download and cache locally
+            putExtra(Intent.EXTRA_TEXT, shareText)
+        } else {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, shareText)
+        }
+        
+        // Add app branding
+        putExtra(Intent.EXTRA_TITLE, "Share from MOVIQ")
+    }
+    
+    val shareIntent = Intent.createChooser(sendIntent, "Share post via")
+    context.startActivity(shareIntent)
 }
