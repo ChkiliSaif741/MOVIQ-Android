@@ -46,6 +46,7 @@ import tn.esprit.MOVIQ.Views.Community.CommunityArticleDetailScreen
 import tn.esprit.MOVIQ.Views.Community.CreatePostView
 import tn.esprit.MOVIQ.Views.Community.PostDetailView
 import tn.esprit.MOVIQ.Views.Community.QuoteDetectorScreen
+import tn.esprit.MOVIQ.Views.Community.SeriesRecapScreen
 import tn.esprit.MOVIQ.Views.DiscoverScreen
 import tn.esprit.MOVIQ.Views.EditProfileScreen
 import tn.esprit.MOVIQ.Views.ForgotPasswordScreen
@@ -298,6 +299,12 @@ class MainActivity : ComponentActivity() {
                             showTopBar = false
                             showAnimatedBack = false
                             CommunityNewsScreen(navController)
+                        }
+                        composable("SeriesRecaps") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            SeriesRecapScreen(navController)
                         }
                         composable("QuoteDetector") {
                             showBottomBar = true

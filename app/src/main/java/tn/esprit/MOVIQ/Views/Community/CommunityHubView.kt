@@ -175,7 +175,7 @@ fun CommunityHubView(navController: NavController) {
                     ),
                     modifier = Modifier.weight(1f)
                 ) {
-                    // TODO: Navigate to recaps when available
+                    navController.navigate("SeriesRecaps")
                 }
 
                 CommunityHubCard(

@@ -1,0 +1,316 @@
+package tn.esprit.MOVIQ.Views.Community
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import tn.esprit.MOVIQ.ModelViews.Community.SeriesRecapViewModel
+import tn.esprit.MOVIQ.Views.Community.Components.YouTubeVideoCard
+import tn.esprit.MOVIQ.ui.theme.MoviqColors
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SeriesRecapScreen(
+    navController: NavController,
+    viewModel: SeriesRecapViewModel = viewModel()
+) {
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Series Recaps", color = Color.White) },
+                navigationIcon = {
+                    IconButton(onClick = { navController.popBackStack() }) {
+                        Icon(
+                            imageVector = Icons.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = Color.White
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent,
+                    titleContentColor = Color.White
+                ),
+                scrollBehavior = scrollBehavior
+            )
+        },
+        containerColor = Color.Transparent
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MoviqColors.backgroundGradient)
+                .padding(paddingValues)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                SearchSection(viewModel = viewModel)
+
+                when {
+                    viewModel.isLoading -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(color = MoviqColors.PurpleGradientStart)
+                        }
+                    }
+
+                    viewModel.errorMessage != null -> {
+                        ErrorState(
+                            message = viewModel.errorMessage ?: "Something went wrong",
+                            onRetry = { viewModel.search() }
+                        )
+                    }
+
+                    viewModel.videos.isEmpty() -> {
+                        EmptyState()
+                    }
+
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            contentPadding = PaddingValues(bottom = 140.dp)
+                        ) {
+                            items(viewModel.videos) { video ->
+                                YouTubeVideoCard(video = video)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchSection(viewModel: SeriesRecapViewModel) {
+    val seasonOptions = remember { (1..20).toList() }
+    val episodeOptions = remember { (1..25).toList() }
+    var seasonExpanded by remember { mutableStateOf(false) }
+    var episodeExpanded by remember { mutableStateOf(false) }
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        OutlinedTextField(
+            value = viewModel.seriesName,
+            onValueChange = { viewModel.updateSeriesName(it) },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Search series title…", color = Color.White.copy(alpha = 0.6f)) },
+            singleLine = true,
+            colors = TextFieldDefaults.colors(
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                focusedContainerColor = Color.White.copy(alpha = 0.08f),
+                unfocusedContainerColor = Color.White.copy(alpha = 0.08f),
+                focusedIndicatorColor = MoviqColors.PurpleGradientStart,
+                unfocusedIndicatorColor = Color.White.copy(alpha = 0.4f),
+                cursorColor = MoviqColors.PurpleGradientStart
+            )
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            DropdownField(
+                label = "Season",
+                options = seasonOptions.map { it.toString() },
+                selected = viewModel.season.toString(),
+                expanded = seasonExpanded,
+                onExpandedChange = { seasonExpanded = it },
+                onSelected = {
+                    viewModel.updateSeason(it.toInt())
+                    seasonExpanded = false
+                },
+                modifier = Modifier.weight(1f)
+            )
+
+            DropdownField(
+                label = "Episode (optional)",
+                options = listOf("All episodes") + episodeOptions.map { it.toString() },
+                selected = viewModel.episode?.toString() ?: "All episodes",
+                expanded = episodeExpanded,
+                onExpandedChange = { episodeExpanded = it },
+                onSelected = { selection ->
+                    if (selection == "All episodes") {
+                        viewModel.updateEpisode(null)
+                    } else {
+                        viewModel.updateEpisode(selection.toInt())
+                    }
+                    episodeExpanded = false
+                },
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Button(
+            onClick = { viewModel.search() },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MoviqColors.PurpleGradientStart
+            )
+        ) {
+            Text("Find Recaps", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DropdownField(
+    label: String,
+    options: List<String>,
+    selected: String,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onSelected: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            color = Color.White.copy(alpha = 0.8f),
+            fontSize = 12.sp
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+
+        ExposedDropdownMenuBox(
+            expanded = expanded,
+            onExpandedChange = onExpandedChange
+        ) {
+            OutlinedTextField(
+                value = selected,
+                onValueChange = {},
+                readOnly = true,
+                modifier = Modifier
+                    .menuAnchor()
+                    .fillMaxWidth(),
+                trailingIcon = {
+                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                },
+                colors = TextFieldDefaults.colors(
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    disabledTextColor = Color.White,
+                    focusedContainerColor = Color.White.copy(alpha = 0.08f),
+                    unfocusedContainerColor = Color.White.copy(alpha = 0.08f),
+                    disabledContainerColor = Color.White.copy(alpha = 0.08f),
+                    focusedIndicatorColor = MoviqColors.PurpleGradientStart,
+                    unfocusedIndicatorColor = Color.White.copy(alpha = 0.4f),
+                    cursorColor = MoviqColors.PurpleGradientStart
+                )
+            )
+            ExposedDropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { onExpandedChange(false) }
+            ) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option) },
+                        onClick = { onSelected(option) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ErrorState(
+    message: String,
+    onRetry: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = message,
+            color = Color.White,
+            fontSize = 16.sp
+        )
+        Button(
+            onClick = onRetry,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MoviqColors.PurpleGradientStart
+            )
+        ) {
+            Text("Retry")
+        }
+    }
+}
+
+@Composable
+private fun EmptyState() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = "Search a series to discover curated recap videos.",
+            color = Color.White.copy(alpha = 0.8f),
+            fontSize = 16.sp
+        )
+    }
+}
+

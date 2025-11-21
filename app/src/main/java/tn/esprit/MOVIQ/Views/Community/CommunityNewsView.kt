@@ -32,15 +32,18 @@ import coil.compose.AsyncImage
 import tn.esprit.MOVIQ.ModelViews.Community.CommunityArticleDetailViewModel
 import tn.esprit.MOVIQ.ModelViews.Community.CommunityNewsViewModel
 import tn.esprit.MOVIQ.ModelViews.Community.NewsTab
+import tn.esprit.MOVIQ.ModelViews.Community.VideoReviewsViewModel
 import tn.esprit.MOVIQ.services.CommunityArticle
 import tn.esprit.MOVIQ.ui.theme.MoviqColors
 import java.net.URLEncoder
+import tn.esprit.MOVIQ.Views.Community.Components.YouTubeVideoCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CommunityNewsScreen(
     navController: NavController,
-    viewModel: CommunityNewsViewModel = viewModel()
+    viewModel: CommunityNewsViewModel = viewModel(),
+    videoReviewsViewModel: VideoReviewsViewModel = viewModel()
 ) {
     Scaffold(
         topBar = {
@@ -93,7 +96,7 @@ fun CommunityNewsScreen(
                             navController.navigate("CommunityNewsDetail/$encodedLink")
                         }
                     )
-                    NewsTab.VIDEO_REVIEWS -> VideoReviewsPlaceholder()
+                    NewsTab.VIDEO_REVIEWS -> VideoReviewsContent(viewModel = videoReviewsViewModel)
                 }
             }
         }
@@ -276,16 +279,100 @@ private fun extractSource(link: String): String {
 }
 
 @Composable
-private fun VideoReviewsPlaceholder() {
-    Box(
+private fun VideoReviewsContent(
+    viewModel: VideoReviewsViewModel
+) {
+    Column(
         modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = "Video Reviews coming soon",
-            color = Color.White.copy(alpha = 0.7f),
-            fontSize = 16.sp
+        OutlinedTextField(
+            value = viewModel.movieName,
+            onValueChange = { viewModel.updateMovieName(it) },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Search movie title…") },
+            singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MoviqColors.PurpleGradientStart,
+                unfocusedBorderColor = Color.White.copy(alpha = 0.4f),
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                cursorColor = MoviqColors.PurpleGradientStart,
+                focusedContainerColor = Color.White.copy(alpha = 0.08f),
+                unfocusedContainerColor = Color.White.copy(alpha = 0.08f)
+            )
         )
+
+
+        Button(
+            onClick = { viewModel.search() },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MoviqColors.PurpleGradientStart
+            )
+        ) {
+            Text("Search Reviews", fontWeight = FontWeight.Bold)
+        }
+
+        when {
+            viewModel.isLoading -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = MoviqColors.PurpleGradientStart)
+                }
+            }
+            viewModel.errorMessage != null -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 48.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = viewModel.errorMessage ?: "Unable to load reviews",
+                        color = Color.White,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    Button(
+                        onClick = { viewModel.search() },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MoviqColors.PurpleGradientStart
+                        )
+                    ) {
+                        Text("Retry")
+                    }
+                }
+            }
+            viewModel.videos.isEmpty() -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Search for a movie to discover community favorite reviews.",
+                        color = Color.White.copy(alpha = 0.75f),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                }
+            }
+            else -> {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    contentPadding = PaddingValues(bottom = 120.dp)
+                ) {
+                    items(viewModel.videos) { video ->
+                        YouTubeVideoCard(video = video)
+                    }
+                }
+            }
+        }
     }
 }
 
