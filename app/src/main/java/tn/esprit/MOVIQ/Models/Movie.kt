@@ -9,12 +9,15 @@ data class CastMember(
     val id: Int,
     val name: String,
     val character: String,
-    @SerialName("profile_path")
-    @SerializedName("profile_path")
+    @SerialName("profilePath")
+    @SerializedName("profilePath")
     val profilePath: String? = null
 ) {
     val profileUrl: String?
-        get() = profilePath?.let { "https://image.tmdb.org/t/p/w185$it" }
+        get() = profilePath?.let { path ->
+            val cleanPath = if (path.startsWith("/")) path else "/$path"
+            "https://image.tmdb.org/t/p/w185$cleanPath"
+        }
     
     val initials: String
         get() {
@@ -339,4 +342,51 @@ data class WatchProviderRegion(
     val flatrate: List<WatchProvider>? = null,
     val rent: List<WatchProvider>? = null,
     val buy: List<WatchProvider>? = null
+)
+
+@Serializable
+data class RottenTomatoesReview(
+    @SerialName("criticName")
+    @SerializedName("criticName")
+    val criticName: String,
+    @SerialName("criticSource")
+    @SerializedName("criticSource")
+    val criticSource: String,
+    @SerialName("rating")
+    @SerializedName("rating")
+    val rating: String = "",
+    @SerialName("reviewText")
+    @SerializedName("reviewText")
+    val reviewText: String,
+    @SerialName("url")
+    @SerializedName("url")
+    val url: String? = null,
+    @SerialName("date")
+    @SerializedName("date")
+    val date: String? = null,
+    @SerialName("isFresh")
+    @SerializedName("isFresh")
+    val isFresh: Boolean? = true
+)
+
+@Serializable
+data class RottenTomatoesData(
+    @SerialName("rottenTomatoesScore")
+    @SerializedName("rottenTomatoesScore")
+    val rottenTomatoesScore: Int = 0,
+    @SerialName("audienceScore")
+    @SerializedName("audienceScore")
+    val audienceScore: Int = 0,
+    @SerialName("reviews")
+    @SerializedName("reviews")
+    val reviews: List<RottenTomatoesReview> = emptyList(),
+    @SerialName("url")
+    @SerializedName("url")
+    val url: String = "",
+    @SerialName("consensus")
+    @SerializedName("consensus")
+    val consensus: String? = null,
+    @SerialName("totalReviewsCount")
+    @SerializedName("totalReviewsCount")
+    val totalReviewsCount: Int? = null
 )

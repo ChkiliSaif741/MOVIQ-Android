@@ -53,6 +53,11 @@ fun MovieDetailScreen(
     var isLoadingProviders by remember { mutableStateOf(false) }
     var hasError by remember { mutableStateOf(false) }
     
+    // Rotten Tomatoes reviews state
+    var rottenTomatoesData by remember { mutableStateOf<tn.esprit.MOVIQ.Models.RottenTomatoesData?>(null) }
+    var isLoadingRottenTomatoes by remember { mutableStateOf(false) }
+    var rottenTomatoesError by remember { mutableStateOf<String?>(null) }
+    
     // Load watch providers when movie ID changes
     LaunchedEffect(movieId) {
         isLoadingProviders = true
@@ -71,6 +76,26 @@ fun MovieDetailScreen(
             hasError = true
         } finally {
             isLoadingProviders = false
+        }
+    }
+    
+    // Load Rotten Tomatoes reviews when Reviews tab is selected or when movie details are loaded
+    LaunchedEffect(selectedTab, movieDetails) {
+        if (selectedTab == "reviews" && movieDetails != null && rottenTomatoesData == null && !isLoadingRottenTomatoes) {
+            isLoadingRottenTomatoes = true
+            rottenTomatoesError = null
+            try {
+                val service = tn.esprit.MOVIQ.services.RecommendationService(httpClient)
+                val year = movieDetails!!.releaseDate?.take(4)?.toIntOrNull()
+                val result = service.getRottenTomatoesReviews(movieDetails!!.title, year)
+                rottenTomatoesData = result
+                android.util.Log.d("MovieDetailScreen", "✅ Loaded RT reviews: Critics=${result?.rottenTomatoesScore}%, Audience=${result?.audienceScore}%")
+            } catch (e: Exception) {
+                android.util.Log.e("MovieDetailScreen", "❌ Error loading RT reviews: ${e.message}", e)
+                rottenTomatoesError = "Impossible de charger les critiques Rotten Tomatoes"
+            } finally {
+                isLoadingRottenTomatoes = false
+            }
         }
     }
     
@@ -164,6 +189,15 @@ fun MovieDetailScreen(
                                 watchProviders = watchProviders,
                                 isLoading = isLoadingProviders,
                                 hasError = hasError
+                            )
+                        }
+                    }
+                    "reviews" -> {
+                        item {
+                            ReviewsTab(
+                                rottenTomatoesData = rottenTomatoesData,
+                                isLoading = isLoadingRottenTomatoes,
+                                hasError = rottenTomatoesError != null
                             )
                         }
                     }
@@ -566,37 +600,30 @@ private fun TabSelector(
     selectedTab: String,
     onTabSelected: (String) -> Unit
 ) {
-    Row(
+    val tabs = listOf(
+        "Synopsis" to "synopsis",
+        "Détails" to "details",
+        "Casting" to "cast",
+        "Où regarder" to "watch",
+        "Critiques" to "reviews",
+        "Similaires" to "similares"
+    )
+    
+    LazyRow(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        horizontalArrangement = Arrangement.Center
+            .padding(vertical = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp)
     ) {
-        TabUnderlineButton(
-            label = "Synopsis",
-            isSelected = selectedTab == "synopsis",
-            onClick = { onTabSelected("synopsis") }
-        )
-        TabUnderlineButton(
-            label = "Détails",
-            isSelected = selectedTab == "details",
-            onClick = { onTabSelected("details") }
-        )
-        TabUnderlineButton(
-            label = "Casting",
-            isSelected = selectedTab == "cast",
-            onClick = { onTabSelected("cast") }
-        )
-        TabUnderlineButton(
-            label = "Où regarder",
-            isSelected = selectedTab == "watch",
-            onClick = { onTabSelected("watch") }
-        )
-        TabUnderlineButton(
-            label = "Similaires",
-            isSelected = selectedTab == "similaires",
-            onClick = { onTabSelected("similaires") }
-        )
+        items(tabs.size) { index ->
+            val (label, tabId) = tabs[index]
+            TabUnderlineButton(
+                label = label,
+                isSelected = selectedTab == tabId,
+                onClick = { onTabSelected(tabId) }
+            )
+        }
     }
 }
 
@@ -1329,6 +1356,74 @@ private fun openProviderLink(context: android.content.Context, provider: tn.espr
             }
         } catch (e: Exception) {
             android.util.Log.e("WatchProvider", "Error opening deep link: ${e.message}")
+        }
+    }
+}
+
+@Composable
+private fun ReviewsTab(
+    rottenTomatoesData: tn.esprit.MOVIQ.Models.RottenTomatoesData?,
+    isLoading: Boolean,
+    hasError: Boolean
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        if (isLoading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 60.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = Color(0xFF6B4CE5))
+            }
+        } else if (hasError || rottenTomatoesData == null || 
+            (rottenTomatoesData.rottenTomatoesScore == 0 && 
+             rottenTomatoesData.audienceScore == 0 && 
+             rottenTomatoesData.reviews.isEmpty())) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 40.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ErrorOutline,
+                        contentDescription = "Error",
+                        modifier = Modifier.size(48.dp),
+                        tint = Color.White.copy(alpha = 0.5f)
+                    )
+                    Text(
+                        text = "Aucune critique disponible",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White.copy(alpha = 0.7f)
+                    )
+                }
+            }
+        } else {
+            RottenTomatoesView(
+                rottenTomatoesData = rottenTomatoesData,
+                onOpenUrl = { url ->
+                    try {
+                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                        intent.flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                        context.startActivity(intent)
+                    } catch (e: Exception) {
+                        android.util.Log.e("ReviewsTab", "Error opening URL: ${e.message}")
+                    }
+                }
+            )
         }
     }
 }

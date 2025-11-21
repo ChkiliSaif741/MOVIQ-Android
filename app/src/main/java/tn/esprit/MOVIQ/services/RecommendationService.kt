@@ -3,6 +3,7 @@ package tn.esprit.MOVIQ.services
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tn.esprit.MOVIQ.Models.*
+import tn.esprit.MOVIQ.Models.RottenTomatoesData
 import tn.esprit.MOVIQ.utils.KtorConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -187,6 +188,23 @@ class RecommendationService(private val httpClient: HttpClient) {
             result
         } catch (e: Exception) {
             android.util.Log.e("WatchProviders", "❌ Error fetching watch providers: ${e.message}")
+            null
+        }
+    }
+    
+    // MARK: - Get Rotten Tomatoes Reviews
+    suspend fun getRottenTomatoesReviews(movieTitle: String, year: Int? = null): RottenTomatoesData? = withContext(Dispatchers.IO) {
+        try {
+            val encodedTitle = java.net.URLEncoder.encode(movieTitle, "UTF-8")
+            val yearParam = if (year != null) "&year=$year" else ""
+            val endpoint = "$apiBaseURL/api/recommendations/reviews/rotten-tomatoes?movieTitle=$encodedTitle$yearParam"
+            
+            val response = httpClient.get(endpoint)
+            val result = response.body<RottenTomatoesData>()
+            android.util.Log.d("RottenTomatoes", "✅ Loaded RT reviews for \"$movieTitle\": Critics=${result.rottenTomatoesScore}%, Audience=${result.audienceScore}%, Reviews=${result.reviews.size}")
+            result
+        } catch (e: Exception) {
+            android.util.Log.e("RottenTomatoes", "❌ Error fetching Rotten Tomatoes reviews: ${e.message}")
             null
         }
     }
