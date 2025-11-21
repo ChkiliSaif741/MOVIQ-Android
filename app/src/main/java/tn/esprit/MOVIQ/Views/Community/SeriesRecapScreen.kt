@@ -83,7 +83,6 @@ fun SeriesRecapScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MoviqColors.backgroundGradient)
                 .padding(paddingValues)
         ) {
             Column(

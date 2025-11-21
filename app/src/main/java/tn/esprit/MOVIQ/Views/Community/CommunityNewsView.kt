@@ -67,37 +67,32 @@ fun CommunityNewsScreen(
         },
         containerColor = Color.Transparent
     ) { paddingValues ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MoviqColors.backgroundGradient)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .padding(paddingValues)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                NewsTabs(
-                    selectedTab = viewModel.selectedTab,
-                    onTabSelected = { viewModel.selectTab(it) }
+            NewsTabs(
+                selectedTab = viewModel.selectedTab,
+                onTabSelected = { viewModel.selectTab(it) }
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            when (viewModel.selectedTab) {
+                NewsTab.NEWS -> NewsList(
+                    articles = viewModel.articles,
+                    isLoading = viewModel.isLoading,
+                    errorMessage = viewModel.errorMessage,
+                    onRetry = { viewModel.fetchArticles() },
+                    onReadMore = { article ->
+                        val encodedLink = URLEncoder.encode(article.link, "UTF-8")
+                        navController.navigate("CommunityNewsDetail/$encodedLink")
+                    }
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                when (viewModel.selectedTab) {
-                    NewsTab.NEWS -> NewsList(
-                        articles = viewModel.articles,
-                        isLoading = viewModel.isLoading,
-                        errorMessage = viewModel.errorMessage,
-                        onRetry = { viewModel.fetchArticles() },
-                        onReadMore = { article ->
-                            val encodedLink = URLEncoder.encode(article.link, "UTF-8")
-                            navController.navigate("CommunityNewsDetail/$encodedLink")
-                        }
-                    )
-                    NewsTab.VIDEO_REVIEWS -> VideoReviewsContent(viewModel = videoReviewsViewModel)
-                }
+                NewsTab.VIDEO_REVIEWS -> VideoReviewsContent(viewModel = videoReviewsViewModel)
             }
         }
     }
@@ -132,7 +127,7 @@ private fun NewsTabs(
                 onClick = { onTabSelected(tab) },
                 text = {
                     Text(
-                        text = if (tab == NewsTab.NEWS) "News" else "Video Reviews",
+                        text = if (tab == NewsTab.NEWS) "News" else "Movie Reviews",
                         fontWeight = if (index == selectedIndex) FontWeight.Bold else FontWeight.Normal
                     )
                 }
@@ -326,6 +321,7 @@ private fun VideoReviewsContent(
                     CircularProgressIndicator(color = MoviqColors.PurpleGradientStart)
                 }
             }
+
             viewModel.errorMessage != null -> {
                 Column(
                     modifier = Modifier
@@ -349,6 +345,7 @@ private fun VideoReviewsContent(
                     }
                 }
             }
+
             viewModel.videos.isEmpty() -> {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -361,6 +358,7 @@ private fun VideoReviewsContent(
                     )
                 }
             }
+
             else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -412,7 +410,6 @@ fun CommunityArticleDetailScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MoviqColors.backgroundGradient)
                 .padding(paddingValues)
         ) {
             if (viewModel.isLoading) {
