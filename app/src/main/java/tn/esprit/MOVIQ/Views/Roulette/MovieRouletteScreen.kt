@@ -393,25 +393,8 @@ fun MovieRouletteScreen(
                     showSurpriseBox = false
                 },
                 onAddToWatchlist = { movie ->
-                    // Ajouter à la watchlist "watchlist" (créée automatiquement si n'existe pas)
-                    scope.launch(Dispatchers.IO) {
-                        try {
-                            val token = tokenManager.getAccessToken()
-                            if (token != null) {
-                                val recommendationService = RecommendationService(httpClient)
-                                recommendationService.addMovieToWatchlist(
-                                    token,
-                                    tn.esprit.MOVIQ.Models.AddToWatchlistRequest(
-                                        movieId = movie.id,
-                                        watchlistName = "watchlist"
-                                    )
-                                )
-                                println("✅ Film ajouté à la watchlist: ${movie.title}")
-                            }
-                        } catch (e: Exception) {
-                            println("❌ Erreur lors de l'ajout à la watchlist: ${e.message}")
-                        }
-                    }
+                    // Utiliser la fonction du ViewModel qui gère la création unique de la watchlist
+                    viewModel.addMovieToWatchlist(movie.id)
                 }
             )
         }

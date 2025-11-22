@@ -10,6 +10,7 @@ import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.Models.SwipeAction
 import tn.esprit.MOVIQ.Models.PreferenceInsights
 import tn.esprit.MOVIQ.Models.AddToWatchlistRequest
+import tn.esprit.MOVIQ.Models.CreateWatchlistRequest
 import tn.esprit.MOVIQ.services.RouletteService
 import tn.esprit.MOVIQ.services.RecommendationService
 import tn.esprit.MOVIQ.utils.TokenManager
@@ -202,23 +203,7 @@ class RouletteViewModel(
         
         // Si c'est un swipe vers le haut (SAVE_FOR_LATER), ajouter à la watchlist "watchlist"
         if (action == SwipeAction.SAVE_FOR_LATER) {
-            viewModelScope.launch(Dispatchers.IO) {
-                val token = tokenManager.getAccessToken()
-                if (token != null) {
-                    try {
-                        recommendationService.addMovieToWatchlist(
-                            token,
-                            AddToWatchlistRequest(
-                                movieId = movie.id,
-                                watchlistName = "watchlist"
-                            )
-                        )
-                        println("✅ Film ajouté à la watchlist 'watchlist' via swipe vers le haut: ${movie.title}")
-                    } catch (e: Exception) {
-                        println("❌ Erreur lors de l'ajout à la watchlist: ${e.message}")
-                    }
-                }
-            }
+            addMovieToWatchlist(movie.id)
         }
         
         viewModelScope.launch {
@@ -489,6 +474,76 @@ class RouletteViewModel(
     
     private val _isLoadingRecommendations = MutableStateFlow(false)
     val isLoadingRecommendations: StateFlow<Boolean> = _isLoadingRecommendations.asStateFlow()
+    
+    // Cache pour l'ID de la watchlist "watchlist" pour éviter de la recréer
+    private var cachedWatchlistId: String? = null
+    
+    /**
+     * Obtient ou crée la watchlist "watchlist" une seule fois
+     * Retourne l'ID de la watchlist
+     */
+    private suspend fun getOrCreateWatchlist(token: String): String? {
+        // Si on a déjà l'ID en cache, l'utiliser
+        if (cachedWatchlistId != null) {
+            return cachedWatchlistId
+        }
+        
+        try {
+            // Récupérer toutes les watchlists
+            val watchlists = recommendationService.getUserWatchlists()
+            
+            // Chercher la watchlist "watchlist"
+            val existingWatchlist = watchlists.find { it.name == "watchlist" }
+            
+            if (existingWatchlist != null) {
+                // Si elle existe, mettre en cache son ID
+                cachedWatchlistId = existingWatchlist.id
+                println("✅ Watchlist 'watchlist' trouvée (ID: ${existingWatchlist.id})")
+                return existingWatchlist.id
+            } else {
+                // Si elle n'existe pas, la créer
+                val newWatchlist = recommendationService.createWatchlist(
+                    CreateWatchlistRequest(name = "watchlist", description = "Ma watchlist automatique")
+                )
+                cachedWatchlistId = newWatchlist.id
+                println("✅ Watchlist 'watchlist' créée (ID: ${newWatchlist.id})")
+                return newWatchlist.id
+            }
+        } catch (e: Exception) {
+            println("❌ Erreur lors de la récupération/création de la watchlist: ${e.message}")
+            return null
+        }
+    }
+    
+    /**
+     * Ajoute un film à la watchlist "watchlist" (créée automatiquement si nécessaire)
+     */
+    fun addMovieToWatchlist(movieId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val token = tokenManager.getAccessToken() ?: return@launch
+            
+            try {
+                // Obtenir ou créer la watchlist "watchlist"
+                val watchlistId = getOrCreateWatchlist(token)
+                
+                if (watchlistId != null) {
+                    // Ajouter le film en utilisant l'ID de la watchlist
+                    recommendationService.addMovieToWatchlist(
+                        token,
+                        AddToWatchlistRequest(
+                            movieId = movieId,
+                            watchlistId = watchlistId
+                        )
+                    )
+                    println("✅ Film ajouté à la watchlist 'watchlist' (ID: $watchlistId)")
+                } else {
+                    println("❌ Impossible d'obtenir l'ID de la watchlist")
+                }
+            } catch (e: Exception) {
+                println("❌ Erreur lors de l'ajout à la watchlist: ${e.message}")
+            }
+        }
+    }
     
     fun loadAIRecommendations(limit: Int = 5) {
         viewModelScope.launch {
