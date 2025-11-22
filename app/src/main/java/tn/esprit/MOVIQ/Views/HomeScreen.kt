@@ -188,10 +188,12 @@ fun HomeScreen(
                 else -> {
                     MovieRouletteScreen(
                         onNavigateBack = { 
-                            if (!recommendationNavController.popBackStack()) {
-                                recommendationNavController.navigate("recommendation_home") {
-                                    popUpTo("roulette") { inclusive = true }
-                                }
+                            println("🔙 Navigation: Retour depuis roulette - Réinitialisation des swipes")
+                            // Réinitialiser les swipes dans la base de données
+                            viewModel.resetSwipes()
+                            // Naviguer directement vers recommendation_home
+                            recommendationNavController.navigate("recommendation_home") {
+                                popUpTo("roulette") { inclusive = true }
                             }
                         },
                         onNavigateToDetails = { movieId: String ->

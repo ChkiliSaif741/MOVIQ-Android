@@ -174,13 +174,12 @@ fun RecommendationNavigation(
                 else -> {
                 tn.esprit.MOVIQ.Views.Roulette.MovieRouletteScreen(
                     onNavigateBack = { 
-                        println("🔙 Navigation: Retour depuis roulette")
-                        if (!recommendationNavController.popBackStack()) {
-                            // Si popBackStack retourne false, revenir à l'écran d'accueil des recommandations
-                            println("⚠️ popBackStack() a échoué, navigation vers recommendation_home")
-                            recommendationNavController.navigate("recommendation_home") {
-                                popUpTo("roulette") { inclusive = true }
-                            }
+                        println("🔙 Navigation: Retour depuis roulette - Réinitialisation des swipes")
+                        // Réinitialiser les swipes dans la base de données
+                        viewModel.resetSwipes()
+                        // Naviguer directement vers recommendation_home
+                        recommendationNavController.navigate("recommendation_home") {
+                            popUpTo("roulette") { inclusive = true }
                         }
                     },
                     onNavigateToDetails = { movieId: String ->

@@ -203,7 +203,7 @@ class RouletteViewModel(
         
         // Si c'est un swipe vers le haut (SAVE_FOR_LATER), ajouter à la watchlist "watchlist"
         if (action == SwipeAction.SAVE_FOR_LATER) {
-            addMovieToWatchlist(movie.id)
+            addMovieToWatchlist(movie.id, movie.title)
         }
         
         viewModelScope.launch {
@@ -515,12 +515,19 @@ class RouletteViewModel(
         }
     }
     
+    // État pour le message de succès/erreur
+    private val _watchlistMessage = MutableStateFlow<String?>(null)
+    val watchlistMessage: StateFlow<String?> = _watchlistMessage.asStateFlow()
+    
     /**
      * Ajoute un film à la watchlist "watchlist" (créée automatiquement si nécessaire)
      */
-    fun addMovieToWatchlist(movieId: String) {
+    fun addMovieToWatchlist(movieId: String, movieTitle: String? = null) {
         viewModelScope.launch(Dispatchers.IO) {
-            val token = tokenManager.getAccessToken() ?: return@launch
+            val token = tokenManager.getAccessToken() ?: run {
+                _watchlistMessage.value = "Erreur: Vous devez être connecté"
+                return@launch
+            }
             
             try {
                 // Obtenir ou créer la watchlist "watchlist"
@@ -535,14 +542,22 @@ class RouletteViewModel(
                             watchlistId = watchlistId
                         )
                     )
+                    val title = movieTitle ?: "Film"
+                    _watchlistMessage.value = "✅ $title ajouté à 'Ma Watchlist'"
                     println("✅ Film ajouté à la watchlist 'watchlist' (ID: $watchlistId)")
                 } else {
+                    _watchlistMessage.value = "❌ Impossible d'ajouter le film"
                     println("❌ Impossible d'obtenir l'ID de la watchlist")
                 }
             } catch (e: Exception) {
+                _watchlistMessage.value = "❌ Erreur: ${e.message}"
                 println("❌ Erreur lors de l'ajout à la watchlist: ${e.message}")
             }
         }
+    }
+    
+    fun clearWatchlistMessage() {
+        _watchlistMessage.value = null
     }
     
     fun loadAIRecommendations(limit: Int = 5) {
@@ -558,11 +573,49 @@ class RouletteViewModel(
                     _aiRecommendations.value = movies
                     _isLoadingRecommendations.value = false
                     println("✅ Recommandations IA chargées: ${movies.size} films")
+                    if (movies.isNotEmpty()) {
+                        println("📽️ Films recommandés: ${movies.map { it.title }.joinToString(", ")}")
+                    } else {
+                        println("⚠️ Aucun film recommandé retourné par le backend")
+                    }
                 },
                 onFailure = { error ->
                     println("❌ Erreur lors du chargement des recommandations: ${error.message}")
                     _aiRecommendations.value = emptyList()
                     _isLoadingRecommendations.value = false
+                }
+            )
+        }
+    }
+    
+    /**
+     * Réinitialise tous les swipes de l'utilisateur
+     */
+    fun resetSwipes() {
+        viewModelScope.launch {
+            val token = tokenManager.getAccessToken() ?: return@launch
+            
+            rouletteService.resetSwipes(token).fold(
+                onSuccess = { success ->
+                    if (success) {
+                        // Réinitialiser les stats locales
+                        _totalSwipes.value = 0
+                        _totalLikes.value = 0
+                        _totalDislikes.value = 0
+                        _sessionStats.value = SessionStats()
+                        _preferenceInsights.value = null
+                        cachedWatchlistId = null
+                        
+                        // Recharger un nouveau film
+                        loadNextMovie()
+                        
+                        _watchlistMessage.value = "✅ Swipes réinitialisés avec succès"
+                        println("✅ Swipes réinitialisés avec succès")
+                    }
+                },
+                onFailure = { error ->
+                    _watchlistMessage.value = "❌ Erreur: ${error.message}"
+                    println("❌ Erreur lors de la réinitialisation: ${error.message}")
                 }
             )
         }

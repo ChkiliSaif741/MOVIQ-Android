@@ -99,6 +99,27 @@ class RouletteService(private val httpClient: HttpClient) {
         }
     }
     
+    // MARK: - Reset Swipes
+    suspend fun resetSwipes(token: String): Result<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.post("$apiBaseURL/api/roulette/reset") {
+                header("Authorization", "Bearer $token")
+                contentType(ContentType.Application.Json)
+            }
+            
+            if (response.status.value !in 200..299) {
+                return@withContext Result.failure(Exception("Erreur lors de la réinitialisation (status: ${response.status.value})"))
+            }
+            
+            val result: Map<String, Any> = response.body()
+            val success = (result["success"] as? Boolean) ?: false
+            Result.success(success)
+        } catch (e: Exception) {
+            println("❌ Error resetting swipes: ${e.message}")
+            Result.failure(e)
+        }
+    }
+    
     // MARK: - Get Stats
     suspend fun getStats(token: String): Result<RouletteStats> = withContext(Dispatchers.IO) {
         try {
@@ -167,12 +188,16 @@ class RouletteService(private val httpClient: HttpClient) {
         }
     }
     
-    // MARK: - Get AI Recommendations for Surprise Box
+    // MARK: - Get AI Recommendations for Surprise Box (basées sur l'analyse IA de la roulette)
     suspend fun getAIRecommendations(token: String, limit: Int = 5): Result<List<Movie>> = withContext(Dispatchers.IO) {
         try {
-            // Utiliser l'endpoint de recommandations personnalisées
-            val response = httpClient.get("$apiBaseURL/api/recommendations/personalized/advanced?limit=$limit") {
+            // Utiliser l'endpoint spécifique de la roulette qui utilise l'analyse IA des swipes
+            val response = httpClient.get("$apiBaseURL/api/roulette/recommendations?limit=$limit") {
                 header("Authorization", "Bearer $token")
+            }
+            
+            if (response.status.value == 404) {
+                return@withContext Result.failure(Exception("Pas assez de données pour générer des recommandations. Swipez au moins 10 films."))
             }
             
             if (response.status.value !in 200..299) {

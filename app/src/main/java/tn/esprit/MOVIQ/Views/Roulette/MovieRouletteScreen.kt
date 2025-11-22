@@ -10,7 +10,13 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,6 +34,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,7 +84,7 @@ fun MovieRouletteScreen(
     onShowPreferences: () -> Unit = {}
 ) {
     val viewModel: RouletteViewModel = viewModel(factory = viewModelFactory)
-
+    
     val currentMovie by viewModel.currentMovie.collectAsState()
     val nextMovie by viewModel.nextMovie.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
@@ -88,10 +97,33 @@ fun MovieRouletteScreen(
     val preferenceInsights by viewModel.preferenceInsights.collectAsState()
     val aiRecommendations by viewModel.aiRecommendations.collectAsState()
     val isLoadingRecommendations by viewModel.isLoadingRecommendations.collectAsState()
+    val watchlistMessage by viewModel.watchlistMessage.collectAsState()
+
+    // Snackbar pour les messages
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     // État pour afficher la Surprise Box
     var showSurpriseBox by remember { mutableStateOf(false) }
     var lastSurpriseBoxShown by remember { mutableStateOf(0) }
+    
+    // État pour afficher la notification de watchlist
+    var showWatchlistNotification by remember { mutableStateOf(false) }
+    var watchlistNotificationTitle by remember { mutableStateOf<String?>(null) }
+    
+    // Afficher la notification de watchlist
+    LaunchedEffect(watchlistMessage) {
+        watchlistMessage?.let { message ->
+            // Extraire le titre du film du message
+            val title = message.replace("✅ ", "").replace(" ajouté à 'Ma Watchlist'", "")
+            watchlistNotificationTitle = title
+            showWatchlistNotification = true
+            // Auto-dismiss après 3 secondes
+            kotlinx.coroutines.delay(3000)
+            showWatchlistNotification = false
+            viewModel.clearWatchlistMessage()
+        }
+    }
 
     // Charger les insights si assez de swipes
     LaunchedEffect(totalSwipes) {
@@ -99,9 +131,9 @@ fun MovieRouletteScreen(
             viewModel.loadPreferenceInsights()
         }
     }
-
+    
     val context = LocalContext.current
-
+    
     // Haptique
     val performHaptic = remember(context) {
         {
@@ -122,7 +154,7 @@ fun MovieRouletteScreen(
             }
         }
     }
-
+    
     // Surprise Box tous les 10 swipes
     LaunchedEffect(sessionStats.totalSwipes) {
         val currentTotal = sessionStats.totalSwipes
@@ -133,7 +165,7 @@ fun MovieRouletteScreen(
                 if (preferenceInsights == null) {
                     viewModel.loadPreferenceInsights()
                 }
-                viewModel.loadAIRecommendations(5)
+                viewModel.loadAIRecommendations(18) // Augmenter à 8 films pour avoir plus de variété
                 delay(500)
                 showSurpriseBox = true
             }
@@ -168,7 +200,7 @@ fun MovieRouletteScreen(
         ),
         label = "bgShift"
     )
-
+    
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -201,7 +233,7 @@ fun MovieRouletteScreen(
         )
 
         // Header IA & Progress
-        Column(
+                        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 28.dp, start = 20.dp, end = 20.dp),
@@ -240,91 +272,94 @@ fun MovieRouletteScreen(
                 errorMessage != null || currentMovie == null -> {
                     EmptyStateCard(
                         errorMessage = errorMessage,
-                        onNavigateBack = onNavigateBack
+                        onNavigateBack = onNavigateBack,
+                        onResetSwipes = {
+                            viewModel.resetSwipes()
+                        }
                     )
                 }
 
-                currentMovie != null -> {
+                    currentMovie != null -> {
                     // Carte suivante (derrière)
-                    nextMovie?.let { movie ->
-                        val nextCardScale = remember(offsetX) {
-                            0.95f - (kotlin.math.min(kotlin.math.abs(offsetX) / 2000f, 0.05f))
-                        }
-                        val nextCardAlpha = remember(offsetX) {
+                        nextMovie?.let { movie ->
+                            val nextCardScale = remember(offsetX) {
+                                0.95f - (kotlin.math.min(kotlin.math.abs(offsetX) / 2000f, 0.05f))
+                            }
+                            val nextCardAlpha = remember(offsetX) {
                             0.35f + (kotlin.math.min(kotlin.math.abs(offsetX) / 1000f, 0.25f))
-                        }
-                        val nextCardOffset = remember(offsetX) {
+                            }
+                            val nextCardOffset = remember(offsetX) {
                             20f - (kotlin.math.min(kotlin.math.abs(offsetX) / 24f, 20f))
-                        }
-
-                        MovieCard(
-                            movie = movie,
-                            blindMode = blindMode,
-                            preferenceInsights = preferenceInsights,
-                            modifier = Modifier
+                            }
+                            
+                            MovieCard(
+                                movie = movie,
+                                blindMode = blindMode,
+                                preferenceInsights = preferenceInsights,
+                                modifier = Modifier
                                 .size(width = 300.dp, height = 480.dp)
-                                .scale(nextCardScale)
-                                .alpha(nextCardAlpha)
-                                .offset(y = nextCardOffset.dp)
-                        )
-                    }
-
-                    // Carte principale
-                    currentMovie?.let { movie ->
-                        LaunchedEffect(movie.id) {
-                            viewModel.resetSwipeState()
+                                    .scale(nextCardScale)
+                                    .alpha(nextCardAlpha)
+                                    .offset(y = nextCardOffset.dp)
+                            )
                         }
-
-                        val mainCardScale = remember(offsetX) {
+                        
+                        // Carte principale
+                        currentMovie?.let { movie ->
+                            LaunchedEffect(movie.id) {
+                                viewModel.resetSwipeState()
+                            }
+                            
+                            val mainCardScale = remember(offsetX) {
                             1.0f - (kotlin.math.min(kotlin.math.abs(offsetX) / 1050f, 0.06f))
-                        }
-                        val mainCardAlpha = remember(offsetX) {
+                            }
+                            val mainCardAlpha = remember(offsetX) {
                             1.0f - (kotlin.math.min(kotlin.math.abs(offsetX) / 520f, 0.25f))
-                        }
-
-                        MovieCard(
-                            movie = movie,
-                            blindMode = blindMode,
-                            preferenceInsights = preferenceInsights,
-                            onRevealTitle = {
-                                performHaptic()
-                            },
-                            modifier = Modifier
+                            }
+                            
+                            MovieCard(
+                                movie = movie,
+                                blindMode = blindMode,
+                                preferenceInsights = preferenceInsights,
+                                onRevealTitle = {
+                                    performHaptic()
+                                },
+                                modifier = Modifier
                                 .size(width = 310.dp, height = 520.dp)
-                                .scale(mainCardScale)
-                                .alpha(mainCardAlpha)
-                                .pointerInput(movie.id) {
-                                    detectDragGestures(
-                                        onDragStart = {
-                                            viewModel.updateSwipeState(0f, 0f)
-                                            performHaptic()
-                                        },
-                                        onDragEnd = {
+                                    .scale(mainCardScale)
+                                    .alpha(mainCardAlpha)
+                                    .pointerInput(movie.id) {
+                                        detectDragGestures(
+                                            onDragStart = {
+                                                viewModel.updateSwipeState(0f, 0f)
+                                                performHaptic()
+                                            },
+                                            onDragEnd = {
                                             val current = viewModel.currentMovie.value
                                             if (current != null && current.id == movie.id) {
-                                                viewModel.handleSwipeEnd(movie)
+                                                    viewModel.handleSwipeEnd(movie)
+                                                    performHaptic()
+                                                } else {
+                                                    viewModel.resetSwipeState()
+                                                }
+                                            }
+                                        ) { change, dragAmount ->
+                                            viewModel.addToSwipeState(dragAmount.x, dragAmount.y)
+                                            
+                                            if (kotlin.math.abs(viewModel.swipeState.value.offsetX) > 50) {
                                                 performHaptic()
-                                            } else {
-                                                viewModel.resetSwipeState()
                                             }
                                         }
-                                    ) { change, dragAmount ->
-                                        viewModel.addToSwipeState(dragAmount.x, dragAmount.y)
-
-                                        if (kotlin.math.abs(viewModel.swipeState.value.offsetX) > 50) {
-                                            performHaptic()
-                                        }
                                     }
-                                }
                                 .offset(
                                     x = offsetX.dp,
                                     y = (offsetY + 50).dp   // Décale vers le bas
                                 )
-                                .rotate(rotation)
-                        )
-
+                                    .rotate(rotation)
+                            )
+                            
                         // Badge swipe overlay (LIKE / NOPE) façon carte, pas néon
-                        if (kotlin.math.abs(offsetX) > 50) {
+                            if (kotlin.math.abs(offsetX) > 50) {
                             val isLike = offsetX > 0
                             SwipeBadgeOverlay(isLike = isLike)
                         }
@@ -332,70 +367,74 @@ fun MovieRouletteScreen(
                 }
             }
         }
-
+        
         // Boutons flottants haut droite
-        TopFloatingButtons(
-            onNavigateBack = {
+            TopFloatingButtons(
+                onNavigateBack = {
+                    performHaptic()
+                    onNavigateBack()
+                },
+                onShowSummary = {
+                    performHaptic()
+                    onShowSummary()
+                },
+                onToggleBlindMode = {
+                    performHaptic()
+                    viewModel.toggleBlindMode()
+                },
+                onShowPreferences = {
+                    performHaptic()
+                    viewModel.loadPreferenceInsights()
+                    onShowPreferences()
+                },
+            onResetSwipes = {
                 performHaptic()
-                onNavigateBack()
-            },
-            onShowSummary = {
-                performHaptic()
-                onShowSummary()
-            },
-            onToggleBlindMode = {
-                performHaptic()
-                viewModel.toggleBlindMode()
-            },
-            onShowPreferences = {
-                performHaptic()
-                viewModel.loadPreferenceInsights()
-                onShowPreferences()
-            },
-            sessionStats = sessionStats,
-            totalSwipes = totalSwipes,
-            blindMode = blindMode,
-            preferenceInsights = preferenceInsights,
+                viewModel.resetSwipes()
+                },
+                sessionStats = sessionStats,
+                totalSwipes = totalSwipes,
+                blindMode = blindMode,
+                preferenceInsights = preferenceInsights,
             modifier = Modifier.align(Alignment.TopEnd)
         )
 
         // Boutons flottants bas centre
-        BottomFloatingButtons(
-            onDislike = {
-                currentMovie?.let {
-                    performHaptic()
-                    viewModel.swipeMovie(it, SwipeAction.DISLIKE)
-                }
-            },
-            onShowDetails = {
-                currentMovie?.let {
-                    performHaptic()
-                    onNavigateToDetails(it.id)
-                }
-            },
-            onLike = {
-                currentMovie?.let {
-                    performHaptic()
-                    viewModel.swipeMovie(it, SwipeAction.LIKE)
-                }
-            },
+            BottomFloatingButtons(
+                onDislike = {
+                    currentMovie?.let {
+                        performHaptic()
+                        viewModel.swipeMovie(it, SwipeAction.DISLIKE)
+                    }
+                },
+                onShowDetails = {
+                    currentMovie?.let {
+                        performHaptic()
+                        onNavigateToDetails(it.id)
+                    }
+                },
+                onLike = {
+                    currentMovie?.let {
+                        performHaptic()
+                        viewModel.swipeMovie(it, SwipeAction.LIKE)
+                    }
+                },
             modifier = Modifier.align(Alignment.BottomCenter)
         )
         
         // Surprise Box Pop-Corn
         if (showSurpriseBox) {
-            val scope = rememberCoroutineScope()
-            
             PopCornSurpriseBox(
                 preferenceInsights = preferenceInsights,
                 recommendedMovies = if (isLoadingRecommendations) emptyList() else aiRecommendations,
                 onDismiss = {
+                    println("🔙 MovieRouletteScreen: Fermeture de la Surprise Box")
                     showSurpriseBox = false
                 },
                 onAddToWatchlist = { movie ->
                     // Utiliser la fonction du ViewModel qui gère la création unique de la watchlist
-                    viewModel.addMovieToWatchlist(movie.id)
-                }
+                    viewModel.addMovieToWatchlist(movie.id, movie.title)
+                },
+                watchlistMessage = watchlistMessage // Passer le message de watchlist
             )
         }
     }
@@ -447,7 +486,8 @@ private fun LoadingState() {
 @Composable
 private fun EmptyStateCard(
     errorMessage: String?,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onResetSwipes: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -501,25 +541,57 @@ private fun EmptyStateCard(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Button(
-            onClick = onNavigateBack,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF6B4CE5)
-            ),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier
-                .padding(top = 4.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                "Retour",
-                color = Color.White,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(
-                    horizontal = 24.dp,
-                    vertical = 6.dp
+            Button(
+                onClick = onNavigateBack,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF6B4CE5)
+                ),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(top = 4.dp)
+            ) {
+                Text(
+                    "Retour",
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(
+                        horizontal = 24.dp,
+                        vertical = 6.dp
+                    )
                 )
-            )
+            }
+            
+            Button(
+                onClick = onResetSwipes,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFFF6B6B)
+                ),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(top = 4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    "Réinitialiser",
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(vertical = 6.dp)
+                )
+            }
         }
     }
 }
@@ -634,7 +706,7 @@ fun ProgressBarView(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text(
+            Text(
                     text = "Profil cinéma en construction",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -643,9 +715,9 @@ fun ProgressBarView(
                 Text(
                     text = "Plus vous swypez, plus les recommandations s’affinent.",
                     fontSize = 9.sp,
-                    fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.Medium,
                     color = Color.White.copy(alpha = 0.7f)
-                )
+            )
             }
             Text(
                 text = "${(progressPercentage * 100).toInt()}%",
@@ -654,7 +726,7 @@ fun ProgressBarView(
                 color = Color(0xFFFFD700)
             )
         }
-
+        
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -690,6 +762,7 @@ fun TopFloatingButtons(
     onShowSummary: () -> Unit,
     onToggleBlindMode: () -> Unit,
     onShowPreferences: () -> Unit,
+    onResetSwipes: () -> Unit = {},
     sessionStats: RouletteViewModel.SessionStats,
     totalSwipes: Int,
     blindMode: Boolean,
@@ -707,7 +780,7 @@ fun TopFloatingButtons(
             borderColor = Color.White.copy(alpha = 0.2f),
             onClick = onNavigateBack
         )
-
+        
         if (sessionStats.totalSwipes > 0 || totalSwipes > 0) {
             CircularActionButton(
                 icon = Icons.Default.BarChart,
@@ -716,14 +789,14 @@ fun TopFloatingButtons(
                 onClick = onShowSummary
             )
         }
-
+        
         CircularActionButton(
             icon = if (blindMode) Icons.Default.VisibilityOff else Icons.Default.Visibility,
             bgColor = Color.Black.copy(alpha = 0.6f),
             borderColor = Color.White.copy(alpha = 0.25f),
             onClick = onToggleBlindMode
         )
-
+        
         if (totalSwipes >= 10) {
             CircularActionButton(
                 icon = Icons.Default.Psychology,
@@ -731,6 +804,16 @@ fun TopFloatingButtons(
                     .copy(alpha = 0.7f),
                 borderColor = Color.White.copy(alpha = 0.25f),
                 onClick = onShowPreferences
+            )
+        }
+        
+        // Bouton de réinitialisation (visible si l'utilisateur a des swipes)
+        if (totalSwipes > 0) {
+            CircularActionButton(
+                icon = Icons.Default.Refresh,
+                bgColor = Color(0xFFFF6B6B).copy(alpha = 0.6f),
+                borderColor = Color(0xFFFF6B6B).copy(alpha = 0.8f),
+                onClick = onResetSwipes
             )
         }
     }
@@ -758,14 +841,14 @@ fun BottomFloatingButtons(
             borderColor = Color(0xFFFF5252),
             onClick = onDislike
         )
-
+        
         CircularActionButton(
             icon = Icons.Default.Info,
             bgColor = Color.Black.copy(alpha = 0.7f),
             borderColor = Color.White.copy(alpha = 0.2f),
             onClick = onShowDetails
         )
-
+        
         CircularActionButton(
             icon = Icons.Default.Favorite,
             bgColor = Color(0xFF2E7D32),
@@ -793,7 +876,7 @@ fun CircularActionButton(
         animationSpec = tween(50),
         label = "buttonScale"
     )
-
+    
     Box(
         modifier = modifier
             .size(56.dp)
@@ -919,11 +1002,11 @@ fun MovieCard(
     preferenceInsights: tn.esprit.MOVIQ.Models.PreferenceInsights? = null
 ) {
     var isTitleRevealed by remember(movie.id, blindMode) { mutableStateOf(!blindMode) }
-
+    
     LaunchedEffect(blindMode, movie.id) {
         isTitleRevealed = !blindMode
     }
-
+    
     Card(
         modifier = modifier
             .shadow(18.dp, RoundedCornerShape(20.dp)),
@@ -939,17 +1022,17 @@ fun MovieCard(
             // Poster
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
+                .fillMaxWidth()
                     .height(360.dp)
                     .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             ) {
                 if (!movie.posterUrl.isNullOrEmpty()) {
-                    AsyncImage(
-                        model = movie.posterUrl,
-                        contentDescription = movie.title,
+                AsyncImage(
+                    model = movie.posterUrl,
+                    contentDescription = movie.title,
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
+                    contentScale = ContentScale.Crop
+                )
                 } else {
                     Box(
                         modifier = Modifier
@@ -991,7 +1074,7 @@ fun MovieCard(
 
                 // Badge rating / match en haut à droite
                 Box(
-                    modifier = Modifier
+                        modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(top = 18.dp, start = 18.dp)
                         .clip(RoundedCornerShape(12.dp))
@@ -1092,7 +1175,7 @@ fun MovieCard(
                         )
                     }
                 }
-
+                
                 // Genres, durée
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1120,15 +1203,15 @@ fun MovieCard(
                             )
                         }
                     }
-
-                    Text(
-                        text = "${movie.duration} min",
+                    
+                Text(
+                    text = "${movie.duration} min",
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Medium,
                         color = Color.White.copy(alpha = 0.8f)
-                    )
+                )
                 }
-
+                
                 // Synopsis
                 if (movie.overview.isNotEmpty()) {
                     Text(
@@ -1176,7 +1259,7 @@ fun getEmotionalTags(
     insights: tn.esprit.MOVIQ.Models.PreferenceInsights? = null
 ): List<String> {
     val tags = mutableListOf<String>()
-
+    
     if (insights != null && insights.preferredGenres.isNotEmpty()) {
         movie.genres.forEach { genre ->
             if (insights.preferredGenres.any { it.equals(genre, ignoreCase = true) }) {
@@ -1221,8 +1304,153 @@ fun getEmotionalTags(
     if (tags.isEmpty()) {
         tags.addAll(listOf("À découvrir", "Tendance", "Original"))
     }
-
+    
     return tags.distinct().take(3)
+}
+
+// --- Watchlist Success Notification ---
+
+@Composable
+fun WatchlistSuccessNotification(
+    movieTitle: String,
+    modifier: Modifier = Modifier
+) {
+    var isVisible by remember { mutableStateOf(false) }
+    var scale by remember { mutableStateOf(0.8f) }
+    var alpha by remember { mutableStateOf(0f) }
+    
+    LaunchedEffect(Unit) {
+        // Animation d'apparition
+        isVisible = true
+        scale = 1f
+        alpha = 1f
+    }
+    
+    AnimatedVisibility(
+        visible = isVisible,
+        enter = slideInVertically(
+            initialOffsetY = { -it },
+            animationSpec = spring(
+                dampingRatio = 0.7f,
+                stiffness = 300f
+            )
+        ) + fadeIn(
+            animationSpec = tween(300)
+        ),
+        exit = slideOutVertically(
+            targetOffsetY = { -it },
+            animationSpec = tween(300)
+        ) + fadeOut(
+            animationSpec = tween(300)
+        )
+    ) {
+        Card(
+            modifier = modifier
+                .scale(scale)
+                .alpha(alpha)
+                .padding(horizontal = 20.dp)
+                .shadow(
+                    elevation = 20.dp,
+                    shape = RoundedCornerShape(20.dp),
+                    spotColor = Color(0xFFFFC107).copy(alpha = 0.5f)
+                ),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = Color(0xFF1A1A2E)
+            ),
+            border = androidx.compose.foundation.BorderStroke(
+                width = 1.5.dp,
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color(0xFFFFC107).copy(alpha = 0.6f),
+                        Color(0xFF6B4CE5).copy(alpha = 0.4f)
+                    )
+                )
+            )
+        ) {
+            Row(
+                modifier = Modifier
+                    .padding(16.dp)
+                    .fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Icône animée
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0xFFFFC107).copy(alpha = 0.3f),
+                                    Color(0xFFFFC107).copy(alpha = 0.1f)
+                                )
+                            ),
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val rotation by animateFloatAsState(
+                        targetValue = if (isVisible) 360f else 0f,
+                        animationSpec = spring(
+                            dampingRatio = 0.6f,
+                            stiffness = 200f
+                        ),
+                        label = "iconRotation"
+                    )
+                    
+                    Icon(
+                        imageVector = Icons.Default.BookmarkAdd,
+                        contentDescription = null,
+                        tint = Color(0xFFFFC107),
+                        modifier = Modifier
+                            .size(28.dp)
+                            .rotate(rotation)
+                    )
+                }
+                
+                // Message
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "Ajouté à Ma Watchlist",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Text(
+                        text = movieTitle,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color(0xFFFFC107),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                
+                // Checkmark animé
+                val checkmarkScale by animateFloatAsState(
+                    targetValue = if (isVisible) 1f else 0f,
+                    animationSpec = spring(
+                        dampingRatio = 0.5f,
+                        stiffness = 300f
+                    ),
+                    label = "checkmarkScale"
+                )
+                
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = Color(0xFF4CAF50),
+                    modifier = Modifier
+                        .size(32.dp)
+                        .scale(checkmarkScale)
+                )
+            }
+        }
+    }
 }
 
 // --- Phrase hook IA ---
@@ -1232,12 +1460,12 @@ fun generateHookPhrase(
     insights: tn.esprit.MOVIQ.Models.PreferenceInsights? = null
 ): String {
     val phrases = mutableListOf<String>()
-
+    
     if (insights != null) {
         val matchesPreferredGenres = movie.genres.any { genre ->
             insights.preferredGenres.any { it.equals(genre, ignoreCase = true) }
         }
-
+        
         if (matchesPreferredGenres) {
             when (insights.preferredTone.lowercase()) {
                 "feel-good" -> phrases.add("MOVIQ a repéré un film qui devrait vous faire du bien.")
@@ -1246,7 +1474,7 @@ fun generateHookPhrase(
                 else -> phrases.add("Aligné avec votre profil cinéma.")
             }
         }
-
+        
         if (insights.preferredThemes.isNotEmpty()) {
             val matchingTheme = insights.preferredThemes.firstOrNull { theme ->
                 movie.genres.any { genre ->
@@ -1259,7 +1487,7 @@ fun generateHookPhrase(
             }
         }
     }
-
+    
     movie.genres.forEach { genre ->
         when (genre.lowercase()) {
             "thriller" -> phrases.add("Un thriller qui devrait vous tenir en haleine.")

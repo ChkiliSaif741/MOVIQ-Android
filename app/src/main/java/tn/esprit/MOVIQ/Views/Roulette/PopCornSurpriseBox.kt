@@ -11,9 +11,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -48,6 +55,7 @@ fun PopCornSurpriseBox(
     recommendedMovies: List<Movie>,
     onDismiss: () -> Unit,
     onAddToWatchlist: (Movie) -> Unit,
+    watchlistMessage: String? = null,
     modifier: Modifier = Modifier
 ) {
     var animationState by remember { mutableStateOf(AnimationState.INITIAL) }
@@ -132,6 +140,14 @@ if (animationState >= AnimationState.EXPLODING) {
 
         // Contenu après ouverture (message IA + films)
         if (animationState >= AnimationState.OPENED) {
+            // Log pour debug
+            LaunchedEffect(recommendedMovies.size) {
+                println("🎬 PopCornSurpriseBox: ${recommendedMovies.size} films à afficher")
+                recommendedMovies.forEachIndexed { index, movie ->
+                    println("  ${index + 1}. ${movie.title}")
+                }
+            }
+            
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -157,6 +173,7 @@ if (animationState >= AnimationState.EXPLODING) {
 
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         items(recommendedMovies) { movie ->
@@ -166,12 +183,23 @@ if (animationState >= AnimationState.EXPLODING) {
                             )
                         }
                     }
+                } else {
+                    // Afficher un message si aucune recommandation n'est disponible
+                    Text(
+                        text = "Chargement des recommandations...",
+                        fontSize = 16.sp,
+                        color = Color.White.copy(alpha = 0.7f),
+                        modifier = Modifier.padding(vertical = 16.dp)
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(32.dp))
 
                 Button(
-                    onClick = onDismiss,
+                    onClick = {
+                        println("🔙 PopCornSurpriseBox: Bouton 'Continuer l'aventure' cliqué - fermeture de la box")
+                        onDismiss()
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),
@@ -191,6 +219,90 @@ if (animationState >= AnimationState.EXPLODING) {
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold
                         )
+                    }
+                }
+            }
+        }
+        
+        // Notification de watchlist au-dessus de tout
+        watchlistMessage?.let { message ->
+            // Extraire le titre du film du message
+            val title = message.replace("✅ ", "").replace(" ajouté à 'Ma Watchlist'", "")
+            
+            var notificationVisible by remember { mutableStateOf(true) }
+            
+            LaunchedEffect(message) {
+                delay(3000) // Afficher pendant 3 secondes
+                notificationVisible = false
+            }
+            
+            AnimatedVisibility(
+                visible = notificationVisible,
+                enter = slideInVertically(
+                    initialOffsetY = { -it },
+                    animationSpec = spring(
+                        dampingRatio = 0.7f,
+                        stiffness = 300f
+                    )
+                ) + fadeIn(animationSpec = tween(300)),
+                exit = slideOutVertically(
+                    targetOffsetY = { -it },
+                    animationSpec = tween(300)
+                ) + fadeOut(animationSpec = tween(300))
+            ) {
+                Card(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 100.dp)
+                        .zIndex(2000f) // Au-dessus de tout
+                        .padding(horizontal = 20.dp)
+                        .shadow(
+                            elevation = 20.dp,
+                            shape = RoundedCornerShape(20.dp),
+                            spotColor = Color(0xFFFFC107).copy(alpha = 0.5f)
+                        ),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color(0xFF1A1A2E)
+                    ),
+                    border = androidx.compose.foundation.BorderStroke(
+                        width = 1.5.dp,
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFFFFC107).copy(alpha = 0.6f),
+                                Color(0xFF6B4CE5).copy(alpha = 0.4f)
+                            )
+                        )
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .padding(vertical = 16.dp, horizontal = 20.dp)
+                            .fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.BookmarkAdd,
+                            contentDescription = "Ajouté à la watchlist",
+                            tint = Color(0xFFFFC107),
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Column {
+                            Text(
+                                text = "Ajouté à Ma Watchlist",
+                                color = Color.White,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = title,
+                                color = Color.White.copy(alpha = 0.8f),
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
