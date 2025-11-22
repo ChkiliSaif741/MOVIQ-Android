@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.Models.SwipeAction
+import tn.esprit.MOVIQ.Models.PreferenceInsights
 import tn.esprit.MOVIQ.services.RouletteService
 import tn.esprit.MOVIQ.utils.TokenManager
 
@@ -37,9 +38,45 @@ class RouletteViewModel(
     private val _swipeState = MutableStateFlow(SwipeState())
     val swipeState: StateFlow<SwipeState> = _swipeState.asStateFlow()
     
+    // Système de progression/gamification
+    private val _totalSwipes = MutableStateFlow(0)
+    val totalSwipes: StateFlow<Int> = _totalSwipes.asStateFlow()
+    
+    private val _totalLikes = MutableStateFlow(0)
+    val totalLikes: StateFlow<Int> = _totalLikes.asStateFlow()
+    
+    private val _totalDislikes = MutableStateFlow(0)
+    val totalDislikes: StateFlow<Int> = _totalDislikes.asStateFlow()
+    
+    private val _sessionStats = MutableStateFlow(SessionStats())
+    val sessionStats: StateFlow<SessionStats> = _sessionStats.asStateFlow()
+    
+    // Mode Blind (titre masqué)
+    private val _blindMode = MutableStateFlow(false)
+    val blindMode: StateFlow<Boolean> = _blindMode.asStateFlow()
+    
+    // Insights IA des préférences
+    private val _preferenceInsights = MutableStateFlow<PreferenceInsights?>(null)
+    val preferenceInsights: StateFlow<PreferenceInsights?> = _preferenceInsights.asStateFlow()
+    
+    private val _isLoadingInsights = MutableStateFlow(false)
+    val isLoadingInsights: StateFlow<Boolean> = _isLoadingInsights.asStateFlow()
+    
     // Protection contre les swipes simultanés
     private var isSwiping = false
     private var lastSwipedMovieId: String? = null
+    
+    data class SessionStats(
+        val likes: Int = 0,
+        val dislikes: Int = 0,
+        val saved: Int = 0,
+        val totalSwipes: Int = 0,
+        val preferredGenres: List<String> = emptyList()
+    )
+    
+    fun toggleBlindMode() {
+        _blindMode.value = !_blindMode.value
+    }
     
     init {
         loadNextMovie()
@@ -155,6 +192,9 @@ class RouletteViewModel(
         isSwiping = true
         val swipedMovieId = movie.id
         lastSwipedMovieId = swipedMovieId
+        
+        // Mettre à jour les stats immédiatement (avant l'appel API)
+        updateSessionStats(action, movie)
         
         viewModelScope.launch {
             val token = tokenManager.getAccessToken() ?: run {
@@ -309,6 +349,113 @@ class RouletteViewModel(
     
     fun resetSwipeState() {
         _swipeState.value = SwipeState()
+    }
+    
+    private fun updateSessionStats(action: SwipeAction, movie: Movie) {
+        val current = _sessionStats.value
+        val newStats = when (action) {
+            SwipeAction.LIKE -> {
+                _totalLikes.value++
+                current.copy(
+                    likes = current.likes + 1,
+                    totalSwipes = current.totalSwipes + 1,
+                    preferredGenres = (current.preferredGenres + movie.genres).distinct()
+                )
+            }
+            SwipeAction.DISLIKE -> {
+                _totalDislikes.value++
+                current.copy(
+                    dislikes = current.dislikes + 1,
+                    totalSwipes = current.totalSwipes + 1
+                )
+            }
+            SwipeAction.SAVE_FOR_LATER -> {
+                current.copy(
+                    saved = current.saved + 1,
+                    totalSwipes = current.totalSwipes + 1
+                )
+            }
+        }
+        _totalSwipes.value++
+        _sessionStats.value = newStats
+        println("📊 Stats mises à jour: totalSwipes=${newStats.totalSwipes}, likes=${newStats.likes}, dislikes=${newStats.dislikes}")
+    }
+    
+    fun resetSessionStats() {
+        _sessionStats.value = SessionStats()
+    }
+    
+    fun getBadge(): String? {
+        val total = _totalSwipes.value
+        val likes = _totalLikes.value
+        return when {
+            likes >= 50 && _sessionStats.value.preferredGenres.size >= 3 -> "🎖️ Expert Cinéphile"
+            likes >= 25 -> "🏅 Explorateur"
+            likes >= 10 -> "🎬 Cinéphile Débutant"
+            total >= 50 -> "🔥 Passionné"
+            else -> null
+        }
+    }
+    
+    fun getProgressPercentage(): Float {
+        val total = _totalSwipes.value
+        return when {
+            total >= 50 -> 1f
+            total >= 25 -> 0.75f
+            total >= 10 -> 0.5f
+            total >= 5 -> 0.25f
+            else -> (total / 20f).coerceIn(0f, 1f)
+        }
+    }
+    
+    /**
+     * Charge les insights IA des préférences utilisateur
+     */
+    fun loadPreferenceInsights() {
+        viewModelScope.launch {
+            _isLoadingInsights.value = true
+            val token = tokenManager.getAccessToken() ?: run {
+                _isLoadingInsights.value = false
+                return@launch
+            }
+            
+            rouletteService.getPreferenceInsights(token).fold(
+                onSuccess = { insights ->
+                    _preferenceInsights.value = insights
+                    _isLoadingInsights.value = false
+                    println("✅ Insights chargés: ${insights?.preferredGenres?.size ?: 0} genres")
+                },
+                onFailure = { error ->
+                    println("❌ Erreur lors du chargement des insights: ${error.message}")
+                    _isLoadingInsights.value = false
+                }
+            )
+        }
+    }
+    
+    /**
+     * Force une nouvelle analyse des préférences
+     */
+    fun analyzePreferences() {
+        viewModelScope.launch {
+            _isLoadingInsights.value = true
+            val token = tokenManager.getAccessToken() ?: run {
+                _isLoadingInsights.value = false
+                return@launch
+            }
+            
+            rouletteService.analyzePreferences(token).fold(
+                onSuccess = { insights ->
+                    _preferenceInsights.value = insights
+                    _isLoadingInsights.value = false
+                    println("✅ Analyse complétée: ${insights.preferredGenres.size} genres")
+                },
+                onFailure = { error ->
+                    println("❌ Erreur lors de l'analyse: ${error.message}")
+                    _isLoadingInsights.value = false
+                }
+            )
+        }
     }
 }
 

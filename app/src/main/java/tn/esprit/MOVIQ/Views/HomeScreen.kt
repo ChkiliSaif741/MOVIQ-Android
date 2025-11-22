@@ -14,6 +14,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import io.ktor.client.HttpClient
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
 import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
@@ -145,15 +148,58 @@ fun HomeScreen(
             val context = LocalContext.current
             val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
             val factory = remember { ViewModelFactory(KtorConfig.client, tokenManager) }
-            MovieRouletteScreen(
-                onNavigateBack = { recommendationNavController.popBackStack() },
-                onNavigateToDetails = { movieId: String ->
-                    recommendationNavController.navigate("movieDetail/$movieId")
-                },
-                httpClient = KtorConfig.client,
-                tokenManager = tokenManager,
-                viewModelFactory = factory
-            )
+            var showSummary by remember { mutableStateOf(false) }
+            var showPreferences by remember { mutableStateOf(false) }
+            val viewModel: tn.esprit.MOVIQ.ModelViews.Roulette.RouletteViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = factory)
+            
+            when {
+                showPreferences -> {
+                    tn.esprit.MOVIQ.Views.Roulette.PreferenceProfileScreen(
+                        viewModel = viewModel,
+                        onNavigateBack = {
+                            showPreferences = false
+                        }
+                    )
+                }
+                showSummary -> {
+                    tn.esprit.MOVIQ.Views.Roulette.RouletteSessionSummaryScreen(
+                        viewModel = viewModel,
+                        onContinue = {
+                            showSummary = false
+                        },
+                        onViewSelection = {
+                            showSummary = false
+                            recommendationNavController.navigate("watchlist")
+                        },
+                        onViewPreferences = {
+                            showSummary = false
+                            showPreferences = true
+                        }
+                    )
+                }
+                else -> {
+                    MovieRouletteScreen(
+                        onNavigateBack = { 
+                            if (!recommendationNavController.popBackStack()) {
+                                recommendationNavController.navigate("recommendation_home") {
+                                    popUpTo("roulette") { inclusive = true }
+                                }
+                            }
+                        },
+                        onNavigateToDetails = { movieId: String ->
+                            recommendationNavController.navigate("movieDetail/$movieId")
+                        },
+                    httpClient = KtorConfig.client,
+                    tokenManager = tokenManager,
+                    viewModelFactory = factory,
+                    onShowSummary = { showSummary = true },
+                    onShowPreferences = {
+                        showSummary = false
+                        showPreferences = true
+                    }
+                )
+                }
+            }
         }
     }
 }

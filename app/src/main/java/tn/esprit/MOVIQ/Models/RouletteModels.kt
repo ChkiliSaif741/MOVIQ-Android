@@ -57,3 +57,92 @@ data class RouletteStats(
     val lastSwipeAt: String? = null
 )
 
+@Serializable
+data class ConfidenceScores(
+    @SerialName("genres")
+    @SerializedName("genres")
+    val genres: Int = 0,
+    @SerialName("themes")
+    @SerializedName("themes")
+    val themes: Int = 0,
+    @SerialName("tone")
+    @SerializedName("tone")
+    val tone: Int = 0,
+    @SerialName("overall")
+    @SerializedName("overall")
+    val overall: Int = 0
+)
+
+@Serializable
+data class DataPoints(
+    @SerialName("totalSwipes")
+    @SerializedName("totalSwipes")
+    val totalSwipes: Int? = null,
+    @SerialName("likes")
+    @SerializedName("likes")
+    val likes: Int? = null,
+    @SerialName("dislikes")
+    @SerializedName("dislikes")
+    val dislikes: Int? = null,
+    @SerialName("averageRating")
+    @SerializedName("averageRating")
+    val averageRating: Double? = null,
+    @SerialName("mostLikedGenre")
+    @SerializedName("mostLikedGenre")
+    val mostLikedGenre: String? = null
+)
+
+@Serializable
+data class PreferenceInsights(
+    @SerialName("preferredGenres")
+    @SerializedName("preferredGenres")
+    val preferredGenres: List<String> = emptyList(),
+    @SerialName("preferredThemes")
+    @SerializedName("preferredThemes")
+    val preferredThemes: List<String> = emptyList(),
+    @SerialName("preferredTone")
+    @SerializedName("preferredTone")
+    val preferredTone: String = "balanced",
+    @SerialName("preferredDuration")
+    @SerializedName("preferredDuration")
+    val preferredDuration: String = "medium",
+    @SerialName("preferredRating")
+    @SerializedName("preferredRating")
+    val preferredRating: String = "any",
+    @SerialName("preferredEra")
+    @SerializedName("preferredEra")
+    val preferredEra: List<String> = emptyList(),
+    @SerialName("personalityProfile")
+    @SerializedName("personalityProfile")
+    val personalityProfile: String = "",
+    @SerialName("recommendations")
+    @SerializedName("recommendations")
+    val recommendations: List<String> = emptyList(),
+    // Nouveaux champs pour le raisonnement
+    @SerialName("analysisReasoning")
+    @SerializedName("analysisReasoning")
+    val analysisReasoning: String = "",
+    @SerialName("keyObservations")
+    @SerializedName("keyObservations")
+    val keyObservations: List<String> = emptyList(),
+    @SerialName("confidenceScores")
+    @SerializedName("confidenceScores")
+    val confidenceScores: ConfidenceScores? = null,
+    @SerialName("dataPoints")
+    @SerializedName("dataPoints")
+    val dataPoints: DataPoints? = null
+)
+
+@Serializable
+data class AnalyzePreferencesResponse(
+    @SerialName("success")
+    @SerializedName("success")
+    val success: Boolean = true,
+    @SerialName("message")
+    @SerializedName("message")
+    val message: String = "",
+    @SerialName("insights")
+    @SerializedName("insights")
+    val insights: PreferenceInsights
+)
+

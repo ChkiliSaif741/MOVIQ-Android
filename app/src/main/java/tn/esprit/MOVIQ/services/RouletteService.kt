@@ -3,6 +3,8 @@ package tn.esprit.MOVIQ.services
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tn.esprit.MOVIQ.Models.*
+import tn.esprit.MOVIQ.Models.PreferenceInsights
+import tn.esprit.MOVIQ.Models.AnalyzePreferencesResponse
 import tn.esprit.MOVIQ.utils.KtorConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -108,6 +110,59 @@ class RouletteService(private val httpClient: HttpClient) {
             Result.success(result)
         } catch (e: Exception) {
             println("❌ Error fetching stats: ${e.message}")
+            Result.failure(e)
+        }
+    }
+    
+    // MARK: - Get Preference Insights
+    suspend fun getPreferenceInsights(token: String): Result<PreferenceInsights?> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/roulette/preferences/insights") {
+                header("Authorization", "Bearer $token")
+            }
+            
+            // Si 404, pas assez de données
+            if (response.status.value == 404) {
+                return@withContext Result.success(null)
+            }
+            
+            if (response.status.value !in 200..299) {
+                return@withContext Result.failure(Exception("Erreur lors de la récupération des insights (status: ${response.status.value})"))
+            }
+            
+            val result: PreferenceInsights = response.body()
+            Result.success(result)
+        } catch (e: Exception) {
+            println("❌ Error fetching preference insights: ${e.message}")
+            // Si 404, retourner null au lieu d'une erreur
+            if (e.message?.contains("404") == true || e.message?.contains("Not Found") == true) {
+                Result.success(null)
+            } else {
+                Result.failure(e)
+            }
+        }
+    }
+    
+    // MARK: - Analyze Preferences
+    suspend fun analyzePreferences(token: String): Result<PreferenceInsights> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.post("$apiBaseURL/api/roulette/preferences/analyze") {
+                header("Authorization", "Bearer $token")
+            }
+            
+            if (response.status.value == 404) {
+                return@withContext Result.failure(Exception("Pas assez de données pour générer des insights. Swipez au moins 10 films."))
+            }
+            
+            if (response.status.value !in 200..299) {
+                return@withContext Result.failure(Exception("Erreur lors de l'analyse (status: ${response.status.value})"))
+            }
+            
+            // Le backend retourne { success: true, message: "...", insights: {...} }
+            val result: AnalyzePreferencesResponse = response.body()
+            Result.success(result.insights)
+        } catch (e: Exception) {
+            println("❌ Error analyzing preferences: ${e.message}")
             Result.failure(e)
         }
     }

@@ -2,6 +2,7 @@ package tn.esprit.MOVIQ.Views.Roulette
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,7 +25,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -37,6 +41,10 @@ import tn.esprit.MOVIQ.utils.TokenManager
 import tn.esprit.MOVIQ.utils.ViewModelFactory
 import io.ktor.client.HttpClient
 import androidx.compose.ui.geometry.Offset
+import android.os.Vibrator
+import android.os.VibrationEffect
+import android.content.Context
+import kotlinx.coroutines.delay
 
 @Composable
 fun MovieRouletteScreen(
@@ -44,7 +52,9 @@ fun MovieRouletteScreen(
     onNavigateToDetails: (String) -> Unit,
     httpClient: HttpClient,
     tokenManager: TokenManager,
-    viewModelFactory: ViewModelFactory
+    viewModelFactory: ViewModelFactory,
+    onShowSummary: () -> Unit = {},
+    onShowPreferences: () -> Unit = {}
 ) {
     val viewModel: RouletteViewModel = viewModel(factory = viewModelFactory)
     
@@ -53,6 +63,55 @@ fun MovieRouletteScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val swipeState by viewModel.swipeState.collectAsState()
+    val blindMode by viewModel.blindMode.collectAsState()
+    val sessionStats by viewModel.sessionStats.collectAsState()
+    val totalSwipes by viewModel.totalSwipes.collectAsState()
+    val progressPercentage = remember(totalSwipes) { viewModel.getProgressPercentage() }
+    val preferenceInsights by viewModel.preferenceInsights.collectAsState()
+    
+    // Charger les insights au montage si on a assez de swipes
+    LaunchedEffect(totalSwipes) {
+        if (totalSwipes >= 10 && preferenceInsights == null) {
+            viewModel.loadPreferenceInsights()
+        }
+    }
+    
+    val context = LocalContext.current
+    
+    // Fonction helper pour le feedback haptique (stabilisée avec remember)
+    val performHaptic = remember(context) {
+        {
+            try {
+                val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    vibrator?.vibrate(VibrationEffect.createOneShot(50, VibrationEffect.DEFAULT_AMPLITUDE))
+                } else {
+                    @Suppress("DEPRECATION")
+                    vibrator?.vibrate(50)
+                }
+            } catch (e: Exception) {
+                // Ignore si le vibrator n'est pas disponible
+            }
+        }
+    }
+    
+    // Afficher le résumé après 10 swipes (automatiquement)
+    var lastSummaryShown by remember { mutableStateOf(0) }
+    LaunchedEffect(sessionStats.totalSwipes) {
+        val currentTotal = sessionStats.totalSwipes
+        println("📊 Résumé check: currentTotal=$currentTotal, lastSummaryShown=$lastSummaryShown")
+        // Afficher le résumé tous les 10 swipes
+        if (currentTotal > 0 && currentTotal >= 10 && currentTotal > lastSummaryShown) {
+            // Vérifier si c'est un multiple de 10
+            if (currentTotal % 10 == 0) {
+                println("✅ Affichage du résumé pour $currentTotal swipes")
+                lastSummaryShown = currentTotal
+                // Délai pour éviter l'affichage immédiat
+                kotlinx.coroutines.delay(800)
+                onShowSummary()
+            }
+        }
+    }
     
     // Animations
     val offsetX by animateFloatAsState(
@@ -92,14 +151,29 @@ fun MovieRouletteScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onNavigateBack) {
+                // Bouton retour (gauche)
+                IconButton(
+                    onClick = { 
+                        println("🔙 Bouton retour cliqué - appel de onNavigateBack()")
+                        performHaptic()
+                        try {
+                            onNavigateBack()
+                            println("✅ onNavigateBack() appelé avec succès")
+                        } catch (e: Exception) {
+                            println("❌ Erreur lors de onNavigateBack(): ${e.message}")
+                        }
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(
                         Icons.Default.ArrowBack,
                         contentDescription = "Retour",
-                        tint = Color.White
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp)
                     )
                 }
                 
+                // Titre (centre)
                 Text(
                     text = "Movie Roulette",
                     fontSize = 20.sp,
@@ -107,12 +181,70 @@ fun MovieRouletteScreen(
                     color = Color.White
                 )
                 
-                IconButton(onClick = { /* Settings */ }) {
-                    Icon(
-                        Icons.Default.Settings,
-                        contentDescription = "Paramètres",
-                        tint = Color.White
-                    )
+                // Boutons d'action (droite)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Bouton pour afficher le résumé (AVANT l'icône œil)
+                    if (sessionStats.totalSwipes > 0 || totalSwipes > 0) {
+                        IconButton(
+                            onClick = { 
+                                performHaptic()
+                                println("📊 Bouton résumé cliqué - totalSwipes: $totalSwipes, sessionStats.totalSwipes: ${sessionStats.totalSwipes}")
+                                println("📊 Likes: ${sessionStats.likes}, Dislikes: ${sessionStats.dislikes}")
+                                try {
+                                    onShowSummary()
+                                    println("✅ onShowSummary() appelé avec succès")
+                                } catch (e: Exception) {
+                                    println("❌ Erreur lors de onShowSummary(): ${e.message}")
+                                }
+                            },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.BarChart,
+                                contentDescription = "Résumé de session",
+                                tint = Color(0xFF6B4CE5),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                    
+                    // Toggle Blind Mode (icône œil)
+                    IconButton(
+                        onClick = { 
+                            println("👁️ Toggle Blind Mode cliqué - état actuel: $blindMode")
+                            performHaptic()
+                            viewModel.toggleBlindMode()
+                            println("✅ Blind Mode changé - nouvel état: ${viewModel.blindMode.value}")
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            if (blindMode) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                            contentDescription = "Mode Blind",
+                            tint = if (blindMode) Color(0xFF6B4CE5) else Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    
+                    // Bouton pour voir le profil de préférences IA (remplace Settings)
+                    if (totalSwipes >= 10) {
+                        IconButton(
+                            onClick = { 
+                                performHaptic()
+                                println("🤖 Profil IA cliqué - totalSwipes: $totalSwipes")
+                                viewModel.loadPreferenceInsights()
+                                onShowPreferences()
+                            },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Info,
+                                contentDescription = "Profil IA",
+                                tint = if (preferenceInsights != null) Color(0xFF6B4CE5) else Color.White,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
                 }
             }
             
@@ -171,6 +303,8 @@ fun MovieRouletteScreen(
                         nextMovie?.let { movie ->
                             MovieCard(
                                 movie = movie,
+                                blindMode = blindMode,
+                                preferenceInsights = preferenceInsights,
                                 modifier = Modifier
                                     .size(width = 320.dp, height = 580.dp)
                                     .scale(0.95f)
@@ -188,6 +322,11 @@ fun MovieRouletteScreen(
                             
                             MovieCard(
                                 movie = movie,
+                                blindMode = blindMode,
+                                preferenceInsights = preferenceInsights,
+                                onRevealTitle = {
+                                    performHaptic()
+                                },
                                 modifier = Modifier
                                     .size(width = 320.dp, height = 580.dp)
                                     .pointerInput(movie.id) {
@@ -195,6 +334,7 @@ fun MovieRouletteScreen(
                                             onDragStart = {
                                                 // Réinitialiser l'offset au début d'un nouveau geste de drag
                                                 viewModel.updateSwipeState(0f, 0f)
+                                                performHaptic()
                                                 println("🎯 Drag started for movie: ${movie.id}")
                                             },
                                             onDragEnd = {
@@ -203,6 +343,7 @@ fun MovieRouletteScreen(
                                                 val currentMovie = viewModel.currentMovie.value
                                                 if (currentMovie != null && currentMovie.id == movie.id) {
                                                     viewModel.handleSwipeEnd(movie)
+                                                    performHaptic()
                                                 } else {
                                                     // Si le film a changé pendant le drag, réinitialiser
                                                     viewModel.resetSwipeState()
@@ -211,6 +352,11 @@ fun MovieRouletteScreen(
                                         ) { change, dragAmount ->
                                             // Ajouter le déplacement relatif à l'offset actuel (accumulation)
                                             viewModel.addToSwipeState(dragAmount.x, dragAmount.y)
+                                            
+                                            // Feedback haptique pendant le drag si on dépasse le seuil
+                                            if (kotlin.math.abs(viewModel.swipeState.value.offsetX) > 50) {
+                                                performHaptic()
+                                            }
                                         }
                                     }
                                     .offset(x = offsetX.dp, y = offsetY.dp)
@@ -246,6 +392,43 @@ fun MovieRouletteScreen(
                 }
             }
             
+            // Jauge de progression
+            if (totalSwipes > 0) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "🔥 Ton profil cinéma se précise…",
+                            fontSize = 12.sp,
+                            color = Color.White.copy(alpha = 0.8f)
+                        )
+                        Text(
+                            text = "${(progressPercentage * 100).toInt()}%",
+                            fontSize = 12.sp,
+                            color = Color.White.copy(alpha = 0.8f),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    LinearProgressIndicator(
+                        progress = progressPercentage,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(2.dp)),
+                        color = Color(0xFF6B4CE5),
+                        trackColor = Color.White.copy(alpha = 0.2f)
+                    )
+                }
+            }
+            
             // Actions rapides
             Row(
                 modifier = Modifier
@@ -256,7 +439,10 @@ fun MovieRouletteScreen(
             ) {
                 IconButton(
                     onClick = {
-                        currentMovie?.let { viewModel.swipeMovie(it, SwipeAction.DISLIKE) }
+                        currentMovie?.let {
+                            performHaptic()
+                            viewModel.swipeMovie(it, SwipeAction.DISLIKE)
+                        }
                     },
                     modifier = Modifier.size(60.dp)
                 ) {
@@ -272,7 +458,10 @@ fun MovieRouletteScreen(
                 
                 IconButton(
                     onClick = {
-                        currentMovie?.let { onNavigateToDetails(it.id) }
+                        currentMovie?.let {
+                            performHaptic()
+                            onNavigateToDetails(it.id)
+                        }
                     },
                     modifier = Modifier.size(50.dp)
                 ) {
@@ -288,7 +477,10 @@ fun MovieRouletteScreen(
                 
                 IconButton(
                     onClick = {
-                        currentMovie?.let { viewModel.swipeMovie(it, SwipeAction.LIKE) }
+                        currentMovie?.let {
+                            performHaptic()
+                            viewModel.swipeMovie(it, SwipeAction.LIKE)
+                        }
                     },
                     modifier = Modifier.size(60.dp)
                 ) {
@@ -307,8 +499,18 @@ fun MovieRouletteScreen(
 @Composable
 fun MovieCard(
     movie: Movie,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    blindMode: Boolean = false,
+    onRevealTitle: () -> Unit = {},
+    preferenceInsights: tn.esprit.MOVIQ.Models.PreferenceInsights? = null
 ) {
+    var isTitleRevealed by remember(movie.id, blindMode) { mutableStateOf(!blindMode) }
+    
+    // Réinitialiser l'état de révélation quand le mode blind change ou le film change
+    LaunchedEffect(blindMode, movie.id) {
+        isTitleRevealed = !blindMode
+    }
+    
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
@@ -316,15 +518,40 @@ fun MovieCard(
     ) {
         Column {
             // Poster
-            AsyncImage(
-                model = movie.posterUrl,
-                contentDescription = movie.title,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(480.dp)
-                    .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)),
-                contentScale = ContentScale.Crop
-            )
+            Box(modifier = Modifier.fillMaxWidth()) {
+                AsyncImage(
+                    model = movie.posterUrl,
+                    contentDescription = movie.title,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(480.dp)
+                        .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)),
+                    contentScale = ContentScale.Crop
+                )
+                
+                // Tags émotionnels en overlay
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    getEmotionalTags(movie, preferenceInsights).take(3).forEach { tag ->
+                        Text(
+                            text = tag,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            modifier = Modifier
+                                .background(
+                                    Color(0xFF6B4CE5).copy(alpha = 0.85f),
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
             
             // Infos
             Column(
@@ -333,12 +560,46 @@ fun MovieCard(
                     .background(Color(0xFF1a1a2e))
                     .padding(16.dp)
             ) {
+                // Phrase d'accroche IA
                 Text(
-                    text = movie.title,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    text = generateHookPhrase(movie, preferenceInsights),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF6B4CE5),
+                    modifier = Modifier.padding(bottom = 8.dp)
                 )
+                
+                // Titre (masqué en mode Blind)
+                if (blindMode && !isTitleRevealed) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "???",
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            modifier = Modifier
+                                .clickable {
+                                    isTitleRevealed = true
+                                    onRevealTitle()
+                                }
+                        )
+                        Text(
+                            text = "(Cliquez pour révéler)",
+                            fontSize = 10.sp,
+                            color = Color.White.copy(alpha = 0.6f)
+                        )
+                    }
+                } else {
+                    Text(
+                        text = movie.title,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
                 
                 Spacer(modifier = Modifier.height(8.dp))
                 
@@ -347,23 +608,30 @@ fun MovieCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Genres
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        movie.genres.take(2).forEach { genre ->
-                            Text(
-                                text = genre,
-                                fontSize = 12.sp,
-                                color = Color.White,
-                                modifier = Modifier
-                                    .background(
-                                        Color.White.copy(alpha = 0.2f),
-                                        RoundedCornerShape(8.dp)
-                                    )
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
+                    // Genres + Durée
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            movie.genres.take(2).forEach { genre ->
+                                Text(
+                                    text = genre,
+                                    fontSize = 12.sp,
+                                    color = Color.White,
+                                    modifier = Modifier
+                                        .background(
+                                            Color.White.copy(alpha = 0.2f),
+                                            RoundedCornerShape(8.dp)
+                                        )
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
                         }
+                        Text(
+                            text = "${movie.duration} min",
+                            fontSize = 11.sp,
+                            color = Color.White.copy(alpha = 0.7f)
+                        )
                     }
                     
                     // Rating
@@ -397,5 +665,125 @@ fun MovieCard(
             }
         }
     }
+}
+
+// Fonction pour générer les tags émotionnels basés sur le film et les insights IA
+fun getEmotionalTags(movie: Movie, insights: tn.esprit.MOVIQ.Models.PreferenceInsights? = null): List<String> {
+    val tags = mutableListOf<String>()
+    
+    // Si on a des insights IA, prioriser les genres préférés
+    if (insights != null && insights.preferredGenres.isNotEmpty()) {
+        movie.genres.forEach { genre ->
+            if (insights.preferredGenres.any { it.equals(genre, ignoreCase = true) }) {
+                when (genre.lowercase()) {
+                    "action", "adventure" -> tags.add("⚡ Épique")
+                    "romance", "drama" -> tags.add("💕 Romantique")
+                    "comedy" -> tags.add("😄 Feel-good")
+                    "thriller", "horror" -> tags.add("🧠 Mind-blowing")
+                    "sci-fi", "fantasy" -> tags.add("🚀 Futuriste")
+                    "drama" -> tags.add("🎭 Intense")
+                }
+            }
+        }
+        
+        // Ajouter un tag basé sur la tonalité préférée
+        when (insights.preferredTone.lowercase()) {
+            "feel-good" -> tags.add("😊 Feel-good")
+            "dark" -> tags.add("🌑 Sombre")
+            "intense" -> tags.add("🔥 Intense")
+            "light" -> tags.add("✨ Léger")
+        }
+    }
+    
+    // Basé sur les genres (fallback si pas d'insights)
+    if (tags.isEmpty()) {
+        movie.genres.forEach { genre ->
+            when (genre.lowercase()) {
+                "action", "adventure" -> tags.add("⚡ Épique")
+                "romance", "drama" -> tags.add("💕 Romantique")
+                "comedy" -> tags.add("😄 Feel-good")
+                "thriller", "horror" -> tags.add("🧠 Mind-blowing")
+                "sci-fi", "fantasy" -> tags.add("🚀 Futuriste")
+                "drama" -> tags.add("🎭 Intense")
+            }
+        }
+    }
+    
+    // Basé sur la note
+    when {
+        movie.rating >= 8.0 -> tags.add("⭐ Exceptionnel")
+        movie.rating >= 7.0 -> tags.add("✨ Recommandé")
+        movie.rating < 5.0 -> tags.add("🎲 Surprise")
+    }
+    
+    // Tags par défaut si aucun
+    if (tags.isEmpty()) {
+        tags.addAll(listOf("🎬 À découvrir", "🔥 Populaire", "💫 Unique"))
+    }
+    
+    return tags.distinct().take(3)
+}
+
+// Fonction pour générer une phrase d'accroche basée sur le film et les insights IA
+fun generateHookPhrase(movie: Movie, insights: tn.esprit.MOVIQ.Models.PreferenceInsights? = null): String {
+    val phrases = mutableListOf<String>()
+    
+    // Si on a des insights IA, personnaliser la phrase
+    if (insights != null) {
+        // Vérifier si le film correspond aux genres préférés
+        val matchesPreferredGenres = movie.genres.any { genre ->
+            insights.preferredGenres.any { it.equals(genre, ignoreCase = true) }
+        }
+        
+        if (matchesPreferredGenres) {
+            when {
+                insights.preferredTone.lowercase() == "feel-good" -> 
+                    phrases.add("Un film feel-good qui correspond à vos goûts !")
+                insights.preferredTone.lowercase() == "dark" -> 
+                    phrases.add("Un film sombre qui devrait vous plaire.")
+                insights.preferredTone.lowercase() == "intense" -> 
+                    phrases.add("Une expérience intense qui correspond à vos préférences.")
+                else -> 
+                    phrases.add("Un film qui correspond à vos goûts !")
+            }
+        }
+        
+        // Utiliser les thèmes préférés
+        if (insights.preferredThemes.isNotEmpty()) {
+            val matchingTheme = insights.preferredThemes.firstOrNull { theme ->
+                movie.genres.any { genre -> genre.equals(theme, ignoreCase = true) || genre.contains(theme, ignoreCase = true) }
+            }
+            if (matchingTheme != null) {
+                phrases.add("Un film ${matchingTheme.lowercase()} qui devrait vous plaire.")
+            }
+        }
+    }
+    
+    // Phrases basées sur les genres (fallback ou complément)
+    movie.genres.forEach { genre ->
+        when (genre.lowercase()) {
+            "thriller" -> phrases.add("Un thriller qui va jouer avec vos nerfs.")
+            "romance" -> phrases.add("Une histoire d'amour qui vous touchera.")
+            "comedy" -> phrases.add("Un film qui vous fera rire aux éclats.")
+            "action" -> phrases.add("De l'action à chaque seconde.")
+            "horror" -> phrases.add("Préparez-vous à frissonner.")
+            "drama" -> phrases.add("Une émotion intense vous attend.")
+            "sci-fi" -> phrases.add("Un voyage dans le futur.")
+        }
+    }
+    
+    // Phrases basées sur la note
+    when {
+        movie.rating >= 8.5 -> phrases.add("Un chef-d'œuvre à ne pas manquer.")
+        movie.rating >= 7.5 -> phrases.add("Un film qui vaut le détour.")
+        movie.rating >= 6.5 -> phrases.add("Une surprise agréable vous attend.")
+    }
+    
+    // Phrase par défaut
+    if (phrases.isEmpty()) {
+        phrases.add("Découvrez ce film qui pourrait vous plaire.")
+    }
+    
+    return phrases.first()
 }
 
