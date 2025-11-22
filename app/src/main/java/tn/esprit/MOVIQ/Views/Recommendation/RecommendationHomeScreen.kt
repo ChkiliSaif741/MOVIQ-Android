@@ -392,7 +392,7 @@ private fun QuickActionGrid(navController: NavController, isAppeared: Boolean) {
                 title = "Roulette",
                 subtitle = "Swipe & découvre",
                 gradient = listOf(Color(0xFF6B4CE5), Color(0xFF1a1a2e)),
-                onClick = { navController.navigate("roulette") }
+                onClick = { navController.navigate("roulette_entry") }
             )
         }
     }

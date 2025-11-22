@@ -1,50 +1,68 @@
 package tn.esprit.MOVIQ.Views.Roulette
 
+import android.content.Context
+import android.os.VibrationEffect
+import android.os.Vibrator
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import io.ktor.client.HttpClient
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.Models.SwipeAction
 import tn.esprit.MOVIQ.ModelViews.Roulette.RouletteViewModel
-import tn.esprit.MOVIQ.services.RouletteService
+import tn.esprit.MOVIQ.services.RecommendationService
 import tn.esprit.MOVIQ.utils.TokenManager
 import tn.esprit.MOVIQ.utils.ViewModelFactory
-import io.ktor.client.HttpClient
-import androidx.compose.ui.geometry.Offset
-import android.os.Vibrator
-import android.os.VibrationEffect
-import android.content.Context
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @Composable
 fun MovieRouletteScreen(
@@ -57,7 +75,7 @@ fun MovieRouletteScreen(
     onShowPreferences: () -> Unit = {}
 ) {
     val viewModel: RouletteViewModel = viewModel(factory = viewModelFactory)
-    
+
     val currentMovie by viewModel.currentMovie.collectAsState()
     val nextMovie by viewModel.nextMovie.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
@@ -68,52 +86,61 @@ fun MovieRouletteScreen(
     val totalSwipes by viewModel.totalSwipes.collectAsState()
     val progressPercentage = remember(totalSwipes) { viewModel.getProgressPercentage() }
     val preferenceInsights by viewModel.preferenceInsights.collectAsState()
-    
-    // Charger les insights au montage si on a assez de swipes
+    val aiRecommendations by viewModel.aiRecommendations.collectAsState()
+    val isLoadingRecommendations by viewModel.isLoadingRecommendations.collectAsState()
+
+    // État pour afficher la Surprise Box
+    var showSurpriseBox by remember { mutableStateOf(false) }
+    var lastSurpriseBoxShown by remember { mutableStateOf(0) }
+
+    // Charger les insights si assez de swipes
     LaunchedEffect(totalSwipes) {
         if (totalSwipes >= 10 && preferenceInsights == null) {
             viewModel.loadPreferenceInsights()
         }
     }
-    
+
     val context = LocalContext.current
-    
-    // Fonction helper pour le feedback haptique (stabilisée avec remember)
+
+    // Haptique
     val performHaptic = remember(context) {
         {
             try {
                 val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                    vibrator?.vibrate(VibrationEffect.createOneShot(50, VibrationEffect.DEFAULT_AMPLITUDE))
+                    vibrator?.vibrate(
+                        VibrationEffect.createOneShot(
+                            50,
+                            VibrationEffect.DEFAULT_AMPLITUDE
+                        )
+                    )
                 } else {
                     @Suppress("DEPRECATION")
                     vibrator?.vibrate(50)
                 }
-            } catch (e: Exception) {
-                // Ignore si le vibrator n'est pas disponible
+            } catch (_: Exception) {
             }
         }
     }
-    
-    // Afficher le résumé après 10 swipes (automatiquement)
-    var lastSummaryShown by remember { mutableStateOf(0) }
+
+    // Surprise Box tous les 10 swipes
     LaunchedEffect(sessionStats.totalSwipes) {
         val currentTotal = sessionStats.totalSwipes
-        println("📊 Résumé check: currentTotal=$currentTotal, lastSummaryShown=$lastSummaryShown")
-        // Afficher le résumé tous les 10 swipes
-        if (currentTotal > 0 && currentTotal >= 10 && currentTotal > lastSummaryShown) {
-            // Vérifier si c'est un multiple de 10
+        if (currentTotal > 0 && currentTotal >= 10 && currentTotal > lastSurpriseBoxShown) {
             if (currentTotal % 10 == 0) {
-                println("✅ Affichage du résumé pour $currentTotal swipes")
-                lastSummaryShown = currentTotal
-                // Délai pour éviter l'affichage immédiat
-                kotlinx.coroutines.delay(800)
-                onShowSummary()
+                lastSurpriseBoxShown = currentTotal
+                // Charger les insights et recommandations
+                if (preferenceInsights == null) {
+                    viewModel.loadPreferenceInsights()
+                }
+                viewModel.loadAIRecommendations(5)
+                delay(500)
+                showSurpriseBox = true
             }
         }
     }
-    
-    // Animations
+
+    // Animations de swipe
     val offsetX by animateFloatAsState(
         targetValue = swipeState.offsetX,
         animationSpec = tween(300),
@@ -129,372 +156,776 @@ fun MovieRouletteScreen(
         animationSpec = tween(300),
         label = "rotation"
     )
-    
+
+    // Fond cinéma premium : sombre, subtil, sans néon violent
+    val bgTransition = rememberInfiniteTransition(label = "bgCinema")
+    val bgShift by bgTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 700f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(18000, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "bgShift"
+    )
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
-                Brush.verticalGradient(
+                Brush.linearGradient(
                     colors = listOf(
-                        Color(0xFF6B4CE5),
-                        Color(0xFF1a1a2e)
-                    )
+                        Color(0xFF05040A),
+                        Color(0xFF090013),
+                        Color(0xFF14021E)
+                    ),
+                    start = Offset.Zero,
+                    end = Offset(bgShift, bgShift)
                 )
             )
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            // Header
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Bouton retour (gauche)
-                IconButton(
-                    onClick = { 
-                        println("🔙 Bouton retour cliqué - appel de onNavigateBack()")
-                        performHaptic()
-                        try {
-                            onNavigateBack()
-                            println("✅ onNavigateBack() appelé avec succès")
-                        } catch (e: Exception) {
-                            println("❌ Erreur lors de onNavigateBack(): ${e.message}")
-                        }
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        Icons.Default.ArrowBack,
-                        contentDescription = "Retour",
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
+        // Légère bande plus sombre en bas (cinéma)
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(140.dp)
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            Color.Black.copy(alpha = 0.9f)
+                        )
+                    )
+                )
+        )
+
+        // Header IA & Progress
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 28.dp, start = 20.dp, end = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            AIHeaderRibbon(
+                totalSwipes = totalSwipes,
+                hasInsights = preferenceInsights != null
+            )
+
+            if (totalSwipes > 0) {
+                ProgressBarView(
+                    progressPercentage = progressPercentage
+                )
+            }
+        }
+
+        // Zone centrale : cartes / états
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    top = 140.dp,     // espace sous le header
+                    bottom = 120.dp,  // espace pour boutons
+                    start = 20.dp,
+                    end = 20.dp
+                )
+            ,
+            contentAlignment = Alignment.Center
+        ) {
+            when {
+                isLoading -> {
+                    LoadingState()
+                }
+
+                errorMessage != null || currentMovie == null -> {
+                    EmptyStateCard(
+                        errorMessage = errorMessage,
+                        onNavigateBack = onNavigateBack
                     )
                 }
-                
-                // Titre (centre)
-                Text(
-                    text = "Movie Roulette",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                
-                // Boutons d'action (droite)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Bouton pour afficher le résumé (AVANT l'icône œil)
-                    if (sessionStats.totalSwipes > 0 || totalSwipes > 0) {
-                        IconButton(
-                            onClick = { 
-                                performHaptic()
-                                println("📊 Bouton résumé cliqué - totalSwipes: $totalSwipes, sessionStats.totalSwipes: ${sessionStats.totalSwipes}")
-                                println("📊 Likes: ${sessionStats.likes}, Dislikes: ${sessionStats.dislikes}")
-                                try {
-                                    onShowSummary()
-                                    println("✅ onShowSummary() appelé avec succès")
-                                } catch (e: Exception) {
-                                    println("❌ Erreur lors de onShowSummary(): ${e.message}")
-                                }
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.BarChart,
-                                contentDescription = "Résumé de session",
-                                tint = Color(0xFF6B4CE5),
-                                modifier = Modifier.size(24.dp)
-                            )
+
+                currentMovie != null -> {
+                    // Carte suivante (derrière)
+                    nextMovie?.let { movie ->
+                        val nextCardScale = remember(offsetX) {
+                            0.95f - (kotlin.math.min(kotlin.math.abs(offsetX) / 2000f, 0.05f))
                         }
-                    }
-                    
-                    // Toggle Blind Mode (icône œil)
-                    IconButton(
-                        onClick = { 
-                            println("👁️ Toggle Blind Mode cliqué - état actuel: $blindMode")
-                            performHaptic()
-                            viewModel.toggleBlindMode()
-                            println("✅ Blind Mode changé - nouvel état: ${viewModel.blindMode.value}")
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            if (blindMode) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = "Mode Blind",
-                            tint = if (blindMode) Color(0xFF6B4CE5) else Color.White,
-                            modifier = Modifier.size(24.dp)
+                        val nextCardAlpha = remember(offsetX) {
+                            0.35f + (kotlin.math.min(kotlin.math.abs(offsetX) / 1000f, 0.25f))
+                        }
+                        val nextCardOffset = remember(offsetX) {
+                            20f - (kotlin.math.min(kotlin.math.abs(offsetX) / 24f, 20f))
+                        }
+
+                        MovieCard(
+                            movie = movie,
+                            blindMode = blindMode,
+                            preferenceInsights = preferenceInsights,
+                            modifier = Modifier
+                                .size(width = 300.dp, height = 480.dp)
+                                .scale(nextCardScale)
+                                .alpha(nextCardAlpha)
+                                .offset(y = nextCardOffset.dp)
                         )
                     }
-                    
-                    // Bouton pour voir le profil de préférences IA (remplace Settings)
-                    if (totalSwipes >= 10) {
-                        IconButton(
-                            onClick = { 
+
+                    // Carte principale
+                    currentMovie?.let { movie ->
+                        LaunchedEffect(movie.id) {
+                            viewModel.resetSwipeState()
+                        }
+
+                        val mainCardScale = remember(offsetX) {
+                            1.0f - (kotlin.math.min(kotlin.math.abs(offsetX) / 1050f, 0.06f))
+                        }
+                        val mainCardAlpha = remember(offsetX) {
+                            1.0f - (kotlin.math.min(kotlin.math.abs(offsetX) / 520f, 0.25f))
+                        }
+
+                        MovieCard(
+                            movie = movie,
+                            blindMode = blindMode,
+                            preferenceInsights = preferenceInsights,
+                            onRevealTitle = {
                                 performHaptic()
-                                println("🤖 Profil IA cliqué - totalSwipes: $totalSwipes")
-                                viewModel.loadPreferenceInsights()
-                                onShowPreferences()
                             },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.Info,
-                                contentDescription = "Profil IA",
-                                tint = if (preferenceInsights != null) Color(0xFF6B4CE5) else Color.White,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                }
-            }
-            
-            // Zone des cartes
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                when {
-                    isLoading -> {
-                        CircularProgressIndicator(color = Color.White)
-                    }
-                    errorMessage != null || currentMovie == null -> {
-                        // Afficher un message d'erreur avec un bouton pour revenir
-                        Column(
-                            modifier = Modifier.padding(32.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                Icons.Default.Movie,
-                                contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.7f),
-                                modifier = Modifier.size(64.dp)
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text(
-                                text = errorMessage ?: "Aucun film disponible",
-                                color = Color.White,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Vous avez peut-être swipé tous les films disponibles !",
-                                color = Color.White.copy(alpha = 0.7f),
-                                fontSize = 14.sp,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
-                            Spacer(modifier = Modifier.height(24.dp))
-                            Button(
-                                onClick = onNavigateBack,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFF6B4CE5)
-                                )
-                            ) {
-                                Text("Retour", color = Color.White)
-                            }
-                        }
-                    }
-                    currentMovie != null -> {
-                        // Carte suivante (en arrière)
-                        nextMovie?.let { movie ->
-                            MovieCard(
-                                movie = movie,
-                                blindMode = blindMode,
-                                preferenceInsights = preferenceInsights,
-                                modifier = Modifier
-                                    .size(width = 320.dp, height = 580.dp)
-                                    .scale(0.95f)
-                                    .alpha(0.7f)
-                                    .offset(y = 20.dp)
-                            )
-                        }
-                        
-                        // Carte principale
-                        currentMovie?.let { movie ->
-                            // Réinitialiser l'offset quand le film change
-                            LaunchedEffect(movie.id) {
-                                viewModel.resetSwipeState()
-                            }
-                            
-                            MovieCard(
-                                movie = movie,
-                                blindMode = blindMode,
-                                preferenceInsights = preferenceInsights,
-                                onRevealTitle = {
-                                    performHaptic()
-                                },
-                                modifier = Modifier
-                                    .size(width = 320.dp, height = 580.dp)
-                                    .pointerInput(movie.id) {
-                                        detectDragGestures(
-                                            onDragStart = {
-                                                // Réinitialiser l'offset au début d'un nouveau geste de drag
-                                                viewModel.updateSwipeState(0f, 0f)
+                            modifier = Modifier
+                                .size(width = 310.dp, height = 520.dp)
+                                .scale(mainCardScale)
+                                .alpha(mainCardAlpha)
+                                .pointerInput(movie.id) {
+                                    detectDragGestures(
+                                        onDragStart = {
+                                            viewModel.updateSwipeState(0f, 0f)
+                                            performHaptic()
+                                        },
+                                        onDragEnd = {
+                                            val current = viewModel.currentMovie.value
+                                            if (current != null && current.id == movie.id) {
+                                                viewModel.handleSwipeEnd(movie)
                                                 performHaptic()
-                                                println("🎯 Drag started for movie: ${movie.id}")
-                                            },
-                                            onDragEnd = {
-                                                println("🎯 Drag ended. OffsetX: ${viewModel.swipeState.value.offsetX}, OffsetY: ${viewModel.swipeState.value.offsetY}")
-                                                // Vérifier que le film correspond toujours au film actuel avant de traiter le swipe
-                                                val currentMovie = viewModel.currentMovie.value
-                                                if (currentMovie != null && currentMovie.id == movie.id) {
-                                                    viewModel.handleSwipeEnd(movie)
-                                                    performHaptic()
-                                                } else {
-                                                    // Si le film a changé pendant le drag, réinitialiser
-                                                    viewModel.resetSwipeState()
-                                                }
-                                            }
-                                        ) { change, dragAmount ->
-                                            // Ajouter le déplacement relatif à l'offset actuel (accumulation)
-                                            viewModel.addToSwipeState(dragAmount.x, dragAmount.y)
-                                            
-                                            // Feedback haptique pendant le drag si on dépasse le seuil
-                                            if (kotlin.math.abs(viewModel.swipeState.value.offsetX) > 50) {
-                                                performHaptic()
+                                            } else {
+                                                viewModel.resetSwipeState()
                                             }
                                         }
+                                    ) { change, dragAmount ->
+                                        viewModel.addToSwipeState(dragAmount.x, dragAmount.y)
+
+                                        if (kotlin.math.abs(viewModel.swipeState.value.offsetX) > 50) {
+                                            performHaptic()
+                                        }
                                     }
-                                    .offset(x = offsetX.dp, y = offsetY.dp)
-                                    .rotate(rotation)
-                            )
-                            
-                            // Badge LIKE/NOPE
-                            if (kotlin.math.abs(offsetX) > 50) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.Center)
-                                        .offset(
-                                            x = if (offsetX > 0) 120.dp else (-120).dp,
-                                            y = (-200).dp
-                                        )
-                                ) {
-                                    Text(
-                                        text = if (offsetX > 0) "LIKE ❤️" else "NOPE 👎",
-                                        fontSize = 32.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (offsetX > 0) Color.Green else Color.Red,
-                                        modifier = Modifier
-                                            .background(
-                                                Color.White.copy(alpha = 0.9f),
-                                                RoundedCornerShape(10.dp)
-                                            )
-                                            .padding(16.dp)
-                                    )
                                 }
-                            }
+                                .offset(
+                                    x = offsetX.dp,
+                                    y = (offsetY + 50).dp   // Décale vers le bas
+                                )
+                                .rotate(rotation)
+                        )
+
+                        // Badge swipe overlay (LIKE / NOPE) façon carte, pas néon
+                        if (kotlin.math.abs(offsetX) > 50) {
+                            val isLike = offsetX > 0
+                            SwipeBadgeOverlay(isLike = isLike)
                         }
                     }
-                }
-            }
-            
-            // Jauge de progression
-            if (totalSwipes > 0) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "🔥 Ton profil cinéma se précise…",
-                            fontSize = 12.sp,
-                            color = Color.White.copy(alpha = 0.8f)
-                        )
-                        Text(
-                            text = "${(progressPercentage * 100).toInt()}%",
-                            fontSize = 12.sp,
-                            color = Color.White.copy(alpha = 0.8f),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    LinearProgressIndicator(
-                        progress = progressPercentage,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(4.dp)
-                            .clip(RoundedCornerShape(2.dp)),
-                        color = Color(0xFF6B4CE5),
-                        trackColor = Color.White.copy(alpha = 0.2f)
-                    )
-                }
-            }
-            
-            // Actions rapides
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 40.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = {
-                        currentMovie?.let {
-                            performHaptic()
-                            viewModel.swipeMovie(it, SwipeAction.DISLIKE)
-                        }
-                    },
-                    modifier = Modifier.size(60.dp)
-                ) {
-                    Icon(
-                        Icons.Default.Close,
-                        contentDescription = "Dislike",
-                        tint = Color.Red,
-                        modifier = Modifier.size(50.dp)
-                    )
-                }
-                
-                Spacer(modifier = Modifier.width(40.dp))
-                
-                IconButton(
-                    onClick = {
-                        currentMovie?.let {
-                            performHaptic()
-                            onNavigateToDetails(it.id)
-                        }
-                    },
-                    modifier = Modifier.size(50.dp)
-                ) {
-                    Icon(
-                        Icons.Default.Info,
-                        contentDescription = "Détails",
-                        tint = Color.Blue,
-                        modifier = Modifier.size(40.dp)
-                    )
-                }
-                
-                Spacer(modifier = Modifier.width(40.dp))
-                
-                IconButton(
-                    onClick = {
-                        currentMovie?.let {
-                            performHaptic()
-                            viewModel.swipeMovie(it, SwipeAction.LIKE)
-                        }
-                    },
-                    modifier = Modifier.size(60.dp)
-                ) {
-                    Icon(
-                        Icons.Default.Favorite,
-                        contentDescription = "Like",
-                        tint = Color.Green,
-                        modifier = Modifier.size(50.dp)
-                    )
                 }
             }
         }
+
+        // Boutons flottants haut droite
+        TopFloatingButtons(
+            onNavigateBack = {
+                performHaptic()
+                onNavigateBack()
+            },
+            onShowSummary = {
+                performHaptic()
+                onShowSummary()
+            },
+            onToggleBlindMode = {
+                performHaptic()
+                viewModel.toggleBlindMode()
+            },
+            onShowPreferences = {
+                performHaptic()
+                viewModel.loadPreferenceInsights()
+                onShowPreferences()
+            },
+            sessionStats = sessionStats,
+            totalSwipes = totalSwipes,
+            blindMode = blindMode,
+            preferenceInsights = preferenceInsights,
+            modifier = Modifier.align(Alignment.TopEnd)
+        )
+
+        // Boutons flottants bas centre
+        BottomFloatingButtons(
+            onDislike = {
+                currentMovie?.let {
+                    performHaptic()
+                    viewModel.swipeMovie(it, SwipeAction.DISLIKE)
+                }
+            },
+            onShowDetails = {
+                currentMovie?.let {
+                    performHaptic()
+                    onNavigateToDetails(it.id)
+                }
+            },
+            onLike = {
+                currentMovie?.let {
+                    performHaptic()
+                    viewModel.swipeMovie(it, SwipeAction.LIKE)
+                }
+            },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
+        
+        // Surprise Box Pop-Corn
+        if (showSurpriseBox) {
+            val scope = rememberCoroutineScope()
+            
+            PopCornSurpriseBox(
+                preferenceInsights = preferenceInsights,
+                recommendedMovies = if (isLoadingRecommendations) emptyList() else aiRecommendations,
+                onDismiss = {
+                    showSurpriseBox = false
+                },
+                onAddToWatchlist = { movie ->
+                    // Ajouter à la watchlist "watchlist" (créée automatiquement si n'existe pas)
+                    scope.launch(Dispatchers.IO) {
+                        try {
+                            val token = tokenManager.getAccessToken()
+                            if (token != null) {
+                                val recommendationService = RecommendationService(httpClient)
+                                recommendationService.addMovieToWatchlist(
+                                    token,
+                                    tn.esprit.MOVIQ.Models.AddToWatchlistRequest(
+                                        movieId = movie.id,
+                                        watchlistName = "watchlist"
+                                    )
+                                )
+                                println("✅ Film ajouté à la watchlist: ${movie.title}")
+                            }
+                        } catch (e: Exception) {
+                            println("❌ Erreur lors de l'ajout à la watchlist: ${e.message}")
+                        }
+                    }
+                }
+            )
+        }
     }
 }
+
+// --- États UI ---
+
+@Composable
+private fun LoadingState() {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 32.dp)
+            .shadow(18.dp, RoundedCornerShape(20.dp))
+            .background(
+                color = Color(0xFF0A0715),
+                shape = RoundedCornerShape(20.dp)
+            )
+            .border(
+                width = 1.dp,
+                color = Color.White.copy(alpha = 0.12f),
+                shape = RoundedCornerShape(20.dp)
+            )
+            .padding(vertical = 24.dp, horizontal = 18.dp)
+    ) {
+        CircularProgressIndicator(
+            color = Color(0xFFFFD700),
+            modifier = Modifier.size(38.dp)
+        )
+        Text(
+            text = "MOVIQ analyse les films pour vous...",
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Color.White,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = "Vos préférences, votre humeur et vos tendances récentes sont prises en compte.",
+            fontSize = 12.sp,
+            color = Color.White.copy(alpha = 0.7f),
+            textAlign = TextAlign.Center,
+            lineHeight = 18.sp
+        )
+    }
+}
+
+@Composable
+private fun EmptyStateCard(
+    errorMessage: String?,
+    onNavigateBack: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .padding(32.dp)
+            .shadow(18.dp, RoundedCornerShape(24.dp))
+            .background(
+                color = Color(0xFF0A0715),
+                shape = RoundedCornerShape(24.dp)
+            )
+            .border(
+                width = 1.dp,
+                color = Color.White.copy(alpha = 0.15f),
+                shape = RoundedCornerShape(24.dp)
+            )
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .background(
+                        Color(0xFFFFD700).copy(alpha = 0.18f),
+                        shape = CircleShape
+                    )
+            )
+            Icon(
+                imageVector = Icons.Default.Movie,
+                contentDescription = null,
+                tint = Color(0xFFFFD700),
+                modifier = Modifier.size(28.dp)
+            )
+        }
+
+        Text(
+            text = errorMessage ?: "Aucun film disponible pour le moment",
+            color = Color.White,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+
+        Text(
+            text = "MOVIQ n’a plus de suggestions basées sur vos filtres actuels. Essayez plus tard ou modifiez vos critères.",
+            color = Color.White.copy(alpha = 0.75f),
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center,
+            lineHeight = 18.sp
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = onNavigateBack,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFF6B4CE5)
+            ),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier
+                .padding(top = 4.dp)
+        ) {
+            Text(
+                "Retour",
+                color = Color.White,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(
+                    horizontal = 24.dp,
+                    vertical = 6.dp
+                )
+            )
+        }
+    }
+}
+
+// --- Bandeau IA en haut ---
+
+@Composable
+fun AIHeaderRibbon(
+    totalSwipes: Int,
+    hasInsights: Boolean
+) {
+    val label = when {
+        hasInsights && totalSwipes >= 10 -> "Profil cinéphile personnalisé activé"
+        totalSwipes >= 5 -> "MOVIQ apprend votre style de films"
+        else -> "Commencez à swiper pour entraîner MOVIQ"
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                Brush.horizontalGradient(
+                    colors = listOf(
+                        Color(0x661A0F2E),
+                        Color(0x88200040),
+                        Color(0x66120C22)
+                    )
+                ),
+                RoundedCornerShape(999.dp)
+            )
+            .border(
+                width = 1.dp,
+                color = Color.White.copy(alpha = 0.18f),
+                shape = RoundedCornerShape(999.dp)
+            )
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .background(
+                            Color(0xFFFFD700).copy(alpha = 0.22f),
+                            shape = CircleShape
+                        )
+                )
+                Icon(
+                    imageVector = Icons.Default.Star,
+                    contentDescription = "AI",
+                    tint = Color(0xFFFFD700),
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+            Column {
+                Text(
+                    text = "MOVIQ · Assistant cinéma IA",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White
+                )
+                Text(
+                    text = label,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White.copy(alpha = 0.7f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Text(
+            text = "$totalSwipes swipes",
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Medium,
+            color = Color(0xFFFFD700).copy(alpha = 0.9f)
+        )
+    }
+}
+
+// --- Progress bar IA ---
+
+@Composable
+fun ProgressBarView(
+    progressPercentage: Float,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                Color(0xFF0A0715),
+                RoundedCornerShape(18.dp)
+            )
+            .border(
+                width = 1.dp,
+                color = Color.White.copy(alpha = 0.15f),
+                shape = RoundedCornerShape(18.dp)
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(
+                    text = "Profil cinéma en construction",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White.copy(alpha = 0.95f)
+                )
+                Text(
+                    text = "Plus vous swypez, plus les recommandations s’affinent.",
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White.copy(alpha = 0.7f)
+                )
+            }
+            Text(
+                text = "${(progressPercentage * 100).toInt()}%",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFFFFD700)
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(
+                    Color.White.copy(alpha = 0.08f)
+                )
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(progressPercentage.coerceIn(0f, 1f))
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                Color(0xFFFFD700),
+                                Color(0xFFFF9800)
+                            )
+                        )
+                    )
+            )
+        }
+    }
+}
+
+// --- Top Floating Buttons ---
+
+@Composable
+fun TopFloatingButtons(
+    onNavigateBack: () -> Unit,
+    onShowSummary: () -> Unit,
+    onToggleBlindMode: () -> Unit,
+    onShowPreferences: () -> Unit,
+    sessionStats: RouletteViewModel.SessionStats,
+    totalSwipes: Int,
+    blindMode: Boolean,
+    preferenceInsights: tn.esprit.MOVIQ.Models.PreferenceInsights?,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .padding(top = 140.dp, end = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        CircularActionButton(
+            icon = Icons.Default.ArrowBack,
+            bgColor = Color.Black.copy(alpha = 0.6f),
+            borderColor = Color.White.copy(alpha = 0.2f),
+            onClick = onNavigateBack
+        )
+
+        if (sessionStats.totalSwipes > 0 || totalSwipes > 0) {
+            CircularActionButton(
+                icon = Icons.Default.BarChart,
+                bgColor = Color(0xFF6B4CE5).copy(alpha = 0.35f),
+                borderColor = Color(0xFF6B4CE5).copy(alpha = 0.7f),
+                onClick = onShowSummary
+            )
+        }
+
+        CircularActionButton(
+            icon = if (blindMode) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+            bgColor = Color.Black.copy(alpha = 0.6f),
+            borderColor = Color.White.copy(alpha = 0.25f),
+            onClick = onToggleBlindMode
+        )
+
+        if (totalSwipes >= 10) {
+            CircularActionButton(
+                icon = Icons.Default.Psychology,
+                bgColor = (if (preferenceInsights != null) Color(0xFFFFD700) else Color.Black)
+                    .copy(alpha = 0.7f),
+                borderColor = Color.White.copy(alpha = 0.25f),
+                onClick = onShowPreferences
+            )
+        }
+    }
+}
+
+// --- Bottom Floating Buttons ---
+
+@Composable
+fun BottomFloatingButtons(
+    onDislike: () -> Unit,
+    onShowDetails: () -> Unit,
+    onLike: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .padding(horizontal = 28.dp)
+            .padding(bottom = 32.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CircularActionButton(
+            icon = Icons.Default.Close,
+            bgColor = Color(0xFFB71C1C),
+            borderColor = Color(0xFFFF5252),
+            onClick = onDislike
+        )
+
+        CircularActionButton(
+            icon = Icons.Default.Info,
+            bgColor = Color.Black.copy(alpha = 0.7f),
+            borderColor = Color.White.copy(alpha = 0.2f),
+            onClick = onShowDetails
+        )
+
+        CircularActionButton(
+            icon = Icons.Default.Favorite,
+            bgColor = Color(0xFF2E7D32),
+            borderColor = Color(0xFF81C784),
+            onClick = onLike
+        )
+    }
+}
+
+// --- Bouton rond style MOVIQ ---
+
+@Composable
+fun CircularActionButton(
+    icon: ImageVector,
+    bgColor: Color,
+    borderColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var isPressed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.9f else 1f,
+        animationSpec = tween(50),
+        label = "buttonScale"
+    )
+
+    Box(
+        modifier = modifier
+            .size(56.dp)
+            .scale(scale)
+            .clickable {
+                isPressed = true
+                onClick()
+                scope.launch {
+                    delay(50)
+                    isPressed = false
+                }
+            }
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(bgColor, CircleShape)
+                .border(
+                    width = 1.dp,
+                    color = borderColor,
+                    shape = CircleShape
+                )
+                .shadow(10.dp, CircleShape)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier
+                    .size(22.dp)
+                    .align(Alignment.Center)
+            )
+        }
+    }
+}
+
+// --- Badge de swipe (LIKE / NOPE) ---
+
+@Composable
+private fun SwipeBadgeOverlay(isLike: Boolean) {
+    Box(
+    modifier = Modifier
+        .offset(
+            x = if (isLike) 80.dp else (-80).dp,
+            y = (-180).dp
+        )
+)
+ {
+        Box(
+            modifier = Modifier
+                .width(150.dp)
+                .height(52.dp)
+                .background(
+                    color = if (isLike)
+                        Color(0xFF2E7D32).copy(alpha = 0.96f)
+                    else
+                        Color(0xFFB71C1C).copy(alpha = 0.96f),
+                    shape = RoundedCornerShape(18.dp)
+                )
+                .border(
+                    width = 1.dp,
+                    color = Color.White.copy(alpha = 0.5f),
+                    shape = RoundedCornerShape(18.dp)
+                )
+                .shadow(12.dp, RoundedCornerShape(18.dp))
+        ) {
+            Text(
+                text = if (isLike) "J'AIME ❤️" else "PAS POUR MOI 👎",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color.White,
+                modifier = Modifier.align(Alignment.Center)
+            )
+        }
+    }
+}
+
+// --- Tag IA (réutilisable) ---
+
+@Composable
+fun AIGeneratedTag(
+    text: String,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color.Black.copy(alpha = 0.7f))
+            .border(
+                width = 1.dp,
+                color = Color.White.copy(alpha = 0.25f),
+                shape = RoundedCornerShape(14.dp)
+            )
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Star,
+            contentDescription = "AI Enhanced",
+            tint = Color(0xFFFFD700),
+            modifier = Modifier.size(12.dp)
+        )
+        Text(
+            text = text,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Color.White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+// --- Carte film principale ---
 
 @Composable
 fun MovieCard(
@@ -505,71 +936,144 @@ fun MovieCard(
     preferenceInsights: tn.esprit.MOVIQ.Models.PreferenceInsights? = null
 ) {
     var isTitleRevealed by remember(movie.id, blindMode) { mutableStateOf(!blindMode) }
-    
-    // Réinitialiser l'état de révélation quand le mode blind change ou le film change
+
     LaunchedEffect(blindMode, movie.id) {
         isTitleRevealed = !blindMode
     }
-    
+
     Card(
-        modifier = modifier,
+        modifier = modifier
+            .shadow(18.dp, RoundedCornerShape(20.dp)),
         shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color(0xFF07040E)
+        )
     ) {
-        Column {
+        Column(
+            modifier = Modifier.fillMaxWidth()
+        ) {
             // Poster
-            Box(modifier = Modifier.fillMaxWidth()) {
-                AsyncImage(
-                    model = movie.posterUrl,
-                    contentDescription = movie.title,
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(360.dp)
+                    .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+            ) {
+                if (!movie.posterUrl.isNullOrEmpty()) {
+                    AsyncImage(
+                        model = movie.posterUrl,
+                        contentDescription = movie.title,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Gray.copy(alpha = 0.3f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Movie,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.5f),
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
+                }
+
+                // Bordure style MOVIQ
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(480.dp)
-                        .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)),
-                    contentScale = ContentScale.Crop
+                        .matchParentSize()
+                        .border(
+                            width = 1.dp,
+                            color = Color.White.copy(alpha = 0.2f),
+                            shape = RoundedCornerShape(20.dp)
+                        )
                 )
-                
-                // Tags émotionnels en overlay
-                Row(
+
+                // Tags IA en haut à gauche
+                Column(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    getEmotionalTags(movie, preferenceInsights).take(3).forEach { tag ->
+                    getEmotionalTags(movie, preferenceInsights).take(2).forEach { tag ->
+                        AIGeneratedTag(text = tag)
+                    }
+                }
+
+                // Badge rating / match en haut à droite
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 18.dp, start = 18.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.Black.copy(alpha = 0.7f))
+                        .border(
+                            width = 1.dp,
+                            color = Color.White.copy(alpha = 0.25f),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = Color(0xFFFFD700),
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Text(
+                                text = String.format("%.1f", movie.rating),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+
+                        val aiScore = getAiMatchScore(movie, preferenceInsights)
                         Text(
-                            text = tag,
+                            text = "${aiScore}%",
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            modifier = Modifier
-                                .background(
-                                    Color(0xFF6B4CE5).copy(alpha = 0.85f),
-                                    RoundedCornerShape(12.dp)
-                                )
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFFFFD700)
                         )
                     }
                 }
             }
-            
+
             // Infos
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF1a1a2e))
-                    .padding(16.dp)
+                    .background(Color(0xFF07040E))
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Phrase d'accroche IA
-                Text(
-                    text = generateHookPhrase(movie, preferenceInsights),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF6B4CE5),
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-                
-                // Titre (masqué en mode Blind)
+                val hook = generateHookPhrase(movie, preferenceInsights)
+                if (hook.isNotEmpty()) {
+                    Text(
+                        text = hook,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White.copy(alpha = 0.75f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                // Titre (blind mode)
                 if (blindMode && !isTitleRevealed) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -578,7 +1082,7 @@ fun MovieCard(
                         Text(
                             text = "???",
                             fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Black,
                             color = Color.White,
                             modifier = Modifier
                                 .clickable {
@@ -587,203 +1091,209 @@ fun MovieCard(
                                 }
                         )
                         Text(
-                            text = "(Cliquez pour révéler)",
+                            text = "(toucher pour révéler le titre)",
                             fontSize = 10.sp,
-                            color = Color.White.copy(alpha = 0.6f)
+                            fontWeight = FontWeight.Medium,
+                            color = Color.White.copy(alpha = 0.7f)
                         )
                     }
                 } else {
-                    Text(
-                        text = movie.title,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
+                    if (movie.title.isNotEmpty()) {
+                        Text(
+                            text = movie.title,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color.White,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                
+
+                // Genres, durée
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Genres + Durée
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            movie.genres.take(2).forEach { genre ->
-                                Text(
-                                    text = genre,
-                                    fontSize = 12.sp,
-                                    color = Color.White,
-                                    modifier = Modifier
-                                        .background(
-                                            Color.White.copy(alpha = 0.2f),
-                                            RoundedCornerShape(8.dp)
-                                        )
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                        Text(
-                            text = "${movie.duration} min",
-                            fontSize = 11.sp,
-                            color = Color.White.copy(alpha = 0.7f)
-                        )
-                    }
-                    
-                    // Rating
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(
-                            Icons.Default.Star,
-                            contentDescription = "Rating",
-                            tint = Color.Yellow,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = String.format("%.1f", movie.rating),
-                            fontSize = 14.sp,
-                            color = Color.White
-                        )
+                        movie.genres.take(2).forEach { genre ->
+                            Text(
+                                text = genre,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = Color.White.copy(alpha = 0.9f),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color.White.copy(alpha = 0.08f))
+                                    .border(
+                                        width = 0.5.dp,
+                                        color = Color.White.copy(alpha = 0.15f),
+                                        shape = RoundedCornerShape(8.dp)
+                                    )
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
                     }
+
+                    Text(
+                        text = "${movie.duration} min",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White.copy(alpha = 0.8f)
+                    )
                 }
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                
+
                 // Synopsis
+                if (movie.overview.isNotEmpty()) {
+                    Text(
+                        text = movie.overview,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = Color.White.copy(alpha = 0.9f),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
                 Text(
-                    text = movie.overview,
-                    fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.8f),
-                    maxLines = 2
+                    text = "Sélection affinée en temps réel par MOVIQ.",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White.copy(alpha = 0.6f),
+                    modifier = Modifier.padding(top = 4.dp)
                 )
             }
         }
     }
 }
 
-// Fonction pour générer les tags émotionnels basés sur le film et les insights IA
-fun getEmotionalTags(movie: Movie, insights: tn.esprit.MOVIQ.Models.PreferenceInsights? = null): List<String> {
+// --- Score AI simple ---
+
+fun getAiMatchScore(
+    movie: Movie,
+    insights: tn.esprit.MOVIQ.Models.PreferenceInsights? = null
+): Int {
+    var base = (movie.rating * 10).coerceIn(0.0, 95.0)
+    if (insights != null) {
+        val matchesPreferredGenres = movie.genres.any { genre ->
+            insights.preferredGenres.any { it.equals(genre, ignoreCase = true) }
+        }
+        if (matchesPreferredGenres) base += 5
+    }
+    return base.toInt().coerceIn(40, 99)
+}
+
+// --- Tags émotionnels IA ---
+
+fun getEmotionalTags(
+    movie: Movie,
+    insights: tn.esprit.MOVIQ.Models.PreferenceInsights? = null
+): List<String> {
     val tags = mutableListOf<String>()
-    
-    // Si on a des insights IA, prioriser les genres préférés
+
     if (insights != null && insights.preferredGenres.isNotEmpty()) {
         movie.genres.forEach { genre ->
             if (insights.preferredGenres.any { it.equals(genre, ignoreCase = true) }) {
                 when (genre.lowercase()) {
-                    "action", "adventure" -> tags.add("⚡ Épique")
-                    "romance", "drama" -> tags.add("💕 Romantique")
-                    "comedy" -> tags.add("😄 Feel-good")
-                    "thriller", "horror" -> tags.add("🧠 Mind-blowing")
-                    "sci-fi", "fantasy" -> tags.add("🚀 Futuriste")
-                    "drama" -> tags.add("🎭 Intense")
+                    "action", "adventure" -> tags.add("Action énergique")
+                    "romance", "drama" -> tags.add("Émotion forte")
+                    "comedy" -> tags.add("Bonne humeur")
+                    "thriller", "horror" -> tags.add("Tension & suspense")
+                    "sci-fi", "fantasy" -> tags.add("Univers immersif")
+                    "drama" -> tags.add("Drame intense")
                 }
             }
         }
-        
-        // Ajouter un tag basé sur la tonalité préférée
+
         when (insights.preferredTone.lowercase()) {
-            "feel-good" -> tags.add("😊 Feel-good")
-            "dark" -> tags.add("🌑 Sombre")
-            "intense" -> tags.add("🔥 Intense")
-            "light" -> tags.add("✨ Léger")
+            "feel-good" -> tags.add("Feel-good")
+            "dark" -> tags.add("Atmosphère sombre")
+            "intense" -> tags.add("Intensité élevée")
+            "light" -> tags.add("Léger & fluide")
         }
     }
-    
-    // Basé sur les genres (fallback si pas d'insights)
+
     if (tags.isEmpty()) {
         movie.genres.forEach { genre ->
             when (genre.lowercase()) {
-                "action", "adventure" -> tags.add("⚡ Épique")
-                "romance", "drama" -> tags.add("💕 Romantique")
-                "comedy" -> tags.add("😄 Feel-good")
-                "thriller", "horror" -> tags.add("🧠 Mind-blowing")
-                "sci-fi", "fantasy" -> tags.add("🚀 Futuriste")
-                "drama" -> tags.add("🎭 Intense")
+                "action", "adventure" -> tags.add("Action")
+                "romance", "drama" -> tags.add("Romantique")
+                "comedy" -> tags.add("Comédie")
+                "thriller", "horror" -> tags.add("Thriller")
+                "sci-fi", "fantasy" -> tags.add("SF / Fantasy")
+                "drama" -> tags.add("Drame")
             }
         }
     }
-    
-    // Basé sur la note
+
     when {
-        movie.rating >= 8.0 -> tags.add("⭐ Exceptionnel")
-        movie.rating >= 7.0 -> tags.add("✨ Recommandé")
-        movie.rating < 5.0 -> tags.add("🎲 Surprise")
+        movie.rating >= 8.0 -> tags.add("Incontournable")
+        movie.rating >= 7.0 -> tags.add("Recommandé")
+        movie.rating < 5.0 -> tags.add("Curiosité")
     }
-    
-    // Tags par défaut si aucun
+
     if (tags.isEmpty()) {
-        tags.addAll(listOf("🎬 À découvrir", "🔥 Populaire", "💫 Unique"))
+        tags.addAll(listOf("À découvrir", "Tendance", "Original"))
     }
-    
+
     return tags.distinct().take(3)
 }
 
-// Fonction pour générer une phrase d'accroche basée sur le film et les insights IA
-fun generateHookPhrase(movie: Movie, insights: tn.esprit.MOVIQ.Models.PreferenceInsights? = null): String {
+// --- Phrase hook IA ---
+
+fun generateHookPhrase(
+    movie: Movie,
+    insights: tn.esprit.MOVIQ.Models.PreferenceInsights? = null
+): String {
     val phrases = mutableListOf<String>()
-    
-    // Si on a des insights IA, personnaliser la phrase
+
     if (insights != null) {
-        // Vérifier si le film correspond aux genres préférés
         val matchesPreferredGenres = movie.genres.any { genre ->
             insights.preferredGenres.any { it.equals(genre, ignoreCase = true) }
         }
-        
+
         if (matchesPreferredGenres) {
-            when {
-                insights.preferredTone.lowercase() == "feel-good" -> 
-                    phrases.add("Un film feel-good qui correspond à vos goûts !")
-                insights.preferredTone.lowercase() == "dark" -> 
-                    phrases.add("Un film sombre qui devrait vous plaire.")
-                insights.preferredTone.lowercase() == "intense" -> 
-                    phrases.add("Une expérience intense qui correspond à vos préférences.")
-                else -> 
-                    phrases.add("Un film qui correspond à vos goûts !")
+            when (insights.preferredTone.lowercase()) {
+                "feel-good" -> phrases.add("MOVIQ a repéré un film qui devrait vous faire du bien.")
+                "dark" -> phrases.add("Sélectionné pour votre goût des ambiances plus sombres.")
+                "intense" -> phrases.add("Un film à forte intensité choisi pour vous.")
+                else -> phrases.add("Aligné avec votre profil cinéma.")
             }
         }
-        
-        // Utiliser les thèmes préférés
+
         if (insights.preferredThemes.isNotEmpty()) {
             val matchingTheme = insights.preferredThemes.firstOrNull { theme ->
-                movie.genres.any { genre -> genre.equals(theme, ignoreCase = true) || genre.contains(theme, ignoreCase = true) }
+                movie.genres.any { genre ->
+                    genre.equals(theme, ignoreCase = true) ||
+                            genre.contains(theme, ignoreCase = true)
+                }
             }
             if (matchingTheme != null) {
-                phrases.add("Un film ${matchingTheme.lowercase()} qui devrait vous plaire.")
+                phrases.add("MOVIQ a relevé votre attrait pour les histoires de ${matchingTheme.lowercase()}.")
             }
         }
     }
-    
-    // Phrases basées sur les genres (fallback ou complément)
+
     movie.genres.forEach { genre ->
         when (genre.lowercase()) {
-            "thriller" -> phrases.add("Un thriller qui va jouer avec vos nerfs.")
-            "romance" -> phrases.add("Une histoire d'amour qui vous touchera.")
-            "comedy" -> phrases.add("Un film qui vous fera rire aux éclats.")
-            "action" -> phrases.add("De l'action à chaque seconde.")
-            "horror" -> phrases.add("Préparez-vous à frissonner.")
-            "drama" -> phrases.add("Une émotion intense vous attend.")
-            "sci-fi" -> phrases.add("Un voyage dans le futur.")
+            "thriller" -> phrases.add("Un thriller qui devrait vous tenir en haleine.")
+            "romance" -> phrases.add("Une histoire d’amour qui pourrait vous toucher.")
+            "comedy" -> phrases.add("Une comédie sélectionnée pour vous faire sourire.")
+            "action" -> phrases.add("Un concentré d’action du début à la fin.")
+            "horror" -> phrases.add("Préparez-vous à quelques frissons.")
+            "drama" -> phrases.add("Un drame porté par des personnages forts.")
+            "sci-fi" -> phrases.add("Un voyage de science-fiction taillé pour votre curiosité.")
         }
     }
-    
-    // Phrases basées sur la note
-    when {
-        movie.rating >= 8.5 -> phrases.add("Un chef-d'œuvre à ne pas manquer.")
-        movie.rating >= 7.5 -> phrases.add("Un film qui vaut le détour.")
-        movie.rating >= 6.5 -> phrases.add("Une surprise agréable vous attend.")
-    }
-    
-    // Phrase par défaut
-    if (phrases.isEmpty()) {
-        phrases.add("Découvrez ce film qui pourrait vous plaire.")
-    }
-    
-    return phrases.first()
-}
 
+    when {
+        movie.rating >= 8.5 -> phrases.add("Un film mis en avant comme un incontournable par MOVIQ.")
+        movie.rating >= 7.5 -> phrases.add("Un film très bien noté qui mérite votre attention.")
+        movie.rating >= 6.5 -> phrases.add("Une découverte intéressante choisie pour vous.")
+    }
+
+    return phrases.firstOrNull() ?: "Un film que MOVIQ pense que vous apprécierez."
+}

@@ -511,9 +511,10 @@ class RecommendationService(private val httpClient: HttpClient) {
         }
     }
     
-    suspend fun addMovieToWatchlist(request: AddToWatchlistRequest): Watchlist = withContext(Dispatchers.IO) {
+    suspend fun addMovieToWatchlist(token: String, request: AddToWatchlistRequest): Watchlist = withContext(Dispatchers.IO) {
         try {
             val response = httpClient.post("$apiBaseURL/api/recommendations/watchlist/add") {
+                header("Authorization", "Bearer $token")
                 contentType(ContentType.Application.Json)
                 setBody(request)
             }

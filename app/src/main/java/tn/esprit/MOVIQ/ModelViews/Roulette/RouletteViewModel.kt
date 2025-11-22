@@ -9,8 +9,11 @@ import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.Models.SwipeAction
 import tn.esprit.MOVIQ.Models.PreferenceInsights
+import tn.esprit.MOVIQ.Models.AddToWatchlistRequest
 import tn.esprit.MOVIQ.services.RouletteService
+import tn.esprit.MOVIQ.services.RecommendationService
 import tn.esprit.MOVIQ.utils.TokenManager
+import kotlinx.coroutines.Dispatchers
 
 data class SwipeState(
     val offsetX: Float = 0f,
@@ -20,7 +23,8 @@ data class SwipeState(
 
 class RouletteViewModel(
     private val rouletteService: RouletteService,
-    private val tokenManager: TokenManager
+    private val tokenManager: TokenManager,
+    private val recommendationService: RecommendationService = RecommendationService.getInstance()
 ) : ViewModel() {
     
     private val _currentMovie = MutableStateFlow<Movie?>(null)
@@ -195,6 +199,27 @@ class RouletteViewModel(
         
         // Mettre à jour les stats immédiatement (avant l'appel API)
         updateSessionStats(action, movie)
+        
+        // Si c'est un swipe vers le haut (SAVE_FOR_LATER), ajouter à la watchlist "watchlist"
+        if (action == SwipeAction.SAVE_FOR_LATER) {
+            viewModelScope.launch(Dispatchers.IO) {
+                val token = tokenManager.getAccessToken()
+                if (token != null) {
+                    try {
+                        recommendationService.addMovieToWatchlist(
+                            token,
+                            AddToWatchlistRequest(
+                                movieId = movie.id,
+                                watchlistName = "watchlist"
+                            )
+                        )
+                        println("✅ Film ajouté à la watchlist 'watchlist' via swipe vers le haut: ${movie.title}")
+                    } catch (e: Exception) {
+                        println("❌ Erreur lors de l'ajout à la watchlist: ${e.message}")
+                    }
+                }
+            }
+        }
         
         viewModelScope.launch {
             val token = tokenManager.getAccessToken() ?: run {
@@ -453,6 +478,36 @@ class RouletteViewModel(
                 onFailure = { error ->
                     println("❌ Erreur lors de l'analyse: ${error.message}")
                     _isLoadingInsights.value = false
+                }
+            )
+        }
+    }
+    
+    // Recommandations IA pour la Surprise Box
+    private val _aiRecommendations = MutableStateFlow<List<Movie>>(emptyList())
+    val aiRecommendations: StateFlow<List<Movie>> = _aiRecommendations.asStateFlow()
+    
+    private val _isLoadingRecommendations = MutableStateFlow(false)
+    val isLoadingRecommendations: StateFlow<Boolean> = _isLoadingRecommendations.asStateFlow()
+    
+    fun loadAIRecommendations(limit: Int = 5) {
+        viewModelScope.launch {
+            _isLoadingRecommendations.value = true
+            val token = tokenManager.getAccessToken() ?: run {
+                _isLoadingRecommendations.value = false
+                return@launch
+            }
+            
+            rouletteService.getAIRecommendations(token, limit).fold(
+                onSuccess = { movies ->
+                    _aiRecommendations.value = movies
+                    _isLoadingRecommendations.value = false
+                    println("✅ Recommandations IA chargées: ${movies.size} films")
+                },
+                onFailure = { error ->
+                    println("❌ Erreur lors du chargement des recommandations: ${error.message}")
+                    _aiRecommendations.value = emptyList()
+                    _isLoadingRecommendations.value = false
                 }
             )
         }

@@ -144,6 +144,14 @@ fun HomeScreen(
             )
         }
         
+        composable("roulette_entry") {
+            tn.esprit.MOVIQ.Views.Roulette.RouletteEntryScreen(
+                onStartRoulette = {
+                    recommendationNavController.navigate("roulette")
+                }
+            )
+        }
+        
         composable("roulette") {
             val context = LocalContext.current
             val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }

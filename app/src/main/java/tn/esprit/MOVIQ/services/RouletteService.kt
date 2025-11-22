@@ -166,5 +166,25 @@ class RouletteService(private val httpClient: HttpClient) {
             Result.failure(e)
         }
     }
+    
+    // MARK: - Get AI Recommendations for Surprise Box
+    suspend fun getAIRecommendations(token: String, limit: Int = 5): Result<List<Movie>> = withContext(Dispatchers.IO) {
+        try {
+            // Utiliser l'endpoint de recommandations personnalisées
+            val response = httpClient.get("$apiBaseURL/api/recommendations/personalized/advanced?limit=$limit") {
+                header("Authorization", "Bearer $token")
+            }
+            
+            if (response.status.value !in 200..299) {
+                return@withContext Result.failure(Exception("Erreur lors de la récupération des recommandations (status: ${response.status.value})"))
+            }
+            
+            val movies: List<Movie> = response.body()
+            Result.success(movies)
+        } catch (e: Exception) {
+            println("❌ Error fetching AI recommendations: ${e.message}")
+            Result.failure(e)
+        }
+    }
 }
 

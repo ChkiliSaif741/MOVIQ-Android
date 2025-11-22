@@ -28,7 +28,9 @@ fun RecommendationNavigation(
     navController: NavController,
     httpClient: HttpClient
 ) {
-    val factory = ViewModelFactory(httpClient)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
+    val factory = ViewModelFactory(httpClient, tokenManager)
     val viewModel: RecommendationViewModel = viewModel(factory = factory)
     
     val recommendationNavController = rememberNavController()
@@ -174,9 +176,9 @@ fun RecommendationNavigation(
                     onNavigateBack = { 
                         println("🔙 Navigation: Retour depuis roulette")
                         if (!recommendationNavController.popBackStack()) {
-                            // Si popBackStack retourne false, naviguer vers l'écran d'entrée
-                            println("⚠️ popBackStack() a échoué, navigation vers roulette_entry")
-                            recommendationNavController.navigate("roulette_entry") {
+                            // Si popBackStack retourne false, revenir à l'écran d'accueil des recommandations
+                            println("⚠️ popBackStack() a échoué, navigation vers recommendation_home")
+                            recommendationNavController.navigate("recommendation_home") {
                                 popUpTo("roulette") { inclusive = true }
                             }
                         }
@@ -310,6 +312,14 @@ fun NavGraphBuilder.addRecommendationNavigation(
         WatchlistScreen(
             navController = navController,
             httpClient = httpClient
+        )
+    }
+    
+    composable("roulette_entry") {
+        tn.esprit.MOVIQ.Views.Roulette.RouletteEntryScreen(
+            onStartRoulette = {
+                navController.navigate("roulette")
+            }
         )
     }
     

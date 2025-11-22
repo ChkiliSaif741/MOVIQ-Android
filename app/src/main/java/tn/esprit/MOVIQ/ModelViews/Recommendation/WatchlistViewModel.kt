@@ -7,9 +7,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.Models.*
 import tn.esprit.MOVIQ.services.RecommendationService
+import tn.esprit.MOVIQ.utils.TokenManager
 
 class WatchlistViewModel(
-    private val recommendationService: RecommendationService
+    private val recommendationService: RecommendationService,
+    private val tokenManager: TokenManager
 ) : ViewModel() {
     
     private val _watchlists = MutableStateFlow<List<Watchlist>>(emptyList())
@@ -69,7 +71,12 @@ class WatchlistViewModel(
             println("   watchlistName: $watchlistName")
             
             try {
+                val token = tokenManager.getAccessToken() ?: run {
+                    _errorMessage.value = "Vous devez être connecté pour ajouter un film à votre watchlist"
+                    return@launch
+                }
                 val watchlist = recommendationService.addMovieToWatchlist(
+                    token,
                     AddToWatchlistRequest(movieId = movieId, watchlistId = watchlistId, watchlistName = watchlistName)
                 )
                 

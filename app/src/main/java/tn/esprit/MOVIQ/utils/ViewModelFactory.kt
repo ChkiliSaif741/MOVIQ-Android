@@ -23,7 +23,8 @@ class ViewModelFactory(
             return VisionViewModel() as T
         }
         if (modelClass.isAssignableFrom(WatchlistViewModel::class.java)) {
-            return WatchlistViewModel(RecommendationService(client)) as T
+            val tm = tokenManager ?: throw IllegalArgumentException("TokenManager required for WatchlistViewModel")
+            return WatchlistViewModel(RecommendationService(client), tm) as T
         }
         if (modelClass.isAssignableFrom(RouletteViewModel::class.java)) {
             val tm = tokenManager ?: throw IllegalArgumentException("TokenManager required for RouletteViewModel")
