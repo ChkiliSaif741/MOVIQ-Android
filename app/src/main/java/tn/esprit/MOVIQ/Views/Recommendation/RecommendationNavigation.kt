@@ -2,6 +2,7 @@ package tn.esprit.MOVIQ.Views.Recommendation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -12,6 +13,7 @@ import androidx.navigation.compose.rememberNavController
 import io.ktor.client.HttpClient
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
 import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
+import tn.esprit.MOVIQ.Views.Roulette.MovieRouletteScreen
 import tn.esprit.MOVIQ.utils.ViewModelFactory
 
 /**
@@ -118,6 +120,21 @@ fun RecommendationNavigation(
             WatchlistScreen(
                 navController = recommendationNavController,
                 httpClient = httpClient
+            )
+        }
+        
+        composable("roulette") {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
+            val factory = remember { ViewModelFactory(httpClient, tokenManager) }
+            MovieRouletteScreen(
+                onNavigateBack = { recommendationNavController.popBackStack() },
+                onNavigateToDetails = { movieId: String ->
+                    recommendationNavController.navigate("movieDetail/$movieId")
+                },
+                httpClient = httpClient,
+                tokenManager = tokenManager,
+                viewModelFactory = factory
             )
         }
     }
@@ -236,6 +253,21 @@ fun NavGraphBuilder.addRecommendationNavigation(
         WatchlistScreen(
             navController = navController,
             httpClient = httpClient
+        )
+    }
+    
+    composable("roulette") {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
+        val factory = remember { ViewModelFactory(httpClient, tokenManager) }
+        MovieRouletteScreen(
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToDetails = { movieId: String ->
+                navController.navigate("movieDetail/$movieId")
+            },
+            httpClient = httpClient,
+            tokenManager = tokenManager,
+            viewModelFactory = factory
         )
     }
 }

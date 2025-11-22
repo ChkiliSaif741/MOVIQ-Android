@@ -12,6 +12,8 @@ import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
 import io.ktor.client.HttpClient
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
 import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
@@ -21,6 +23,7 @@ import tn.esprit.MOVIQ.utils.KtorConfig
 import tn.esprit.MOVIQ.utils.ViewModelFactory
 import androidx.compose.ui.tooling.preview.Preview
 import tn.esprit.MOVIQ.Views.Recommendation.*
+import tn.esprit.MOVIQ.Views.Roulette.MovieRouletteScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -135,6 +138,21 @@ fun HomeScreen(
             WatchlistScreen(
                 navController = recommendationNavController,
                 httpClient = KtorConfig.client
+            )
+        }
+        
+        composable("roulette") {
+            val context = LocalContext.current
+            val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
+            val factory = remember { ViewModelFactory(KtorConfig.client, tokenManager) }
+            MovieRouletteScreen(
+                onNavigateBack = { recommendationNavController.popBackStack() },
+                onNavigateToDetails = { movieId: String ->
+                    recommendationNavController.navigate("movieDetail/$movieId")
+                },
+                httpClient = KtorConfig.client,
+                tokenManager = tokenManager,
+                viewModelFactory = factory
             )
         }
     }

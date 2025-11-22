@@ -14,7 +14,11 @@ import io.ktor.http.*
 import io.ktor.serialization.gson.*
 import kotlinx.coroutines.runBlocking
 import tn.esprit.MOVIQ.Models.TokenResponse
+import tn.esprit.MOVIQ.Models.SwipeAction
 import com.google.gson.GsonBuilder
+import com.google.gson.TypeAdapter
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonWriter
 
 object KtorConfig {
     const val BASE_URL = "http://192.168.1.7:3000"
@@ -29,6 +33,21 @@ object KtorConfig {
             gson {
                 serializeNulls()
                 setObjectToNumberStrategy(com.google.gson.ToNumberPolicy.LONG_OR_DOUBLE)
+                // TypeAdapter personnalisé pour SwipeAction pour utiliser la valeur au lieu du nom
+                registerTypeAdapter(SwipeAction::class.java, object : TypeAdapter<SwipeAction>() {
+                    override fun write(out: JsonWriter, value: SwipeAction?) {
+                        if (value == null) {
+                            out.nullValue()
+                        } else {
+                            out.value(value.value) // Utiliser la valeur (minuscule) au lieu du nom
+                        }
+                    }
+                    
+                    override fun read(`in`: JsonReader): SwipeAction? {
+                        val value = `in`.nextString()
+                        return SwipeAction.values().find { it.value == value }
+                    }
+                })
             }
         }
 

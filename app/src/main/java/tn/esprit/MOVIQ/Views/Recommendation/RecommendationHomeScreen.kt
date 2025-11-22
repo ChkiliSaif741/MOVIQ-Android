@@ -385,6 +385,16 @@ private fun QuickActionGrid(navController: NavController, isAppeared: Boolean) {
                 onClick = { navController.navigate("watchlist") }
             )
         }
+        
+        item {
+            QuickActionCard(
+                icon = Icons.Default.Star,
+                title = "Roulette",
+                subtitle = "Swipe & découvre",
+                gradient = listOf(Color(0xFF6B4CE5), Color(0xFF1a1a2e)),
+                onClick = { navController.navigate("roulette") }
+            )
+        }
     }
 }
 

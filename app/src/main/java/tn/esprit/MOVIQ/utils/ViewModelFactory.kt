@@ -6,9 +6,15 @@ import io.ktor.client.HttpClient
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
 import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
 import tn.esprit.MOVIQ.ModelViews.Recommendation.WatchlistViewModel
+import tn.esprit.MOVIQ.ModelViews.Roulette.RouletteViewModel
 import tn.esprit.MOVIQ.services.RecommendationService
+import tn.esprit.MOVIQ.services.RouletteService
+import tn.esprit.MOVIQ.utils.TokenManager
 
-class ViewModelFactory(private val client: HttpClient) : ViewModelProvider.Factory {
+class ViewModelFactory(
+    private val client: HttpClient,
+    private val tokenManager: TokenManager? = null
+) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(RecommendationViewModel::class.java)) {
             return RecommendationViewModel(RecommendationService(client)) as T
@@ -18,6 +24,10 @@ class ViewModelFactory(private val client: HttpClient) : ViewModelProvider.Facto
         }
         if (modelClass.isAssignableFrom(WatchlistViewModel::class.java)) {
             return WatchlistViewModel(RecommendationService(client)) as T
+        }
+        if (modelClass.isAssignableFrom(RouletteViewModel::class.java)) {
+            val tm = tokenManager ?: throw IllegalArgumentException("TokenManager required for RouletteViewModel")
+            return RouletteViewModel(RouletteService(client), tm) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }
