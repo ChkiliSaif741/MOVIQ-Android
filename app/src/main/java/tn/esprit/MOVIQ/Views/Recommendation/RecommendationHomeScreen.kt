@@ -51,6 +51,8 @@ fun RecommendationHomeScreen(
     val isPersonalizedLoading by viewModel.isPersonalizedLoading.collectAsState()
     
     var isAppeared by remember { mutableStateOf(false) }
+    var dailyTrailers by remember { mutableStateOf<List<tn.esprit.MOVIQ.Models.DailyTrailer>>(emptyList()) }
+    var isLoadingTrailers by remember { mutableStateOf(false) }
     
     LaunchedEffect(Unit) {
         viewModel.getUserProfile()
@@ -58,6 +60,17 @@ fun RecommendationHomeScreen(
         viewModel.getViewingStatistics()
         viewModel.getTrendingMovies(timeframe = "week", limit = 5)
         isAppeared = true
+        
+        // Load daily trailers
+        isLoadingTrailers = true
+        try {
+            val service = tn.esprit.MOVIQ.services.RecommendationService(tn.esprit.MOVIQ.utils.KtorConfig.client)
+            dailyTrailers = service.getDailyTrailers(10)
+        } catch (e: Exception) {
+            android.util.Log.e("RecommendationHomeScreen", "Error loading daily trailers: ${e.message}")
+        } finally {
+            isLoadingTrailers = false
+        }
     }
     
     Box(
@@ -110,6 +123,17 @@ LazyColumn(
                     TrendingSection(
                         movies = trendingMovies,
                         isLoading = isTrendingLoading,
+                        navController = navController,
+                        isAppeared = isAppeared
+                    )
+                }
+                
+                item { DecorativeDivider(isAppeared) }
+                
+                item {
+                    DailyTrailersSection(
+                        trailers = dailyTrailers,
+                        isLoading = isLoadingTrailers,
                         navController = navController,
                         isAppeared = isAppeared
                     )
@@ -961,4 +985,163 @@ fun MovieCard(
     onClick: () -> Unit
 ) {
     EnhancedMovieCard(movie = movie, onClick = onClick)
+}
+
+@Composable
+private fun DailyTrailersSection(
+    trailers: List<tn.esprit.MOVIQ.Models.DailyTrailer>,
+    isLoading: Boolean,
+    navController: NavController,
+    isAppeared: Boolean
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PlayCircle,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                    tint = Color.White
+                )
+                Text(
+                    text = "Bande-annonces du jour",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+        }
+
+        if (isLoading || trailers.isEmpty()) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(end = 20.dp)
+            ) {
+                items(3) { TrailerCardPlaceholder() }
+            }
+        } else {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(end = 20.dp)
+            ) {
+                items(trailers) { trailer ->
+                    TrailerCard(
+                        trailer = trailer,
+                        onClick = {
+                            navController.navigate("movieDetail/${trailer.movieId}")
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrailerCard(
+    trailer: tn.esprit.MOVIQ.Models.DailyTrailer,
+    onClick: () -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    
+    Column(
+        modifier = Modifier
+            .width(280.dp)
+            .clickable(onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(160.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color.Black)
+        ) {
+            if (!trailer.trailerThumbnail.isNullOrEmpty()) {
+                AsyncImage(
+                    model = trailer.trailerThumbnail,
+                    contentDescription = trailer.trailerName,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
+            
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.3f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PlayCircle,
+                    contentDescription = "Play",
+                    modifier = Modifier.size(48.dp),
+                    tint = Color.White
+                )
+            }
+            
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .background(
+                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.8f)
+                            )
+                        )
+                    )
+                    .padding(12.dp)
+            ) {
+                Column {
+                    Text(
+                        text = trailer.movieTitle,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = trailer.trailerName,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White.copy(alpha = 0.8f),
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrailerCardPlaceholder() {
+    Box(
+        modifier = Modifier
+            .width(280.dp)
+            .height(160.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.Gray.copy(alpha = 0.3f)),
+        contentAlignment = Alignment.Center
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(32.dp),
+            color = Color.White.copy(alpha = 0.5f)
+        )
+    }
 }

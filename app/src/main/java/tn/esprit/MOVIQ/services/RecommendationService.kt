@@ -209,6 +209,32 @@ class RecommendationService(private val httpClient: HttpClient) {
         }
     }
     
+    // MARK: - Get Movie Videos/Trailers
+    suspend fun getMovieVideos(movieId: String): MovieVideosResponse? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/videos/$movieId")
+            val result = response.body<MovieVideosResponse>()
+            android.util.Log.d("MovieVideos", "✅ Loaded videos for movie $movieId: ${result.videos.size} videos, ${result.trailers.size} trailers")
+            result
+        } catch (e: Exception) {
+            android.util.Log.e("MovieVideos", "❌ Error fetching movie videos: ${e.message}")
+            null
+        }
+    }
+    
+    // MARK: - Get Daily Trailers
+    suspend fun getDailyTrailers(limit: Int = 10): List<DailyTrailer> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/trailers/daily?limit=$limit")
+            val result = response.body<List<DailyTrailer>>()
+            android.util.Log.d("DailyTrailers", "✅ Loaded ${result.size} daily trailers")
+            result
+        } catch (e: Exception) {
+            android.util.Log.e("DailyTrailers", "❌ Error fetching daily trailers: ${e.message}")
+            emptyList()
+        }
+    }
+    
     // MARK: - Add Movie Review
     suspend fun addMovieReview(
         movieId: String,

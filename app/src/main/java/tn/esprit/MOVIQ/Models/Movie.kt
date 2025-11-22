@@ -390,3 +390,96 @@ data class RottenTomatoesData(
     @SerializedName("totalReviewsCount")
     val totalReviewsCount: Int? = null
 )
+
+@Serializable
+data class MovieVideo(
+    @SerialName("id")
+    @SerializedName("id")
+    val id: String,
+    @SerialName("key")
+    @SerializedName("key")
+    val key: String,
+    @SerialName("name")
+    @SerializedName("name")
+    val name: String,
+    @SerialName("site")
+    @SerializedName("site")
+    val site: String = "YouTube",
+    @SerialName("type")
+    @SerializedName("type")
+    val type: String,
+    @SerialName("size")
+    @SerializedName("size")
+    val size: Int? = null,
+    @SerialName("official")
+    @SerializedName("official")
+    val official: Boolean = false,
+    @SerialName("publishedAt")
+    @SerializedName("publishedAt")
+    val publishedAt: String? = null,
+    @SerialName("youtubeUrl")
+    @SerializedName("youtubeUrl")
+    val youtubeUrl: String? = null,
+    @SerialName("thumbnailUrl")
+    @SerializedName("thumbnailUrl")
+    val thumbnailUrl: String? = null
+) {
+    val embedUrl: String
+        get() = "https://www.youtube.com/embed/$key"
+}
+
+@Serializable
+data class MovieVideosResponse(
+    @SerialName("videos")
+    @SerializedName("videos")
+    val videos: List<MovieVideo> = emptyList(),
+    @SerialName("trailers")
+    @SerializedName("trailers")
+    val trailers: List<MovieVideo> = emptyList(),
+    @SerialName("teasers")
+    @SerializedName("teasers")
+    val teasers: List<MovieVideo> = emptyList(),
+    @SerialName("mainTrailer")
+    @SerializedName("mainTrailer")
+    val mainTrailer: MovieVideo? = null
+)
+
+@Serializable
+data class DailyTrailer(
+    @SerialName("movieId")
+    @SerializedName("movieId")
+    val movieId: String,
+    @SerialName("movieTitle")
+    @SerializedName("movieTitle")
+    val movieTitle: String,
+    @SerialName("moviePoster")
+    @SerializedName("moviePoster")
+    val moviePoster: String? = null,
+    @SerialName("movieBackdrop")
+    @SerializedName("movieBackdrop")
+    val movieBackdrop: String? = null,
+    @SerialName("movieRating")
+    @SerializedName("movieRating")
+    val movieRating: Double = 0.0,
+    @SerialName("movieReleaseDate")
+    @SerializedName("movieReleaseDate")
+    val movieReleaseDate: String? = null,
+    @SerialName("trailerId")
+    @SerializedName("trailerId")
+    val trailerId: String,
+    @SerialName("trailerKey")
+    @SerializedName("trailerKey")
+    val trailerKey: String,
+    @SerialName("trailerName")
+    @SerializedName("trailerName")
+    val trailerName: String,
+    @SerialName("trailerThumbnail")
+    @SerializedName("trailerThumbnail")
+    val trailerThumbnail: String,
+    @SerialName("youtubeUrl")
+    @SerializedName("youtubeUrl")
+    val youtubeUrl: String,
+    @SerialName("publishedAt")
+    @SerializedName("publishedAt")
+    val publishedAt: String? = null
+)

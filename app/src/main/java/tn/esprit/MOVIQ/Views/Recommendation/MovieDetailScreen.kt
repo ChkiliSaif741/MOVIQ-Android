@@ -32,6 +32,21 @@ import coil.compose.AsyncImage
 import tn.esprit.MOVIQ.Models.CastMember
 import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.Tracks
+import io.ktor.client.call.body
+import io.ktor.client.request.get
+import org.json.JSONObject
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 @Composable
 fun MovieDetailScreen(
@@ -58,6 +73,10 @@ fun MovieDetailScreen(
     var isLoadingRottenTomatoes by remember { mutableStateOf(false) }
     var rottenTomatoesError by remember { mutableStateOf<String?>(null) }
     
+    // Movie videos/trailers state
+    var movieVideos by remember { mutableStateOf<tn.esprit.MOVIQ.Models.MovieVideosResponse?>(null) }
+    var isLoadingVideos by remember { mutableStateOf(false) }
+    
     // Load watch providers when movie ID changes
     LaunchedEffect(movieId) {
         isLoadingProviders = true
@@ -76,6 +95,23 @@ fun MovieDetailScreen(
             hasError = true
         } finally {
             isLoadingProviders = false
+        }
+    }
+    
+    // Load movie videos when movie details are loaded
+    LaunchedEffect(movieId) {
+        if (movieVideos == null && !isLoadingVideos) {
+            isLoadingVideos = true
+            try {
+                val service = tn.esprit.MOVIQ.services.RecommendationService(httpClient)
+                val result = service.getMovieVideos(movieId)
+                movieVideos = result
+                android.util.Log.d("MovieDetailScreen", "✅ Loaded videos: ${result?.videos?.size} videos, mainTrailer=${result?.mainTrailer != null}")
+            } catch (e: Exception) {
+                android.util.Log.e("MovieDetailScreen", "❌ Error loading videos: ${e.message}", e)
+            } finally {
+                isLoadingVideos = false
+            }
         }
     }
     
@@ -170,7 +206,7 @@ fun MovieDetailScreen(
                 when (selectedTab) {
                     "synopsis" -> {
                         item {
-                            SynopsisTab(movie, navController)
+                            SynopsisTab(movie, navController, movieVideos)
                         }
                     }
                     "details" -> {
@@ -618,11 +654,11 @@ private fun TabSelector(
     ) {
         items(tabs.size) { index ->
             val (label, tabId) = tabs[index]
-            TabUnderlineButton(
+        TabUnderlineButton(
                 label = label,
                 isSelected = selectedTab == tabId,
                 onClick = { onTabSelected(tabId) }
-            )
+        )
         }
     }
 }
@@ -658,7 +694,8 @@ private fun TabUnderlineButton(
 @Composable
 private fun SynopsisTab(
     movie: Movie,
-    navController: NavController
+    navController: NavController,
+    videos: tn.esprit.MOVIQ.Models.MovieVideosResponse? = null
 ) {
     Column(
         modifier = Modifier
@@ -666,6 +703,11 @@ private fun SynopsisTab(
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Trailer section
+        videos?.mainTrailer?.let { trailer ->
+            TrailerPlayer(trailer = trailer)
+        }
+        
         Text(
             text = "Synopsis",
             fontSize = 18.sp,
@@ -1424,6 +1466,425 @@ private fun ReviewsTab(
                     }
                 }
             )
+        }
+    }
+}
+
+@Composable
+private fun TrailerPlayer(
+    trailer: tn.esprit.MOVIQ.Models.MovieVideo,
+    httpClient: io.ktor.client.HttpClient = tn.esprit.MOVIQ.utils.KtorConfig.client
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var showPlayer by remember { mutableStateOf(false) }
+    val videoKey = trailer.key
+    
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = "Bande-annonce",
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White
+        )
+        
+        if (showPlayer) {
+            // Trailer video with ExoPlayer - Using direct video URL from backend
+            var exoPlayer by remember { mutableStateOf<ExoPlayer?>(null) }
+            var isLoading by remember { mutableStateOf(true) }
+            var errorMessage by remember { mutableStateOf<String?>(null) }
+            var playerReady by remember { mutableStateOf(false) }
+            var isDrmProtected by remember { mutableStateOf(false) }
+            val coroutineScope = rememberCoroutineScope()
+            
+            LaunchedEffect(httpClient, context) {
+                if (!playerReady) {
+                    playerReady = true
+                    try {
+                        // Get video URL from backend
+                        val youtubeUrl = trailer.youtubeUrl ?: "https://www.youtube.com/watch?v=$videoKey"
+                        
+                        // YOUR SERVER URL - Change this to your actual IP
+                        val serverUrl = "http://192.168.1.7:3000"
+                        val extractUrl = "$serverUrl/youtube/extract-url?url=${java.net.URLEncoder.encode(youtubeUrl, "UTF-8")}"
+                        
+                        android.util.Log.d("TrailerPlayer", "🔄 Fetching video URL from: $extractUrl")
+                        
+                        // Call backend to extract video URL with timeout
+                        val response = withTimeout(60000L) { // 60 seconds timeout
+                            httpClient.get(extractUrl)
+                        }
+                        val jsonBody: String = response.body()
+                        
+                        android.util.Log.d("TrailerPlayer", "📥 Response: $jsonBody")
+                        
+                        val json = JSONObject(jsonBody)
+                        
+                        if (json.getBoolean("success")) {
+                            val videoUrl = json.getJSONObject("data").getString("url")
+                            android.util.Log.d("TrailerPlayer", "✅ Got video URL: ${videoUrl.take(80)}...")
+                            
+                            val player = ExoPlayer.Builder(context).build()
+                            
+                            // Create MediaItem with better HLS support
+                            val mediaItem = MediaItem.Builder()
+                                .setUri(videoUrl)
+                                .setMimeType(if (videoUrl.contains(".m3u8")) "application/x-mpegURL" else "video/mp4")
+                                .build()
+                            
+                            player.setMediaItem(mediaItem)
+                            player.prepare()
+                            
+                            // Capture coroutineScope for use in listener callbacks
+                            val scope = coroutineScope
+                            
+                            // Wait a bit for buffering then play
+                            player.addListener(object : Player.Listener {
+                                override fun onTracksChanged(tracks: Tracks) {
+                                    // Check if we have video tracks and their quality
+                                    var hasVideo = false
+                                    var hasAudio = false
+                                    var videoWidth = 0
+                                    var videoHeight = 0
+                                    
+                                    for (group in tracks.groups) {
+                                        for (i in 0 until group.length) {
+                                            val format = group.getTrackFormat(i)
+                                            val mimeType = format.sampleMimeType ?: ""
+                                            
+                                            if (mimeType.startsWith("video/")) {
+                                                hasVideo = true
+                                                videoWidth = format.width
+                                                videoHeight = format.height
+                                            }
+                                            if (mimeType.startsWith("audio/")) {
+                                                hasAudio = true
+                                            }
+                                        }
+                                    }
+                                    
+                                    android.util.Log.d("TrailerPlayer", "📊 Tracks - Video: $hasVideo (${videoWidth}x${videoHeight}), Audio: $hasAudio")
+                                    
+                                    // Check if video is missing (only audio) - that's a real DRM issue
+                                    if (hasAudio && !hasVideo) {
+                                        android.util.Log.w("TrailerPlayer", "⚠️ Only audio available - likely DRM blocking video")
+                                        isDrmProtected = true
+                                        errorMessage = "🔒 DRM protégé - Ouvrir dans YouTube?"
+                                        isLoading = false
+                                    } else if (hasVideo) {
+                                        // Video track exists - let it play even if low quality
+                                        android.util.Log.d("TrailerPlayer", "✅ Video track detected (${videoWidth}x${videoHeight}) - allowing playback")
+                                        // Don't block playback for low quality, just log it
+                                    }
+                                }
+                                
+                                override fun onPlaybackStateChanged(playbackState: Int) {
+                                    if (playbackState == Player.STATE_READY) {
+                                        android.util.Log.d("TrailerPlayer", "🎬 Player ready")
+                                        isLoading = false
+                                        
+                                        // Check after 3 seconds if video is actually displaying
+                                        // If resolution is very low, likely DRM blocking proper video
+                                        scope.launch {
+                                            delay(3000)
+                                            val currentTracks = player.currentTracks
+                                            var hasGoodVideo = false
+                                            
+                                            for (group in currentTracks.groups) {
+                                                for (i in 0 until group.length) {
+                                                    val format = group.getTrackFormat(i)
+                                                    if (format.sampleMimeType?.startsWith("video/") == true) {
+                                                        val width = format.width
+                                                        val height = format.height
+                                                        if (width >= 640 && height >= 360) {
+                                                            hasGoodVideo = true
+                                                            break
+                                                        }
+                                                    }
+                                                }
+                                                if (hasGoodVideo) break
+                                            }
+                                            
+                                            // Only show DRM error if video is NOT playing at all (only audio)
+                                            // If video is playing even in low quality, let it play
+                                            if (!hasGoodVideo && player.isPlaying) {
+                                                val hasAnyVideo = currentTracks.groups.any { group ->
+                                                    (0 until group.length).any { i ->
+                                                        val format = group.getTrackFormat(i)
+                                                        format.sampleMimeType?.startsWith("video/") == true
+                                                    }
+                                                }
+                                                
+                                                if (!hasAnyVideo) {
+                                                    // No video track at all - only audio
+                                                    android.util.Log.w("TrailerPlayer", "⚠️ Only audio available - DRM blocking video")
+                                                    isDrmProtected = true
+                                                    errorMessage = "🔒 DRM protégé - Ouvrir dans YouTube?"
+                                                } else {
+                                                    // Video is playing, just low quality - let it play
+                                                    android.util.Log.d("TrailerPlayer", "✅ Video playing in low quality (acceptable)")
+                                                }
+                                            }
+                                        }
+                                    } else if (playbackState == Player.STATE_BUFFERING) {
+                                        android.util.Log.d("TrailerPlayer", "⏳ Player buffering...")
+                                    }
+                                }
+                                
+                                override fun onPlayerError(error: PlaybackException) {
+                                    android.util.Log.e("TrailerPlayer", "❌ Playback error: ${error.message}", error)
+                                    
+                                    // Check if it's a DRM/decryption error
+                                    val isDrmError = error.message?.contains("drm", ignoreCase = true) == true ||
+                                                    error.message?.contains("decrypt", ignoreCase = true) == true ||
+                                                    error.errorCode == PlaybackException.ERROR_CODE_DRM_CONTENT_ERROR ||
+                                                    error.errorCode == PlaybackException.ERROR_CODE_DRM_DEVICE_REVOKED ||
+                                                    error.errorCode == PlaybackException.ERROR_CODE_DRM_LICENSE_ACQUISITION_FAILED ||
+                                                    error.errorCode == PlaybackException.ERROR_CODE_DRM_SYSTEM_ERROR
+                                    
+                                    if (isDrmError) {
+                                        isDrmProtected = true
+                                        errorMessage = "🔒 DRM protégé - Ouvrir dans YouTube?"
+                                    } else {
+                                        errorMessage = "Erreur de lecture: ${error.message}"
+                                    }
+                                    isLoading = false
+                                }
+                            })
+                            
+                            exoPlayer = player
+                        } else {
+                            val error = json.getString("error")
+                            errorMessage = "❌ Erreur: $error"
+                            isLoading = false
+                            android.util.Log.e("TrailerPlayer", "API Error: $error")
+                        }
+                    } catch (e: Exception) {
+                        android.util.Log.e("TrailerPlayer", "❌ Error loading video: ${e.message}", e)
+                        errorMessage = "❌ Erreur: ${e.localizedMessage}"
+                        isLoading = false
+                    }
+                }
+            }
+            
+            DisposableEffect(Unit) {
+                onDispose {
+                    exoPlayer?.release()
+                    exoPlayer = null
+                }
+                            }
+                            
+            // Start playback after surface is ready
+            LaunchedEffect(exoPlayer, isLoading) {
+                val player = exoPlayer
+                if (player != null && !isLoading && player.playbackState == Player.STATE_READY) {
+                    // Wait a bit for the PlayerView surface to be attached
+                    delay(500) // Give time for AndroidView to create and attach the surface
+                    if (player.playbackState == Player.STATE_READY && !player.isPlaying) {
+                        android.util.Log.d("TrailerPlayer", "✅ Starting playback after surface ready")
+                        player.play()
+                    }
+                }
+            }
+            
+            Box(
+                    modifier = Modifier
+                    .fillMaxWidth()
+                    .height(280.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.Black)
+            ) {
+                when {
+                    isLoading -> {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            CircularProgressIndicator(
+                                color = Color(0xFF6B4CE5),
+                                modifier = Modifier.size(60.dp)
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = "⏳ Chargement vidéo...",
+                                color = Color.White,
+                                fontSize = 14.sp
+                            )
+                        }
+                    }
+                    errorMessage != null -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector = if (isDrmProtected) Icons.Default.Lock else Icons.Default.ErrorOutline,
+                                contentDescription = "Error",
+                                modifier = Modifier.size(60.dp),
+                                tint = if (isDrmProtected) Color(0xFFFFA000) else Color(0xFFFF6B6B)
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = errorMessage ?: "Erreur",
+                                color = if (isDrmProtected) Color(0xFFFFA000) else Color(0xFFFF6B6B),
+                                fontSize = 13.sp,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(8.dp)
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            
+                            if (isDrmProtected) {
+                                // DRM Error - Show button to open in YouTube
+                                Button(
+                        onClick = {
+                                        val youtubeUrl = trailer.youtubeUrl ?: "https://www.youtube.com/watch?v=$videoKey"
+                            val intent = android.content.Intent(
+                                android.content.Intent.ACTION_VIEW,
+                                            android.net.Uri.parse(youtubeUrl)
+                            )
+                            intent.flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                            context.startActivity(intent)
+                        },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFFFF0000) // YouTube red
+                                    ),
+                                    modifier = Modifier.padding(horizontal = 16.dp)
+                    ) {
+                                    Icon(
+                                        imageVector = Icons.Default.PlayCircle,
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .size(20.dp)
+                                            .padding(end = 8.dp)
+                                    )
+                                    Text("Ouvrir dans YouTube")
+                                }
+                            } else {
+                                // Other error - Show retry button
+                                Button(
+                                    onClick = { 
+                                        isLoading = true
+                                        playerReady = false
+                                        errorMessage = null
+                                        isDrmProtected = false
+                                    },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFF6B4CE5)
+                                    )
+                                ) {
+                                    Text("🔄 Réessayer")
+                                }
+                            }
+                        }
+                    }
+                    exoPlayer != null -> {
+                        AndroidView(
+                            factory = { ctx ->
+                                PlayerView(ctx).apply {
+                                    player = exoPlayer
+                                    useController = true
+                                }
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+                
+                // Close button
+                IconButton(
+                    onClick = { 
+                        showPlayer = false
+                        exoPlayer?.stop()
+                        exoPlayer?.release()
+                        exoPlayer = null
+                    },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Fermer",
+                        tint = Color.White,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .background(
+                                Color.Black.copy(alpha = 0.6f),
+                                CircleShape
+                            )
+                            .padding(6.dp)
+                    )
+                }
+            }
+        } else {
+            // Thumbnail with play button
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.Black)
+                    .clickable {
+                        showPlayer = true
+                    }
+            ) {
+                // Thumbnail
+                if (!trailer.thumbnailUrl.isNullOrEmpty()) {
+                    AsyncImage(
+                        model = trailer.thumbnailUrl,
+                        contentDescription = trailer.name,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+                
+                // Play button overlay
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.3f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PlayCircle,
+                        contentDescription = "Play",
+                        modifier = Modifier.size(64.dp),
+                        tint = Color.White
+                    )
+                }
+                
+                // Trailer name
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .background(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color.Black.copy(alpha = 0.8f)
+                                )
+                            )
+                        )
+                        .padding(12.dp)
+                ) {
+                    Text(
+                        text = trailer.name,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        maxLines = 2
+                    )
+                }
+            }
         }
     }
 }
