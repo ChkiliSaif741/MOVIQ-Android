@@ -395,6 +395,16 @@ private fun QuickActionGrid(navController: NavController, isAppeared: Boolean) {
                 onClick = { navController.navigate("roulette_entry") }
             )
         }
+        
+        item {
+            QuickActionCard(
+                icon = Icons.Default.Public,
+                title = "Globe",
+                subtitle = "Explore par pays",
+                gradient = listOf(Color(0xFF00CED1), Color(0xFF1E90FF)),
+                onClick = { navController.navigate("globe") }
+            )
+        }
     }
 }
 

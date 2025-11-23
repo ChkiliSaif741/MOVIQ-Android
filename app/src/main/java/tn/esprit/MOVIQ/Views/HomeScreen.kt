@@ -144,6 +144,17 @@ fun HomeScreen(
             )
         }
         
+        composable("globe") {
+            tn.esprit.MOVIQ.Views.Globe.GlobeScreen(
+                onMovieSelected = { movieId ->
+                    recommendationNavController.navigate("movieDetail/$movieId")
+                },
+                onBack = {
+                    recommendationNavController.popBackStack()
+                }
+            )
+        }
+        
         composable("roulette_entry") {
             tn.esprit.MOVIQ.Views.Roulette.RouletteEntryScreen(
                 onStartRoulette = {
