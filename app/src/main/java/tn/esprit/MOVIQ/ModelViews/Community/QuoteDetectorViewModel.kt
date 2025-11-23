@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.services.QuoteDetectorService
 import tn.esprit.MOVIQ.services.SceneQuoteResult
+import java.io.File
 
 class QuoteDetectorViewModel(
     private val service: QuoteDetectorService = QuoteDetectorService.shared
@@ -38,6 +39,23 @@ class QuoteDetectorViewModel(
                 isLoading = true
                 errorMessage = null
                 results = service.searchQuotes(trimmed)
+            } catch (e: Exception) {
+                errorMessage = e.message
+                results = emptyList()
+            } finally {
+                isLoading = false
+            }
+        }
+    }
+
+    fun searchWithAudio(file: File) {
+        if (isLoading) return
+
+        viewModelScope.launch {
+            try {
+                isLoading = true
+                errorMessage = null
+                results = service.searchQuotesByAudio(file)
             } catch (e: Exception) {
                 errorMessage = e.message
                 results = emptyList()
