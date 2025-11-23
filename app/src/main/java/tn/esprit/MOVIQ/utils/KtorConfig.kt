@@ -4,6 +4,7 @@ import android.content.Context
 import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.engine.cio.*
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.plugins.auth.*
 import io.ktor.client.plugins.auth.providers.*
@@ -17,7 +18,7 @@ import tn.esprit.MOVIQ.Models.TokenResponse
 import com.google.gson.GsonBuilder
 
 object KtorConfig {
-    const val BASE_URL = "http://172.18.6.145:3000"
+    const val BASE_URL = "http://192.168.1.151:3000"
     var tokenManager: TokenManager? = null
 
     fun initialize(context: Context) {
@@ -105,6 +106,12 @@ object KtorConfig {
                     request.url.encodedPath.endsWith("refresh")
                 }
             }
+        }
+
+        install(HttpTimeout) {
+            connectTimeoutMillis = 30_000
+            requestTimeoutMillis = 90_000
+            socketTimeoutMillis = 90_000
         }
 
         defaultRequest {

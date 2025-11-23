@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -61,8 +62,9 @@ fun CommunityFeedView(
         modifier = Modifier.fillMaxSize()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Top Bar
+            // Top Bar with back button
             TopBar(
+                onBackClick = { navController.popBackStack() },
                 searchQuery = viewModel.searchQuery,
                 onSearchChange = { viewModel.searchQuery = it },
                 onSearchClear = { viewModel.searchQuery = "" }
@@ -125,7 +127,7 @@ fun CommunityFeedView(
                         PostCard(
                             post = post,
                             onLikeToggle = { viewModel.toggleLike(post) },
-                            onShareToggle = { /* TODO: Share functionality */ },
+                            onShareToggle = { /* Handled internally by PostCard */ },
                             onPostClick = { navController.navigate("post/${post.id}") }
                         )
 
@@ -203,6 +205,7 @@ fun CommunityFeedView(
 
 @Composable
 private fun TopBar(
+    onBackClick: () -> Unit,
     searchQuery: String,
     onSearchChange: (String) -> Unit,
     onSearchClear: () -> Unit
@@ -212,13 +215,25 @@ private fun TopBar(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 16.dp)
     ) {
-        Text(
-            text = "Community",
-            fontSize = 32.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBackClick) {
+                Icon(
+                    imageVector = Icons.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = Color.White
+                )
+            }
+            Text(
+                text = "Feed",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         // Search Bar
         TextField(

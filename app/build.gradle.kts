@@ -118,4 +118,6 @@ dependencies {
     // Jetpack Compose Coil integration (for loading network images)
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("io.coil-kt:coil-gif:2.7.0")
+    
+    implementation("com.pierfrancescosoffritti.androidyoutubeplayer:core:13.0.0")
 }
