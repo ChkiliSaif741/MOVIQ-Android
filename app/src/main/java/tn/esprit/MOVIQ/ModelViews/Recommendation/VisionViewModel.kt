@@ -409,9 +409,15 @@ class VisionViewModel : ViewModel() {
 
     // MARK: - Set Analysis Type
     fun setAnalysisType(type: String) {
-        // Si le type change, supprimer l'image et réinitialiser les états
+        // Log pour déboguer
+        android.util.Log.d("VisionViewModel", "setAnalysisType called: current=${_analysisType.value}, new=$type")
+        
+        // Si le type change, supprimer l'image et réinitialiser les résultats
         if (_analysisType.value != type) {
+            // Supprimer l'image sélectionnée AVANT de changer le type
             _selectedImage.value = null
+            
+            // Réinitialiser tous les résultats
             _suggestedMovies.value = emptyList()
             _detectedItems.value = emptyList()
             _detectedActorName.value = null
@@ -421,8 +427,15 @@ class VisionViewModel : ViewModel() {
             _confidence.value = 0
             _detectedSubjects.value = emptyList()
             _analysisResult.value = null
+            _faceBounds.value = null
+            _isLoading.value = false
+            _isLoadingMovies.value = false
+            
+            // Changer le type APRÈS avoir réinitialisé
+            _analysisType.value = type
+            
+            android.util.Log.d("VisionViewModel", "Analysis type changed to: $type")
         }
-        _analysisType.value = type
     }
 
     // MARK: - Register Validated Face Token

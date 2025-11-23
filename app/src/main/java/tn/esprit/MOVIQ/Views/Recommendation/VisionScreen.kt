@@ -78,7 +78,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 @Composable
 fun VisionScreen(
     navController: NavController,
-    viewModel: VisionViewModel = VisionViewModel()
+    viewModel: VisionViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
 ) {
     val selectedImage by viewModel.selectedImage.collectAsState()
     val selectedAnalysisType by viewModel.analysisType.collectAsState()
