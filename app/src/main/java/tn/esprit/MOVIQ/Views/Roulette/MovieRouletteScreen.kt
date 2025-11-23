@@ -16,6 +16,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.*
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,6 +43,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
@@ -106,6 +110,19 @@ fun MovieRouletteScreen(
     // État pour afficher la Surprise Box
     var showSurpriseBox by remember { mutableStateOf(false) }
     var lastSurpriseBoxShown by remember { mutableStateOf(0) }
+    
+    // État pour savoir si on vient de swiper (pour afficher l'animation IA)
+    var isSwiping by remember { mutableStateOf(false) }
+    var lastSwipeAction by remember { mutableStateOf<SwipeAction?>(null) }
+    
+    // Réinitialiser isSwiping quand le chargement est terminé et qu'un nouveau film est disponible
+    LaunchedEffect(isLoading, currentMovie?.id) {
+        if (!isLoading && currentMovie != null && isSwiping) {
+            println("🎬 Réinitialisation de isSwiping: nouveau film chargé")
+            isSwiping = false
+            lastSwipeAction = null
+        }
+    }
     
     // État pour afficher la notification de watchlist
     var showWatchlistNotification by remember { mutableStateOf(false) }
@@ -265,6 +282,12 @@ fun MovieRouletteScreen(
             contentAlignment = Alignment.Center
         ) {
             when {
+                isSwiping -> {
+                    // Afficher l'animation IA après un swipe (même si isLoading n'est pas encore true)
+                    AILoadingAnimation(
+                        swipeAction = lastSwipeAction
+                    )
+                }
                 isLoading -> {
                     LoadingState()
                 }
@@ -308,6 +331,9 @@ fun MovieRouletteScreen(
                         currentMovie?.let { movie ->
                             LaunchedEffect(movie.id) {
                                 viewModel.resetSwipeState()
+                                // Réinitialiser l'état de swipe quand un nouveau film est chargé
+                                isSwiping = false
+                                lastSwipeAction = null
                             }
                             
                             val mainCardScale = remember(offsetX) {
@@ -337,6 +363,22 @@ fun MovieRouletteScreen(
                                             onDragEnd = {
                                             val current = viewModel.currentMovie.value
                                             if (current != null && current.id == movie.id) {
+                                                    val swipeState = viewModel.swipeState.value
+                                                    // Déterminer l'action basée sur le swipe
+                                                    when {
+                                                        swipeState.offsetX > 100f -> {
+                                                            isSwiping = true
+                                                            lastSwipeAction = SwipeAction.LIKE
+                                                        }
+                                                        swipeState.offsetX < -100f -> {
+                                                            isSwiping = true
+                                                            lastSwipeAction = SwipeAction.DISLIKE
+                                                        }
+                                                        swipeState.offsetY < -100f -> {
+                                                            isSwiping = true
+                                                            lastSwipeAction = SwipeAction.SAVE_FOR_LATER
+                                                        }
+                                                    }
                                                     viewModel.handleSwipeEnd(movie)
                                                     performHaptic()
                                                 } else {
@@ -351,15 +393,15 @@ fun MovieRouletteScreen(
                                             }
                                         }
                                     }
-                                .offset(
+                                        .offset(
                                     x = offsetX.dp,
                                     y = (offsetY + 50).dp   // Décale vers le bas
                                 )
                                     .rotate(rotation)
                             )
                             
-                        // Badge swipe overlay (LIKE / NOPE) façon carte, pas néon
-                            if (kotlin.math.abs(offsetX) > 50) {
+                        // Badge swipe overlay (LIKE / NOPE) - seulement si on n'est pas en train de charger et qu'on n'a pas swipé
+                        if (kotlin.math.abs(offsetX) > 50 && !isLoading && !isSwiping) {
                             val isLike = offsetX > 0
                             SwipeBadgeOverlay(isLike = isLike)
                         }
@@ -403,6 +445,8 @@ fun MovieRouletteScreen(
                 onDislike = {
                     currentMovie?.let {
                         performHaptic()
+                        isSwiping = true
+                        lastSwipeAction = SwipeAction.DISLIKE
                         viewModel.swipeMovie(it, SwipeAction.DISLIKE)
                     }
                 },
@@ -415,6 +459,8 @@ fun MovieRouletteScreen(
                 onLike = {
                     currentMovie?.let {
                         performHaptic()
+                        isSwiping = true
+                        lastSwipeAction = SwipeAction.LIKE
                         viewModel.swipeMovie(it, SwipeAction.LIKE)
                     }
                 },
@@ -441,6 +487,167 @@ fun MovieRouletteScreen(
 }
 
 // --- États UI ---
+
+@Composable
+private fun AILoadingAnimation(
+    swipeAction: SwipeAction?
+) {
+    var showBadge by remember { mutableStateOf(true) }
+    var showAIMessage by remember { mutableStateOf(false) }
+    
+    // Réinitialiser l'animation à chaque nouveau swipe
+    LaunchedEffect(swipeAction) {
+        println("🎬 AILoadingAnimation LaunchedEffect: swipeAction=$swipeAction")
+        showBadge = true
+        showAIMessage = false
+        delay(400) // Afficher le badge pendant 400ms
+        println("🎬 AILoadingAnimation: Badge disparaît, affichage du message IA")
+        showBadge = false
+        delay(200) // Pause avant d'afficher le message IA
+        showAIMessage = true
+        println("🎬 AILoadingAnimation: Message IA affiché")
+    }
+    
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(1000f), // Au-dessus de tout
+        contentAlignment = Alignment.Center
+    ) {
+        // Badge like/dislike qui disparaît rapidement
+        AnimatedVisibility(
+            visible = showBadge,
+            enter = fadeIn(animationSpec = tween(200)) + scaleIn(initialScale = 0.8f),
+            exit = fadeOut(animationSpec = tween(300)) + scaleOut(targetScale = 1.2f)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(200.dp)
+                    .background(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                if (swipeAction == SwipeAction.LIKE) 
+                                    Color(0xFF4CAF50).copy(alpha = 0.3f)
+                                else 
+                                    Color(0xFFF44336).copy(alpha = 0.3f),
+                                Color.Transparent
+                            )
+                        ),
+                        shape = CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (swipeAction == SwipeAction.LIKE) "❤️" else "👎",
+                    fontSize = 80.sp,
+                    modifier = Modifier.scale(1.2f)
+                )
+            }
+        }
+        
+        // Message IA avec animation attractive
+        AnimatedVisibility(
+            visible = showAIMessage,
+            enter = fadeIn(animationSpec = tween(500)) + slideInVertically(
+                initialOffsetY = { it / 2 },
+                animationSpec = spring(
+                    dampingRatio = 0.7f,
+                    stiffness = 300f
+                )
+            ),
+            exit = fadeOut(animationSpec = tween(300))
+) {
+    Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 40.dp)
+            ) {
+                // Animation de cerveau/IA qui pulse
+                val infiniteTransition = rememberInfiniteTransition(label = "aiPulse")
+                val scale by infiniteTransition.animateFloat(
+                    initialValue = 0.9f,
+                    targetValue = 1.1f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(1000, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "scale"
+                )
+                
+                val rotation by infiniteTransition.animateFloat(
+                    initialValue = -5f,
+                    targetValue = 5f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(2000, easing = LinearEasing),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "rotation"
+                )
+                
+                Box(
+                    modifier = Modifier
+                        .size(120.dp)
+                        .scale(scale)
+                        .rotate(rotation)
+            .background(
+                            brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color(0xFF6B4CE5).copy(alpha = 0.3f),
+                                    Color(0xFF6B4CE5).copy(alpha = 0.1f),
+                                    Color.Transparent
+                                )
+                            ),
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "🧠",
+                        fontSize = 60.sp
+                    )
+                }
+                
+                // Message principal
+                Text(
+                    text = "IA en train d'analyser\nvotre profil",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 28.sp
+                )
+                
+                // Sous-message
+                Text(
+                    text = "Recherche du film parfait...",
+                    fontSize = 16.sp,
+                    color = Color.White.copy(alpha = 0.7f),
+                    textAlign = TextAlign.Center
+                )
+                
+                // Indicateur de chargement animé
+                val dots by infiniteTransition.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 3f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(1500, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart
+                    ),
+                    label = "dots"
+                )
+                
+                Text(
+                    text = ".".repeat(dots.toInt().coerceAtMost(3)),
+                    fontSize = 24.sp,
+                    color = Color(0xFFFFC107),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun LoadingState() {
@@ -554,8 +761,8 @@ private fun EmptyStateCard(
                 modifier = Modifier
                     .weight(1f)
                     .padding(top = 4.dp)
-            ) {
-                Text(
+        ) {
+            Text(
                     "Retour",
                     color = Color.White,
                     fontSize = 15.sp,
@@ -584,7 +791,7 @@ private fun EmptyStateCard(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(
+            Text(
                     "Réinitialiser",
                     color = Color.White,
                     fontSize = 15.sp,
@@ -610,11 +817,11 @@ fun AIHeaderRibbon(
     }
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
                 Brush.horizontalGradient(
-                    colors = listOf(
+                        colors = listOf(
                         Color(0x661A0F2E),
                         Color(0x88200040),
                         Color(0x66120C22)
@@ -636,8 +843,8 @@ fun AIHeaderRibbon(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Box(
-                    modifier = Modifier
+            Box(
+                modifier = Modifier
                         .size(24.dp)
                         .background(
                             Color(0xFFFFD700).copy(alpha = 0.22f),
@@ -687,7 +894,7 @@ fun ProgressBarView(
 ) {
     Column(
         modifier = modifier
-            .fillMaxWidth()
+                    .fillMaxWidth()
             .background(
                 Color(0xFF0A0715),
                 RoundedCornerShape(18.dp)
@@ -727,8 +934,8 @@ fun ProgressBarView(
             )
         }
         
-        Box(
-            modifier = Modifier
+            Box(
+                modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp)
                 .clip(RoundedCornerShape(999.dp))
