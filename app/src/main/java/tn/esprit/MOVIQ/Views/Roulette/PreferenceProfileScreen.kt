@@ -166,14 +166,14 @@ fun PreferenceProfileScreen(
                     ) {
                         Text("🎬", fontSize = 48.sp)
                         Text(
-                            text = "Profil encore en construction",
+                            text = "Profile under construction",
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "Swypez au moins 10 films pour que MOVIQ puisse construire un vrai profil cinéma personnalisé.",
+                            text = "Swipe at least 10 movies for MOVIQ to build a real personalized cinema profile.",
                             fontSize = 14.sp,
                             color = Color.White.copy(alpha = 0.75f),
                             textAlign = TextAlign.Center,
@@ -181,7 +181,7 @@ fun PreferenceProfileScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Swipes actuels : $totalSwipes / 10",
+                            text = "Current swipes: $totalSwipes / 10",
                             fontSize = 12.sp,
                             color = Color(0xFFFFD700)
                         )
@@ -240,7 +240,7 @@ fun PreferenceProfileScreen(
                             // Genres préférés
                             if (insights.preferredGenres.isNotEmpty()) {
                                 PreferenceSection(
-                                    title = "🎬 Genres préférés",
+                                    title = "🎬 Favorite Genres",
                                     items = insights.preferredGenres
                                 )
                             }

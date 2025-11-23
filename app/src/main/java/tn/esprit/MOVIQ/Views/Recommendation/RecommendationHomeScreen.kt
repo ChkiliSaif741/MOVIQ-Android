@@ -316,13 +316,13 @@ private fun RecommendationHeader(isAppeared: Boolean) {
 
             Column {
                 Text(
-                    text = "Recommandations",
+                    text = "Recommendations",
                     fontSize = 30.sp,
                     fontWeight = FontWeight.Black,
                     color = Color.White
                 )
                 Text(
-                    text = "Découvrez des films adaptés à votre humeur",
+                    text = "Discover movies tailored to your mood",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     color = Color.White.copy(alpha = 0.8f)
@@ -417,7 +417,7 @@ private fun PersonalizedSection(
             }
 
             Text(
-                text = "Pour vous",
+                text = "For You",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
@@ -778,7 +778,7 @@ private fun StatisticsSection(stats: ViewingStatistics, isAppeared: Boolean) {
 
             EnhancedStatCard(
                 icon = Icons.Default.Movie,
-                label = "Films",
+                label = "Movies",
                 value = "${stats.totalMoviesWatched}",
                 color = Color(0xFF2196F3),
                 accentColor = Color(0xFF00BCD4),
@@ -842,7 +842,7 @@ private fun StatisticsPlaceholder(isAppeared: Boolean) {
         ) {
             EnhancedStatCard(
                 icon = Icons.Default.Movie,
-                label = "Films",
+                label = "Movies",
                 value = "0",
                 color = Color(0xFF2196F3),
                 accentColor = Color(0xFF00BCD4),
@@ -1149,7 +1149,7 @@ private fun TrendingSection(
             }
 
             Text(
-                text = "Tendances actuelles",
+                text = "Trending Now",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White

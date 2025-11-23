@@ -4,8 +4,6 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -20,60 +18,33 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import coil.compose.AsyncImage
-import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.Models.FaceBounds
+import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
 import tn.esprit.MOVIQ.Views.VideoBackground
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.absoluteOffset
-import kotlin.math.roundToInt
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.drawscope.draw
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.Path
-import kotlin.math.cos
-import kotlin.math.sin
-import kotlin.math.PI
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.drawscope.clipRect
-
-
-/* ---------------------------------------------------------- */
-/*  VISION SCREEN – ULTRA ATTRACTIVE                          */
-/* ---------------------------------------------------------- */
 
 @Composable
 fun VisionScreen(
@@ -119,11 +90,9 @@ fun VisionScreen(
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        // 🎥 Vidéo de fond
         val videoUri = Uri.parse("android.resource://tn.esprit.MOVIQ/raw/background_video")
         VideoBackground(videoUri)
 
-        // Overlay dégradé cinéma
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -138,10 +107,8 @@ fun VisionScreen(
                 )
         )
 
-        // Particules / aura de fond légère
         VisionBackgroundAura()
 
-        // Contenu principal
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -238,7 +205,6 @@ fun VisionScreen(
             }
         }
 
-        // Modal validation
         if (showValidationPrompt) {
             ValidationModal(
                 actorName = detectedItems.firstOrNull() ?: "Actor",
@@ -253,10 +219,6 @@ fun VisionScreen(
         }
     }
 }
-
-/* ---------------------------------------------------------- */
-/*  BACKGROUND AURA                                           */
-/* ---------------------------------------------------------- */
 
 @Composable
 private fun VisionBackgroundAura() {
@@ -288,10 +250,6 @@ private fun VisionBackgroundAura() {
             )
     )
 }
-
-/* ---------------------------------------------------------- */
-/*  HEADER                                                    */
-/* ---------------------------------------------------------- */
 
 @Composable
 private fun VisionHeader(navController: NavController) {
@@ -392,10 +350,6 @@ private fun VisionHeader(navController: NavController) {
         )
     }
 }
-
-/* ---------------------------------------------------------- */
-/*  IMAGE UPLOAD SECTION                                      */
-/* ---------------------------------------------------------- */
 
 @Composable
 private fun ImageUploadSection(
@@ -500,7 +454,6 @@ private fun ImageUploadSection(
                             modifier = Modifier.fillMaxSize()
                         )
 
-                        // Overlay scanner animé avec détection de visage réelle
                         VisionScannerOverlay(
                             isActive = isScanning,
                             detectedSubjects = detectedSubjects,
@@ -517,8 +470,6 @@ private fun ImageUploadSection(
     }
 }
 
-
-
 @Composable
 private fun VisionScannerOverlay(
     isActive: Boolean,
@@ -528,22 +479,25 @@ private fun VisionScannerOverlay(
     analysisType: String
 ) {
     var containerSize by remember { mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
+    var isSizeReady by remember { mutableStateOf(false) }
     val density = LocalDensity.current
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .onGloballyPositioned { coordinates ->
-                containerSize = androidx.compose.ui.geometry.Size(
+                val newSize = androidx.compose.ui.geometry.Size(
                     coordinates.size.width.toFloat(),
                     coordinates.size.height.toFloat()
                 )
+                if (newSize.width > 0f && newSize.height > 0f) {
+                    containerSize = newSize
+                    isSizeReady = true
+                }
             }
-            .background(if (isActive) Color.Black.copy(alpha = 0.25f) else Color.Transparent),
-        contentAlignment = Alignment.Center
+            .background(if (isActive) Color.Black.copy(alpha = 0.25f) else Color.Transparent)
     ) {
         if (isActive && containerSize.width > 0f && containerSize.height > 0f) {
-            // Animation de scan horizontal globale (en attendant la détection du visage)
             val infiniteTransition = rememberInfiniteTransition(label = "scanner")
             val scanOffset by infiniteTransition.animateFloat(
                 initialValue = -1f,
@@ -573,44 +527,39 @@ private fun VisionScannerOverlay(
                     )
             )
 
-            // Vignette autour de l'image
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            Color.Black.copy(alpha = 0.35f)
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.35f)
+                            )
                         )
                     )
-                )
-        )
+            )
         }
-        
-        // === EFFET PRINCIPAL - UNIQUEMENT POUR L'ANALYSE D'ACTEUR ===
-        // Ne pas afficher pour "movie" car on détecte une affiche, pas un visage
-        if (analysisType == "actor" && containerSize.width > 0f && containerSize.height > 0f) {
+
+        // === EFFET CENTRÉ INITIALEMENT (comme iOS) ===
+        if (analysisType == "actor" && isSizeReady && containerSize.width > 0f && containerSize.height > 0f) {
             if (isActive) {
                 if (faceBounds != null) {
-                    // Convertir les coordonnées normalisées (0-1) en pixels réels
                     val faceXPx = faceBounds.x * containerSize.width
                     val faceYPx = faceBounds.y * containerSize.height
                     val faceWidthPx = faceBounds.width * containerSize.width
                     val faceHeightPx = faceBounds.height * containerSize.height
-                    
-                    // Cadre proche du visage (seulement 5% de marge)
+
                     val expandedWidth = faceWidthPx * 1.05f
                     val expandedHeight = faceHeightPx * 1.05f
                     val expandedX = faceXPx - (expandedWidth - faceWidthPx) / 2f
                     val expandedY = faceYPx - (expandedHeight - faceHeightPx) / 2f
-                    
-                    // Assurer que l'effet reste dans les limites
+
                     val finalX = expandedX.coerceIn(0f, containerSize.width - expandedWidth)
                     val finalY = expandedY.coerceIn(0f, containerSize.height - expandedHeight)
                     val finalWidth = expandedWidth.coerceIn(50f, containerSize.width)
                     val finalHeight = expandedHeight.coerceIn(50f, containerSize.height)
-                    
+
                     FaceScanEffect(
                         containerWidth = containerSize.width,
                         containerHeight = containerSize.height,
@@ -621,11 +570,11 @@ private fun VisionScannerOverlay(
                         isAnalyzing = true
                     )
                 } else {
-                    // Pendant l'analyse SANS visage détecté, afficher un effet de recherche au centre
+                    // CENTRÉ AU MILIEU (comme iOS) - Calculé explicitement
                     val searchAreaSize = minOf(containerSize.width, containerSize.height) * 0.5f
                     val searchX = (containerSize.width - searchAreaSize) / 2f
                     val searchY = (containerSize.height - searchAreaSize) / 2f
-                    
+
                     FaceScanEffect(
                         containerWidth = containerSize.width,
                         containerHeight = containerSize.height,
@@ -637,17 +586,16 @@ private fun VisionScannerOverlay(
                     )
                 }
             } else if (faceBounds != null) {
-                // Afficher l'effet même après l'analyse si un visage a été détecté
                 val faceXPx = faceBounds.x * containerSize.width
                 val faceYPx = faceBounds.y * containerSize.height
                 val faceWidthPx = faceBounds.width * containerSize.width
                 val faceHeightPx = faceBounds.height * containerSize.height
-                
+
                 val expandedWidth = faceWidthPx * 1.05f
                 val expandedHeight = faceHeightPx * 1.05f
                 val expandedX = faceXPx - (expandedWidth - faceWidthPx) / 2f
                 val expandedY = faceYPx - (expandedHeight - faceHeightPx) / 2f
-                
+
                 FaceScanEffect(
                     containerWidth = containerSize.width,
                     containerHeight = containerSize.height,
@@ -662,12 +610,6 @@ private fun VisionScannerOverlay(
     }
 }
 
-
-
-/**
- * 🚀 EFFET D'ANALYSE AI ULTRA ATTRACTIF - STYLE IRON MAN HUD / CYBERPUNK / JARVIS
- * Effet futuriste complet avec tous les éléments visuels demandés
- */
 @Composable
 fun FaceScanEffect(
     containerWidth: Float,
@@ -681,7 +623,6 @@ fun FaceScanEffect(
     val density = LocalDensity.current
     val infiniteTransition = rememberInfiniteTransition(label = "faceScan")
 
-    // Animation professionnelle simple : légère pulsation du cadre
     val pulse by infiniteTransition.animateFloat(
         initialValue = 0.99f,
         targetValue = 1.01f,
@@ -691,8 +632,7 @@ fun FaceScanEffect(
         ),
         label = "pulse"
     )
-    
-    // Scan vertical discret (seulement pendant l'analyse)
+
     val scanProgress by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
@@ -703,14 +643,11 @@ fun FaceScanEffect(
         label = "scanProgress"
     )
 
-
-    // Convertir en Dp
     val faceXDp = with(density) { faceX.toDp() }
     val faceYDp = with(density) { faceY.toDp() }
     val faceWidthDp = with(density) { faceWidth.toDp() }
     val faceHeightDp = with(density) { faceHeight.toDp() }
-    
-    // Couleurs professionnelles
+
     val accentColor = Color(0xFF00E5FF)
     val borderColor = if (isAnalyzing) accentColor else Color(0xFF00BCD4)
 
@@ -724,7 +661,6 @@ fun FaceScanEffect(
             }
             .size(faceWidthDp, faceHeightDp)
     ) {
-        // === CADRE ÉLÉGANT ET PROFESSIONNEL ===
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -733,7 +669,6 @@ fun FaceScanEffect(
                     scaleY = pulse
                 }
         ) {
-            // Bordure principale professionnelle (2.5dp - épaisseur standard)
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -744,8 +679,7 @@ fun FaceScanEffect(
                     )
             )
         }
-        
-        // === SCAN DISCRET (uniquement pendant l'analyse) ===
+
         if (isAnalyzing) {
             Box(
                 modifier = Modifier
@@ -772,7 +706,6 @@ fun FaceScanEffect(
             )
         }
 
-        // === BADGE PROFESSIONNEL ===
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -805,6 +738,10 @@ fun FaceScanEffect(
     }
 }
 
+// Continuer avec les autres composants (EmptyUploadPlaceholder, AnalysisTypeSelector, etc.)
+// Le reste du code reste identique...
+// Continuer avec les autres composants (EmptyUploadPlaceholder, AnalysisTypeSelector, etc.)
+// Le reste du code reste identique...
 /**
  * Ancien effet de détection - conservé pour référence
  */

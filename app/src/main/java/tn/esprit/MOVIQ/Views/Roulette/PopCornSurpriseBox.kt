@@ -197,7 +197,7 @@ if (animationState >= AnimationState.EXPLODING) {
 
                 Button(
                     onClick = {
-                        println("🔙 PopCornSurpriseBox: Bouton 'Continuer l'aventure' cliqué - fermeture de la box")
+                        println("🔙 PopCornSurpriseBox: 'Continue the adventure' button clicked - closing the box")
                         onDismiss()
                     },
                     modifier = Modifier
@@ -215,7 +215,7 @@ if (animationState >= AnimationState.EXPLODING) {
                     ) {
                         Text(text = "🍿", fontSize = 20.sp)
                         Text(
-                            text = "Continuer l'aventure",
+                            text = "Continue the adventure",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold
                         )

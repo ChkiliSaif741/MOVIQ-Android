@@ -280,7 +280,7 @@ private fun WatchlistCard(
                         showDeleteAlert = false
                     }
                 ) {
-                    Text("Supprimer", color = Color.Red)
+                    Text("Delete", color = Color.Red)
                 }
             },
             dismissButton = {

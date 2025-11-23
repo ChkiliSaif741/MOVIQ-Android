@@ -129,7 +129,7 @@ fun MovieDetailScreen(
                 android.util.Log.d("MovieDetailScreen", "✅ Loaded RT reviews: Critics=${result?.rottenTomatoesScore}%, Audience=${result?.audienceScore}%")
             } catch (e: Exception) {
                 android.util.Log.e("MovieDetailScreen", "❌ Error loading RT reviews: ${e.message}", e)
-                rottenTomatoesError = "Impossible de charger les critiques Rotten Tomatoes"
+                rottenTomatoesError = "Unable to load Rotten Tomatoes reviews"
             } finally {
                 isLoadingRottenTomatoes = false
             }
@@ -641,11 +641,11 @@ private fun TabSelector(
 ) {
     val tabs = listOf(
         "Synopsis" to "synopsis",
-        "Détails" to "details",
-        "Casting" to "cast",
-        "Où regarder" to "watch",
-        "Critiques" to "reviews",
-        "Similaires" to "similares"
+        "Details" to "details",
+        "Cast" to "cast",
+        "Where to Watch" to "watch",
+        "Reviews" to "reviews",
+        "Similar" to "similares"
     )
     
     LazyRow(
@@ -729,7 +729,7 @@ private fun SynopsisTab(
         if (!movie.director.isNullOrEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Réalisateur",
+                    text = "Director",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White.copy(alpha = 0.6f)
@@ -776,19 +776,19 @@ private fun DetailsTab(movie: Movie) {
     ) {
         // Release Date
         DetailItem(
-            label = "Date de sortie",
+            label = "Release Date",
             value = movie.releaseDate
         )
         
         // Duration
         DetailItem(
-            label = "Durée",
+            label = "Duration",
             value = if (movie.duration > 0) "${movie.duration} minutes" else null
         )
         
         // Rating
         DetailItem(
-            label = "Note",
+            label = "Rating",
             value = if (movie.rating > 0.0) String.format("%.1f / 10", movie.rating) else null
         )
         
@@ -800,7 +800,7 @@ private fun DetailsTab(movie: Movie) {
         
         // Language
         DetailItem(
-            label = "Langue",
+            label = "Language",
             value = movie.language ?: movie.originalLanguage
         )
         
@@ -956,7 +956,7 @@ private fun WatchTab(
                 tint = Color.White
             )
             Text(
-                text = "Où regarder",
+                text = "Where to Watch",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
@@ -1449,7 +1449,7 @@ private fun ReviewsTab(
                         tint = Color.White.copy(alpha = 0.5f)
                     )
                     Text(
-                        text = "Aucune critique disponible",
+                        text = "No reviews available",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = Color.White.copy(alpha = 0.7f)
@@ -1489,7 +1489,7 @@ private fun TrailerPlayer(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = "Bande-annonce",
+            text = "Trailer",
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White
@@ -1512,7 +1512,7 @@ private fun TrailerPlayer(
                         val youtubeUrl = trailer.youtubeUrl ?: "https://www.youtube.com/watch?v=$videoKey"
                         
                         // YOUR SERVER URL - Change this to your actual IP
-                        val serverUrl = "http://192.168.1.7:3000"
+                        val serverUrl = "http://172.18.12.81:3000"
                         val extractUrl = "$serverUrl/youtube/extract-url?url=${java.net.URLEncoder.encode(youtubeUrl, "UTF-8")}"
                         
                         android.util.Log.d("TrailerPlayer", "🔄 Fetching video URL from: $extractUrl")
@@ -1905,7 +1905,7 @@ private fun SimilaresTab(
     ) {
         if (movies.isEmpty()) {
             Text(
-                text = "Aucun film similaire trouvé",
+                text = "No similar movies found",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.6f)

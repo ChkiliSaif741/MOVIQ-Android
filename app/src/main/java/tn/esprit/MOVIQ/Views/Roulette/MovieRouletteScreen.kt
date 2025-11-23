@@ -763,7 +763,7 @@ private fun EmptyStateCard(
                     .padding(top = 4.dp)
         ) {
             Text(
-                    "Retour",
+                    "Back",
                     color = Color.White,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
