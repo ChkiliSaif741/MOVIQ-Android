@@ -47,8 +47,17 @@ class VisionViewModel : ViewModel() {
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+    private val _isLoadingMovies = MutableStateFlow(false)
+    val isLoadingMovies: StateFlow<Boolean> = _isLoadingMovies.asStateFlow()
+
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+
+    private val _infoMessage = MutableStateFlow<String?>(null)
+    val infoMessage: StateFlow<String?> = _infoMessage.asStateFlow()
+
+    private val _detectedActorName = MutableStateFlow<String?>(null)
+    val detectedActorName: StateFlow<String?> = _detectedActorName.asStateFlow()
 
     private val _analysisResult = MutableStateFlow<VisionAnalysisResult?>(null)
     val analysisResult: StateFlow<VisionAnalysisResult?> = _analysisResult.asStateFlow()
@@ -91,6 +100,7 @@ class VisionViewModel : ViewModel() {
             try {
                 _isLoading.value = true
                 _errorMessage.value = null
+                _infoMessage.value = null
                 _selectedImage.value = bitmap
 
                 // Convert bitmap to base64
@@ -111,11 +121,63 @@ class VisionViewModel : ViewModel() {
                 _confidence.value = result.confidence
                 _colorPalette.value = result.colorPalette
                 _mood.value = result.mood
-                _analysisText.value = result.analysisText
+                
+                // Generate user-friendly analysis text in French
+                val detectedElements = result.detectedElements
+                _analysisText.value = generateUserFriendlyAnalysisText(
+                    analysisType = _analysisType.value,
+                    detectedElements = detectedElements,
+                    confidence = result.confidence
+                )
+                
+                // Check if actor is detected and search for movies
+                if (_analysisType.value == "actor" && detectedElements.isNotEmpty()) {
+                    // Try to extract actor name from detected elements
+                    val actorName = detectedElements.firstOrNull()?.replace("acteur: ", "")?.replace("actor: ", "")?.trim()
+                    if (!actorName.isNullOrEmpty()) {
+                        _detectedActorName.value = actorName
+                        searchMoviesByActor(actorName)
+                    }
+                } else if (_analysisType.value == "movie" && detectedElements.isNotEmpty()) {
+                    // Check if actor was detected instead of movie poster
+                    val firstElement = detectedElements.firstOrNull() ?: ""
+                    if (firstElement.contains("actor", ignoreCase = true) || 
+                        firstElement.contains("acteur", ignoreCase = true)) {
+                        _infoMessage.value = "ℹ️ Un acteur a été détecté au lieu d'un poster de film. Essayez le mode 'Actor' pour voir tous ses films."
+                        _suggestedMovies.value = emptyList()
+                    }
+                }
+                
                 _isLoading.value = false
             } catch (e: Exception) {
                 _errorMessage.value = "Erreur: ${e.localizedMessage}"
                 _isLoading.value = false
+            }
+        }
+    }
+    
+    // MARK: - Search Movies by Actor
+    fun searchMoviesByActor(actorName: String) {
+        viewModelScope.launch {
+            try {
+                _isLoadingMovies.value = true
+                _suggestedMovies.value = emptyList()
+                _infoMessage.value = null
+                
+                val moviesWithActor = recommendationService.getMoviesByActor(actorName = actorName, limit = null)
+                
+                _suggestedMovies.value = moviesWithActor
+                _isLoadingMovies.value = false
+                
+                if (moviesWithActor.isEmpty()) {
+                    _infoMessage.value = "ℹ️ $actorName a été détecté(e), mais aucun film n'a été trouvé dans notre base de données. Cette personne n'est peut-être pas une actrice/acteur de cinéma, ou les informations ne sont pas disponibles."
+                    _errorMessage.value = null
+                } else {
+                    _infoMessage.value = null
+                }
+            } catch (e: Exception) {
+                _isLoadingMovies.value = false
+                _errorMessage.value = "Erreur lors de la recherche: ${e.localizedMessage}"
             }
         }
     }
@@ -233,11 +295,14 @@ class VisionViewModel : ViewModel() {
         _detectedItems.value = emptyList()
         _confidence.value = 0
         _errorMessage.value = null
+        _infoMessage.value = null
+        _detectedActorName.value = null
         _analysisResult.value = null
         _colorPalette.value = emptyList()
         _mood.value = ""
         _analysisText.value = ""
         _showValidationPrompt.value = false
+        _isLoadingMovies.value = false
     }
 
     // MARK: - Helper Methods
@@ -246,5 +311,47 @@ class VisionViewModel : ViewModel() {
         bitmap.compress(Bitmap.CompressFormat.JPEG, 80, outputStream)
         val imageBytes = outputStream.toByteArray()
         return Base64.encodeToString(imageBytes, Base64.DEFAULT)
+    }
+    
+    // MARK: - Generate User-Friendly Analysis Text
+    private fun generateUserFriendlyAnalysisText(
+        analysisType: String,
+        detectedElements: List<String>,
+        confidence: Int
+    ): String {
+        return when (analysisType) {
+            "actor" -> {
+                if (detectedElements.isNotEmpty()) {
+                    val actorName = detectedElements.firstOrNull()?.replace("acteur: ", "")?.replace("actor: ", "")?.trim() ?: "Acteur"
+                    "🎭 $actorName détecté avec ${confidence}% de confiance"
+                } else {
+                    "Aucun acteur détecté dans l'image"
+                }
+            }
+            "movie" -> {
+                if (detectedElements.isNotEmpty()) {
+                    val movieTitle = detectedElements.firstOrNull() ?: "Film"
+                    "🎬 $movieTitle détecté avec ${confidence}% de confiance"
+                } else {
+                    "Aucun poster de film détecté dans l'image"
+                }
+            }
+            "ambiance" -> {
+                if (detectedElements.isNotEmpty()) {
+                    val elements = detectedElements.take(3).joinToString(", ")
+                    "Analyse de l'ambiance : $elements (${confidence}% de confiance)"
+                } else {
+                    "Analyse de l'ambiance effectuée (${confidence}% de confiance)"
+                }
+            }
+            else -> {
+                if (detectedElements.isNotEmpty()) {
+                    val elements = detectedElements.take(3).joinToString(", ")
+                    "Éléments détectés : $elements"
+                } else {
+                    "Analyse effectuée avec ${confidence}% de confiance"
+                }
+            }
+        }
     }
 }
