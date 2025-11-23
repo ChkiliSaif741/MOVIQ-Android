@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -135,7 +136,9 @@ fun MovieDetailScreen(
         }
     }
     
-    val factory = tn.esprit.MOVIQ.utils.ViewModelFactory(httpClient)
+    val context = LocalContext.current
+    val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
+    val factory = tn.esprit.MOVIQ.utils.ViewModelFactory(httpClient, tokenManager)
     val watchlistViewModel: tn.esprit.MOVIQ.ModelViews.Recommendation.WatchlistViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = factory)
     
     if (movieDetails != null) {

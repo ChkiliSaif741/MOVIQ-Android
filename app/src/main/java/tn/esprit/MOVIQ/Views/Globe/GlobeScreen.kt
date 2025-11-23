@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.services.RecommendationService
 
@@ -40,6 +42,7 @@ fun GlobeScreen(
 ) {
     var selectedCountry by remember { mutableStateOf<String?>(null) }
     var showCountryOverlay by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
     
     Box(modifier = Modifier.fillMaxSize()) {
         // Starfield background
@@ -72,7 +75,27 @@ fun GlobeScreen(
                         showCountryOverlay = false
                         selectedCountry = null
                     },
-                    onMovieSelected = onMovieSelected
+                    onMovieSelected = { movieId ->
+                        android.util.Log.d("GlobeScreen", "CountryOverlay: Movie selected callback called with: $movieId")
+                        try {
+                            android.util.Log.d("GlobeScreen", "GlobeScreen: Calling onMovieSelected with: $movieId")
+                            // Navigate first
+                            onMovieSelected(movieId)
+                            android.util.Log.d("GlobeScreen", "GlobeScreen: Navigation called, closing overlay")
+                            // Close overlay after a brief moment
+                            coroutineScope.launch {
+                                delay(100)
+                                showCountryOverlay = false
+                                selectedCountry = null
+                            }
+                        } catch (e: Exception) {
+                            android.util.Log.e("GlobeScreen", "Error in onMovieSelected: ${e.message}", e)
+                            e.printStackTrace()
+                            // Still close overlay even if navigation fails
+                            showCountryOverlay = false
+                            selectedCountry = null
+                        }
+                    }
                 )
             }
         }
@@ -1278,14 +1301,17 @@ fun CountryOverlay(
                             movie = movie,
                             onClick = { 
                                 try {
-                                    val movieId = movie.id.toString()
-                                    if (movieId.isNotEmpty()) {
+                                    // movie.id is already a String, no need to convert
+                                    val movieId = movie.id
+                                    if (movieId.isNotBlank()) {
+                                        android.util.Log.d("GlobeScreen", "Navigating to movie: $movieId")
                                         onMovieSelected(movieId)
                                     } else {
-                                        android.util.Log.e("GlobeScreen", "Movie ID is empty")
+                                        android.util.Log.e("GlobeScreen", "Movie ID is empty or blank for movie: ${movie.title}")
                                     }
                                 } catch (e: Exception) {
                                     android.util.Log.e("GlobeScreen", "Error navigating to movie: ${e.message}", e)
+                                    e.printStackTrace()
                                 }
                             }
                         )

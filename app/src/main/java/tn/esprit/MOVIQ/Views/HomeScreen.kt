@@ -34,8 +34,10 @@ fun HomeScreen(
     navController: NavController,
     onShowBottomBar: (Boolean) -> Unit = {}
 ) {
-    // Create ViewModel using factory
-    val factory = ViewModelFactory(KtorConfig.client)
+    // Create ViewModel using factory with TokenManager
+    val context = LocalContext.current
+    val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
+    val factory = ViewModelFactory(KtorConfig.client, tokenManager)
     val viewModel: RecommendationViewModel = viewModel(factory = factory)
     
     // Create local nav controller for recommendation screens
