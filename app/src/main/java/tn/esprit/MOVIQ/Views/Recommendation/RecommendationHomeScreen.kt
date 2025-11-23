@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -17,24 +19,76 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.*
+import androidx.compose.animation.core.AnimationSpec
+import kotlinx.coroutines.delay
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.Models.ViewingStatistics
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
 import tn.esprit.MOVIQ.Views.VideoBackground
+
+// Composant pour animer l'apparition des sections
+@Composable
+private fun AnimatedSection(
+    delayMillis: Int = 0,
+    content: @Composable () -> Unit
+) {
+    val density = LocalDensity.current
+    var isVisible by remember { mutableStateOf(false) }
+    
+    LaunchedEffect(Unit) {
+        delay(delayMillis.toLong())
+        isVisible = true
+    }
+    
+    val alpha by animateFloatAsState(
+        targetValue = if (isVisible) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = 600,
+            easing = FastOutSlowInEasing
+        ),
+        label = "sectionAlpha"
+    )
+    
+    val offsetY by animateDpAsState(
+        targetValue = if (isVisible) 0.dp else 20.dp,
+        animationSpec = tween(
+            durationMillis = 600,
+            easing = FastOutSlowInEasing
+        ),
+        label = "sectionOffsetY"
+    )
+    
+    Box(
+        modifier = Modifier
+            .graphicsLayer {
+                this.alpha = alpha
+                translationY = with(density) { offsetY.toPx() }
+            }
+    ) {
+        content()
+    }
+}
 
 @Composable
 fun RecommendationHomeScreen(
@@ -89,53 +143,91 @@ fun RecommendationHomeScreen(
 
             RecommendationHeader(isAppeared)
 
-LazyColumn(
-    modifier = Modifier
-        .fillMaxSize(),
-    verticalArrangement = Arrangement.spacedBy(24.dp)
-)
- {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(24.dp)
+            ) {
 
                 item {
-                    PersonalizedSection(
-                        movies = personalizedMovies,
-                        isLoading = isPersonalizedLoading,
-                        userProfile = userProfile,
-                        navController = navController,
-                        isAppeared = isAppeared
+                    AnimatedSection(
+                        delayMillis = 0,
+                        content = {
+                            PersonalizedSection(
+                                movies = personalizedMovies,
+                                isLoading = isPersonalizedLoading,
+                                userProfile = userProfile,
+                                navController = navController,
+                                isAppeared = isAppeared
+                            )
+                        }
                     )
                 }
 
-                item { DecorativeDivider(isAppeared) }
-
-                item { QuickActionGrid(navController, isAppeared) }
-
-                item {
-                    if (viewingStats != null)
-                        StatisticsSection(viewingStats!!, isAppeared)
-                    else
-                        StatisticsPlaceholder(isAppeared)
+                item { 
+                    AnimatedSection(
+                        delayMillis = 100,
+                        content = { DecorativeDivider(isAppeared) }
+                    )
                 }
 
-                item { CategoriesSection(isAppeared) }
+                item { 
+                    AnimatedSection(
+                        delayMillis = 200,
+                        content = { QuickActionGrid(navController, isAppeared) }
+                    )
+                }
 
                 item {
-                    TrendingSection(
-                        movies = trendingMovies,
-                        isLoading = isTrendingLoading,
-                        navController = navController,
-                        isAppeared = isAppeared
+                    AnimatedSection(
+                        delayMillis = 300,
+                        content = {
+                            if (viewingStats != null)
+                                StatisticsSection(viewingStats!!, isAppeared)
+                            else
+                                StatisticsPlaceholder(isAppeared)
+                        }
+                    )
+                }
+
+                item { 
+                    AnimatedSection(
+                        delayMillis = 400,
+                        content = { CategoriesSection(isAppeared) }
+                    )
+                }
+
+                item {
+                    AnimatedSection(
+                        delayMillis = 500,
+                        content = {
+                            TrendingSection(
+                                movies = trendingMovies,
+                                isLoading = isTrendingLoading,
+                                navController = navController,
+                                isAppeared = isAppeared
+                            )
+                        }
                     )
                 }
                 
-                item { DecorativeDivider(isAppeared) }
+                item { 
+                    AnimatedSection(
+                        delayMillis = 600,
+                        content = { DecorativeDivider(isAppeared) }
+                    )
+                }
                 
                 item {
-                    DailyTrailersSection(
-                        trailers = dailyTrailers,
-                        isLoading = isLoadingTrailers,
-                        navController = navController,
-                        isAppeared = isAppeared
+                    AnimatedSection(
+                        delayMillis = 700,
+                        content = {
+                            DailyTrailersSection(
+                                trailers = dailyTrailers,
+                                isLoading = isLoadingTrailers,
+                                navController = navController,
+                                isAppeared = isAppeared
+                            )
+                        }
                     )
                 }
 
@@ -147,10 +239,31 @@ LazyColumn(
 
 @Composable
 private fun RecommendationHeader(isAppeared: Boolean) {
+    // Animation de pulse pour l'icône
+    val infiniteTransition = rememberInfiniteTransition(label = "headerGlow")
+    val pulseScale by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.05f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulseScale"
+    )
+    
+    val glowAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.3f,
+        targetValue = 0.6f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1500, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "glowAlpha"
+    )
+    
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            // ❌ removed gradient overlay
             .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
         Row(
@@ -160,18 +273,42 @@ private fun RecommendationHeader(isAppeared: Boolean) {
         ) {
 
             Box(contentAlignment = Alignment.Center) {
+                // Glow effect
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .scale(pulseScale)
+                        .background(
+                            brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0xFFFFD700).copy(alpha = glowAlpha * 0.5f),
+                                    Color(0xFFFFD700).copy(alpha = 0f)
+                                )
+                            ),
+                            shape = CircleShape
+                        )
+                        .blur(8.dp)
+                )
                 Box(
                     modifier = Modifier
                         .size(56.dp)
                         .background(
-                            Color(0xFFFFD700).copy(alpha = 0.1f),
+                            brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0xFFFFD700).copy(alpha = 0.2f),
+                                    Color(0xFFFFD700).copy(alpha = 0.05f)
+                                )
+                            ),
                             shape = CircleShape
                         )
+                        .shadow(6.dp, CircleShape, spotColor = Color(0xFFFFD700).copy(alpha = 0.4f))
                 )
                 Icon(
                     imageVector = Icons.Default.Star,
                     contentDescription = null,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier
+                        .size(28.dp)
+                        .scale(pulseScale),
                     tint = Color(0xFFFFD700)
                 )
             }
@@ -202,6 +339,28 @@ private fun PersonalizedSection(
     navController: NavController,
     isAppeared: Boolean
 ) {
+    val infiniteTransition = rememberInfiniteTransition(label = "heartPulse")
+    
+    val heartScale by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "heartScale"
+    )
+    
+    val heartGlow by infiniteTransition.animateFloat(
+        initialValue = 0.3f,
+        targetValue = 0.7f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1000, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "heartGlow"
+    )
+    
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -216,18 +375,42 @@ private fun PersonalizedSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
+                // Glow effect
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .scale(heartScale)
+                        .background(
+                            brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0xFFFF1744).copy(alpha = heartGlow * 0.5f),
+                                    Color(0xFFFF1744).copy(alpha = 0f)
+                                )
+                            ),
+                            shape = CircleShape
+                        )
+                        .blur(6.dp)
+                )
                 Box(
                     modifier = Modifier
                         .size(32.dp)
                         .background(
-                            Color(0xFFFF1744).copy(alpha = 0.2f),
+                            brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0xFFFF1744).copy(alpha = 0.3f),
+                                    Color(0xFFFF1744).copy(alpha = 0.1f)
+                                )
+                            ),
                             shape = CircleShape
                         )
+                        .shadow(4.dp, CircleShape, spotColor = Color(0xFFFF1744).copy(alpha = 0.4f))
                 )
                 Icon(
                     imageVector = Icons.Default.Favorite,
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier
+                        .size(16.dp)
+                        .scale(heartScale),
                     tint = Color(0xFFFF1744)
                 )
             }
@@ -282,6 +465,29 @@ private fun PersonalizedSection(
 
 @Composable
 private fun DecorativeDivider(isAppeared: Boolean) {
+    val density = LocalDensity.current
+    val infiniteTransition = rememberInfiniteTransition(label = "dividerPulse")
+    
+    val arrowAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.4f,
+        targetValue = 0.8f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "arrowAlpha"
+    )
+    
+    val arrowOffset by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 3f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "arrowOffset"
+    )
+    
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -295,23 +501,43 @@ private fun DecorativeDivider(isAppeared: Boolean) {
                 .fillMaxWidth()
                 .height(2.dp)
                 .clip(RoundedCornerShape(1.dp))
-                .background(Color.White.copy(alpha = 0.3f))
+                .background(
+                    brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            Color.White.copy(alpha = 0.4f),
+                            Color.Transparent
+                        )
+                    )
+                )
+                .shadow(2.dp, RoundedCornerShape(1.dp), spotColor = Color.White.copy(alpha = 0.3f))
         )
 
         Box(
             modifier = Modifier
                 .size(30.dp)
+                .graphicsLayer {
+                    translationY = with(density) { arrowOffset.dp.toPx() }
+                }
                 .background(
-                    Color.White.copy(alpha = 0.1f),
+                    brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.15f),
+                            Color.White.copy(alpha = 0.05f)
+                        )
+                    ),
                     shape = CircleShape
-                ),
+                )
+                .shadow(4.dp, CircleShape, spotColor = Color.White.copy(alpha = 0.2f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Default.ArrowDownward,
                 contentDescription = null,
-                modifier = Modifier.size(14.dp),
-                tint = Color.White.copy(alpha = 0.5f)
+                modifier = Modifier
+                    .size(14.dp)
+                    .graphicsLayer(alpha = arrowAlpha),
+                tint = Color.White
             )
         }
     }
@@ -326,84 +552,96 @@ private fun QuickActionGrid(navController: NavController, isAppeared: Boolean) {
         listOf(Color(0xFF0FD584), Color(0xFF0F7C5C))
     )
     
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(300.dp)
             .padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-
-        item {
+        // Row 1
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             QuickActionCard(
                 icon = Icons.Default.Psychology,
                 title = "Suggestion",
                 subtitle = "Film personnalisé",
                 gradient = gradients[0],
-                onClick = { navController.navigate("suggestion") }
+                onClick = { navController.navigate("suggestion") },
+                modifier = Modifier.weight(1f)
             )
-        }
-
-        item {
             QuickActionCard(
                 icon = Icons.Default.Chat,
                 title = "Assistant IA",
                 subtitle = "Conseils personnalisés",
                 gradient = gradients[1],
-                onClick = { navController.navigate("chatbot") }
+                onClick = { navController.navigate("chatbot") },
+                modifier = Modifier.weight(1f)
             )
         }
-
-        item {
+        
+        // Row 2
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             QuickActionCard(
                 icon = Icons.Default.PhotoCamera,
                 title = "Analyse",
                 subtitle = "Reconnaissance d'images",
                 gradient = gradients[2],
-                onClick = { navController.navigate("vision") }
+                onClick = { navController.navigate("vision") },
+                modifier = Modifier.weight(1f)
             )
-        }
-
-        item {
             QuickActionCard(
                 icon = Icons.Default.BarChart,
                 title = "Statistiques",
                 subtitle = "Vos tendances",
                 gradient = gradients[3],
-                onClick = { navController.navigate("stats") }
+                onClick = { navController.navigate("stats") },
+                modifier = Modifier.weight(1f)
             )
         }
         
-        item {
+        // Row 3
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             QuickActionCard(
                 icon = Icons.Default.PlaylistPlay,
                 title = "Watchlist",
                 subtitle = "Mes playlists",
                 gradient = listOf(Color(0xFF9C27B0), Color(0xFF673AB7)),
-                onClick = { navController.navigate("watchlist") }
+                onClick = { navController.navigate("watchlist") },
+                modifier = Modifier.weight(1f)
             )
-        }
-        
-        item {
             QuickActionCard(
                 icon = Icons.Default.Star,
                 title = "Roulette",
                 subtitle = "Swipe & découvre",
                 gradient = listOf(Color(0xFF6B4CE5), Color(0xFF1a1a2e)),
-                onClick = { navController.navigate("roulette_entry") }
+                onClick = { navController.navigate("roulette_entry") },
+                modifier = Modifier.weight(1f)
             )
         }
         
-        item {
+        // Row 4 - Single card (Globe)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             QuickActionCard(
                 icon = Icons.Default.Public,
                 title = "Globe",
                 subtitle = "Explore par pays",
                 gradient = listOf(Color(0xFF00CED1), Color(0xFF1E90FF)),
-                onClick = { navController.navigate("globe") }
+                onClick = { navController.navigate("globe") },
+                modifier = Modifier.weight(1f)
             )
+            // Empty space to maintain grid alignment
+            Spacer(modifier = Modifier.weight(1f))
         }
     }
 }
@@ -414,18 +652,57 @@ private fun QuickActionCard(
     title: String,
     subtitle: String,
     gradient: List<Color>,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
+    var isPressed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.95f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "cardScale"
+    )
+    
+    val elevation by animateDpAsState(
+        targetValue = if (isPressed) 4.dp else 12.dp,
+        animationSpec = tween(150),
+        label = "cardElevation"
+    )
+    
+    // Animation de glow subtile
+    val infiniteTransition = rememberInfiniteTransition(label = "glow")
+    val glowAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.3f,
+        targetValue = 0.6f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "glowAlpha"
+    )
+    
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(140.dp)
+        modifier = modifier
+            .height(120.dp)
+            .scale(scale)
+            .shadow(elevation, RoundedCornerShape(16.dp), spotColor = gradient[0].copy(alpha = glowAlpha))
             .clip(RoundedCornerShape(16.dp))
             .background(
                 brush = androidx.compose.ui.graphics.Brush.linearGradient(colors = gradient)
             )
-            .clickable(onClick = onClick)
-            .padding(16.dp),
+            .clickable {
+                scope.launch {
+                    isPressed = true
+                    delay(100)
+                    isPressed = false
+                    onClick()
+                }
+            }
+            .padding(12.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -436,15 +713,15 @@ private fun QuickActionCard(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(28.dp),
                 tint = Color.White
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
                 text = title,
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 textAlign = TextAlign.Center
@@ -452,10 +729,12 @@ private fun QuickActionCard(
 
             Text(
                 text = subtitle,
-                fontSize = 11.sp,
+                fontSize = 10.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.8f),
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -599,35 +878,98 @@ private fun EnhancedStatCard(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
+    var isAppeared by remember { mutableStateOf(false) }
+    
+    LaunchedEffect(Unit) {
+        delay(100)
+        isAppeared = true
+    }
+    
+    val scale by animateFloatAsState(
+        targetValue = if (isAppeared) 1f else 0.8f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "statCardScale"
+    )
+    
+    val alpha by animateFloatAsState(
+        targetValue = if (isAppeared) 1f else 0f,
+        animationSpec = tween(400),
+        label = "statCardAlpha"
+    )
+    
+    // Animation de glow subtile pour l'icône
+    val infiniteTransition = rememberInfiniteTransition(label = "statGlow")
+    val glowAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.4f,
+        targetValue = 0.8f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "statGlowAlpha"
+    )
+    
     Column(
         modifier = modifier
+            .scale(scale)
+            .graphicsLayer(alpha = alpha)
             .clip(RoundedCornerShape(16.dp))
             .background(
-                color.copy(alpha = 0.1f)
+                brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                    colors = listOf(
+                        color.copy(alpha = 0.15f),
+                        accentColor.copy(alpha = 0.08f)
+                    )
+                )
             )
             .border(
-                width = 1.dp,
-                color = color.copy(alpha = 0.2f),
+                width = 1.5.dp,
+                brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                    colors = listOf(
+                        color.copy(alpha = 0.4f * glowAlpha),
+                        accentColor.copy(alpha = 0.3f * glowAlpha)
+                    )
+                ),
                 shape = RoundedCornerShape(16.dp)
             )
+            .shadow(8.dp, RoundedCornerShape(16.dp), spotColor = color.copy(alpha = 0.3f))
             .padding(16.dp),
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
 
         Box(contentAlignment = Alignment.Center) {
+            // Glow effect behind icon
             Box(
                 modifier = Modifier
                     .size(36.dp)
                     .background(
-                        color.copy(alpha = 0.3f),
+                        color.copy(alpha = 0.2f * glowAlpha),
                         shape = CircleShape
                     )
+                    .blur(4.dp)
+            )
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .background(
+                        brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                            colors = listOf(
+                                color.copy(alpha = 0.4f),
+                                color.copy(alpha = 0.2f)
+                            )
+                        ),
+                        shape = CircleShape
+                    )
+                    .shadow(4.dp, CircleShape, spotColor = color.copy(alpha = 0.5f))
             )
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(18.dp),
                 tint = color
             )
         }
@@ -693,15 +1035,48 @@ private fun CategoriesSection(isAppeared: Boolean) {
 
 @Composable
 private fun EnhancedCategoryButton(category: String) {
+    var isPressed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.9f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessHigh
+        ),
+        label = "categoryButtonScale"
+    )
+    
     Row(
         modifier = Modifier
+            .scale(scale)
             .clip(RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.1f))
+            .background(
+                brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.15f),
+                        Color.White.copy(alpha = 0.08f)
+                    )
+                )
+            )
             .border(
-                width = 1.dp,
-                color = Color.White.copy(alpha = 0.2f),
+                width = 1.5.dp,
+                brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.4f),
+                        Color.White.copy(alpha = 0.2f)
+                    )
+                ),
                 shape = RoundedCornerShape(14.dp)
             )
+            .shadow(4.dp, RoundedCornerShape(14.dp), spotColor = Color.White.copy(alpha = 0.2f))
+            .clickable {
+                scope.launch {
+                    isPressed = true
+                    delay(100)
+                    isPressed = false
+                }
+            }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -810,10 +1185,36 @@ fun EnhancedMovieCard(
     movie: Movie,
     onClick: () -> Unit
 ) {
+    var isPressed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.92f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "movieCardScale"
+    )
+    
+    val elevation by animateDpAsState(
+        targetValue = if (isPressed) 8.dp else 20.dp,
+        animationSpec = tween(200),
+        label = "movieCardElevation"
+    )
+    
     Column(
         modifier = Modifier
             .width(160.dp)
-            .clickable(onClick = onClick),
+            .scale(scale)
+            .clickable {
+                scope.launch {
+                    isPressed = true
+                    delay(150)
+                    isPressed = false
+                    onClick()
+                }
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -822,7 +1223,7 @@ fun EnhancedMovieCard(
                 .width(160.dp)
                 .height(240.dp)
                 .clip(RoundedCornerShape(18.dp))
-                .shadow(16.dp, RoundedCornerShape(18.dp))
+                .shadow(elevation, RoundedCornerShape(18.dp), spotColor = Color(0xFFFFD700).copy(alpha = 0.3f))
         ) {
             if (!movie.posterUrl.isNullOrEmpty()) {
                 AsyncImage(
@@ -857,17 +1258,31 @@ fun EnhancedMovieCard(
                     )
             )
 
+            // Rating badge avec effet glassmorphism
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(10.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color.Black.copy(alpha = 0.7f))
+                    .background(
+                        brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                            colors = listOf(
+                                Color.Black.copy(alpha = 0.85f),
+                                Color.Black.copy(alpha = 0.65f)
+                            )
+                        )
+                    )
                     .border(
-                        width = 1.dp,
-                        color = Color.White.copy(alpha = 0.2f),
+                        width = 1.5.dp,
+                        brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            colors = listOf(
+                                Color(0xFFFFD700).copy(alpha = 0.4f),
+                                Color(0xFFFFD700).copy(alpha = 0.2f)
+                            )
+                        ),
                         shape = RoundedCornerShape(12.dp)
                     )
+                    .shadow(6.dp, RoundedCornerShape(12.dp), spotColor = Color(0xFFFFD700).copy(alpha = 0.3f))
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
                 Row(
@@ -877,7 +1292,7 @@ fun EnhancedMovieCard(
                     Icon(
                         imageVector = Icons.Default.Star,
                         contentDescription = null,
-                        modifier = Modifier.size(10.dp),
+                        modifier = Modifier.size(12.dp),
                         tint = Color(0xFFFFD700)
                     )
 

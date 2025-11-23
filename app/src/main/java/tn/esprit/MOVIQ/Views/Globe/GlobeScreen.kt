@@ -1,27 +1,38 @@
 package tn.esprit.MOVIQ.Views.Globe
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.graphics.Bitmap
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -42,7 +53,54 @@ fun GlobeScreen(
 ) {
     var selectedCountry by remember { mutableStateOf<String?>(null) }
     var showCountryOverlay by remember { mutableStateOf(false) }
+    var isWorldTourActive by remember { mutableStateOf(false) }
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
+    
+    // Haptics
+    val performHaptic = remember(context) {
+        {
+            try {
+                val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vibrator?.vibrate(
+                        VibrationEffect.createOneShot(
+                            50,
+                            VibrationEffect.DEFAULT_AMPLITUDE
+                        )
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    vibrator?.vibrate(50)
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("GlobeScreen", "Haptic error: ${e.message}")
+            }
+        }
+    }
+    
+    // Shake animation state
+    var shakeTrigger by remember { mutableStateOf(0) }
+    val shakeOffset by animateFloatAsState(
+        targetValue = if (shakeTrigger > 0) {
+            (kotlin.random.Random.nextFloat() - 0.5f) * 10f
+        } else 0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioHighBouncy,
+            stiffness = Spring.StiffnessHigh
+        ),
+        label = "shake"
+    )
+    
+    // Trigger shake when country is selected
+    LaunchedEffect(selectedCountry) {
+        if (selectedCountry != null) {
+            shakeTrigger++
+            delay(200)
+            shakeTrigger = 0
+        }
+    }
     
     Box(modifier = Modifier.fillMaxSize()) {
         // Starfield background
@@ -53,8 +111,266 @@ fun GlobeScreen(
             onCountrySelected = { country ->
                 selectedCountry = country
                 showCountryOverlay = true
-            }
+                performHaptic()
+            },
+            onWebViewReady = { webView ->
+                webViewRef = webView
+            },
+            isWorldTourActive = isWorldTourActive
         )
+        
+        // Ultra Attractive Controls Column
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Back to Home Button (Ultra Attractive)
+            var backButtonScale by remember { mutableStateOf(1f) }
+            val backButtonScaleAnimated by animateFloatAsState(
+                targetValue = backButtonScale,
+                animationSpec = spring(dampingRatio = 0.6f, stiffness = 300f),
+                label = "backButtonScale"
+            )
+            
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .scale(backButtonScaleAnimated)
+                    .graphicsLayer {
+                        shadowElevation = 8f
+                    }
+                    .background(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFFFF6B6B),
+                                Color(0xFFFF4757)
+                            )
+                        ),
+                        shape = CircleShape
+                    )
+                    .clickable {
+                        backButtonScale = 0.85f
+                        performHaptic()
+                        coroutineScope.launch {
+                            delay(100)
+                            backButtonScale = 1f
+                            delay(50)
+                            onBack()
+                        }
+                    }
+                    .padding(4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Home,
+                    contentDescription = "Back to Home",
+                    tint = Color.White,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+            
+            // World Tour Button (Ultra Attractive with Pulse)
+            var tourButtonScale by remember { mutableStateOf(1f) }
+            val tourButtonScaleAnimated by animateFloatAsState(
+                targetValue = tourButtonScale,
+                animationSpec = spring(dampingRatio = 0.6f, stiffness = 300f),
+                label = "tourButtonScale"
+            )
+            
+            // Pulse animation for active tour
+            val infiniteTransition = rememberInfiniteTransition(label = "pulse")
+            val pulseAlpha by infiniteTransition.animateFloat(
+                initialValue = 0.3f,
+                targetValue = 0.7f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(1500, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "pulse"
+            )
+            
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .scale(tourButtonScaleAnimated)
+                    .graphicsLayer {
+                        shadowElevation = if (isWorldTourActive) 12f else 8f
+                    }
+                    .background(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                if (isWorldTourActive) Color(0xFFFFD700) else Color(0xFF6C5CE7),
+                                if (isWorldTourActive) Color(0xFFFFA500) else Color(0xFF5F3DC4)
+                            )
+                        ),
+                        shape = CircleShape
+                    )
+                    .clickable {
+                        tourButtonScale = 0.85f
+                        isWorldTourActive = !isWorldTourActive
+                        performHaptic()
+                        webViewRef?.evaluateJavascript(
+                            if (isWorldTourActive) {
+                                "if (window.startWorldTour) { window.startWorldTour(); }"
+                            } else {
+                                "if (window.stopWorldTour) { window.stopWorldTour(); }"
+                            },
+                            null
+                        )
+                        coroutineScope.launch {
+                            delay(100)
+                            tourButtonScale = 1f
+                        }
+                    }
+                    .padding(4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                // Pulse ring when active
+                if (isWorldTourActive) {
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .background(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        Color(0xFFFFD700).copy(alpha = pulseAlpha),
+                                        Color.Transparent
+                                    )
+                                ),
+                                shape = CircleShape
+                            )
+                    )
+                }
+                Icon(
+                    imageVector = if (isWorldTourActive) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    contentDescription = if (isWorldTourActive) "Stop Tour" else "Start World Tour",
+                    tint = Color.White,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+            
+            // Zoom In Button (Ultra Attractive)
+            var zoomInScale by remember { mutableStateOf(1f) }
+            val zoomInScaleAnimated by animateFloatAsState(
+                targetValue = zoomInScale,
+                animationSpec = spring(dampingRatio = 0.6f, stiffness = 300f),
+                label = "zoomInScale"
+            )
+            
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .scale(zoomInScaleAnimated)
+                    .graphicsLayer {
+                        shadowElevation = 8f
+                    }
+                    .background(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF00D2FF),
+                                Color(0xFF3A7BD5)
+                            )
+                        ),
+                        shape = CircleShape
+                    )
+                    .clickable {
+                        zoomInScale = 0.85f
+                        performHaptic()
+                        webViewRef?.evaluateJavascript(
+                            """
+                            console.log('Zoom In button clicked');
+                            if (window.zoomIn) {
+                                window.zoomIn();
+                            } else {
+                                console.error('zoomIn function not found');
+                            }
+                            """.trimIndent(),
+                            null
+                        )
+                        coroutineScope.launch {
+                            delay(100)
+                            zoomInScale = 1f
+                        }
+                    }
+                    .padding(4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Zoom In",
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            
+            // Zoom Out Button (Ultra Attractive)
+            var zoomOutScale by remember { mutableStateOf(1f) }
+            val zoomOutScaleAnimated by animateFloatAsState(
+                targetValue = zoomOutScale,
+                animationSpec = spring(dampingRatio = 0.6f, stiffness = 300f),
+                label = "zoomOutScale"
+            )
+            
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .scale(zoomOutScaleAnimated)
+                    .graphicsLayer {
+                        shadowElevation = 8f
+                    }
+                    .background(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFFFF6B9D),
+                                Color(0xFFC44569)
+                            )
+                        ),
+                        shape = CircleShape
+                    )
+                    .clickable {
+                        zoomOutScale = 0.85f
+                        performHaptic()
+                        webViewRef?.evaluateJavascript(
+                            """
+                            console.log('Zoom Out button clicked');
+                            if (window.zoomOut) {
+                                window.zoomOut();
+                            } else {
+                                console.error('zoomOut function not found');
+                            }
+                            """.trimIndent(),
+                            null
+                        )
+                        coroutineScope.launch {
+                            delay(100)
+                            zoomOutScale = 1f
+                        }
+                    }
+                    .padding(4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Remove,
+                    contentDescription = "Zoom Out",
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
+        
+        // Country Info Card (appears when pin is clicked)
+        selectedCountry?.let { country ->
+            CountryInfoCard(
+                country = country,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 80.dp)
+                    .padding(horizontal = 16.dp)
+                    .offset(x = shakeOffset.dp)
+            )
+        }
         
         // Country Overlay
         AnimatedVisibility(
@@ -74,6 +390,16 @@ fun GlobeScreen(
                     onDismiss = {
                         showCountryOverlay = false
                         selectedCountry = null
+                        // Just remove the halo, no camera movement
+                        webViewRef?.evaluateJavascript(
+                            """
+                            if (window.globeInstance && window.globeInstance.scene && window.selectedCountryHalo) {
+                                window.globeInstance.scene().remove(window.selectedCountryHalo);
+                                window.selectedCountryHalo = null;
+                            }
+                            """,
+                            null
+                        )
                     },
                     onMovieSelected = { movieId ->
                         android.util.Log.d("GlobeScreen", "CountryOverlay: Movie selected callback called with: $movieId")
@@ -102,9 +428,155 @@ fun GlobeScreen(
     }
 }
 
+@Composable
+fun CountryInfoCard(
+    country: String,
+    modifier: Modifier = Modifier
+) {
+    val flagEmoji = getCountryFlag(country)
+    
+    // Animation d'apparition
+    var visible by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (visible) 1f else 0.8f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "scale"
+    )
+    val alpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(300),
+        label = "alpha"
+    )
+    
+    LaunchedEffect(country) {
+        visible = false
+        delay(50)
+        visible = true
+    }
+    
+    Card(
+        modifier = modifier
+            .scale(scale)
+            .graphicsLayer(alpha = alpha),
+        colors = CardDefaults.cardColors(
+            containerColor = Color(0xFF1A1A2E).copy(alpha = 0.95f)
+        ),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .padding(16.dp)
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = flagEmoji,
+                fontSize = 32.sp
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = country,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+                Text(
+                    text = "Tap to explore movies",
+                    fontSize = 12.sp,
+                    color = Color.White.copy(alpha = 0.7f)
+                )
+            }
+        }
+    }
+}
+
+fun getCountryFlag(country: String): String {
+    val flagMap = mapOf(
+        "United States" to "🇺🇸",
+        "USA" to "🇺🇸",
+        "France" to "🇫🇷",
+        "United Kingdom" to "🇬🇧",
+        "UK" to "🇬🇧",
+        "Germany" to "🇩🇪",
+        "Italy" to "🇮🇹",
+        "Spain" to "🇪🇸",
+        "Japan" to "🇯🇵",
+        "South Korea" to "🇰🇷",
+        "China" to "🇨🇳",
+        "India" to "🇮🇳",
+        "Canada" to "🇨🇦",
+        "Australia" to "🇦🇺",
+        "Brazil" to "🇧🇷",
+        "Mexico" to "🇲🇽",
+        "Russia" to "🇷🇺",
+        "South Africa" to "🇿🇦",
+        "Nigeria" to "🇳🇬",
+        "Egypt" to "🇪🇬",
+        "Turkey" to "🇹🇷",
+        "Poland" to "🇵🇱",
+        "Netherlands" to "🇳🇱",
+        "Belgium" to "🇧🇪",
+        "Sweden" to "🇸🇪",
+        "Norway" to "🇳🇴",
+        "Denmark" to "🇩🇰",
+        "Finland" to "🇫🇮",
+        "Greece" to "🇬🇷",
+        "Portugal" to "🇵🇹",
+        "Argentina" to "🇦🇷",
+        "Chile" to "🇨🇱",
+        "Colombia" to "🇨🇴",
+        "Peru" to "🇵🇪",
+        "Venezuela" to "🇻🇪",
+        "Thailand" to "🇹🇭",
+        "Indonesia" to "🇮🇩",
+        "Malaysia" to "🇲🇾",
+        "Philippines" to "🇵🇭",
+        "Vietnam" to "🇻🇳",
+        "Singapore" to "🇸🇬",
+        "New Zealand" to "🇳🇿",
+        "Ireland" to "🇮🇪",
+        "Switzerland" to "🇨🇭",
+        "Austria" to "🇦🇹",
+        "Czech Republic" to "🇨🇿",
+        "Hungary" to "🇭🇺",
+        "Romania" to "🇷🇴",
+        "Bulgaria" to "🇧🇬",
+        "Croatia" to "🇭🇷",
+        "Serbia" to "🇷🇸",
+        "Ukraine" to "🇺🇦",
+        "Israel" to "🇮🇱",
+        "Saudi Arabia" to "🇸🇦",
+        "United Arab Emirates" to "🇦🇪",
+        "Qatar" to "🇶🇦",
+        "Kuwait" to "🇰🇼",
+        "Lebanon" to "🇱🇧",
+        "Jordan" to "🇯🇴",
+        "Morocco" to "🇲🇦",
+        "Algeria" to "🇩🇿",
+        "Tunisia" to "🇹🇳",
+        "Kenya" to "🇰🇪",
+        "Ghana" to "🇬🇭",
+        "Senegal" to "🇸🇳",
+        "Ivory Coast" to "🇨🇮",
+        "Cameroon" to "🇨🇲",
+        "Ethiopia" to "🇪🇹",
+        "Tanzania" to "🇹🇿"
+    )
+    return flagMap[country] ?: "🌍"
+}
+
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun GlobeWebView(onCountrySelected: (String) -> Unit) {
+fun GlobeWebView(
+    onCountrySelected: (String) -> Unit,
+    onWebViewReady: (WebView) -> Unit = {},
+    isWorldTourActive: Boolean = false
+) {
     val context = LocalContext.current
     var webView by remember { mutableStateOf<WebView?>(null) }
     
@@ -214,6 +686,7 @@ fun GlobeWebView(onCountrySelected: (String) -> Unit) {
                     }
                     
                     webView = this
+                    onWebViewReady(this)
                 }
             } catch (e: Exception) {
                 android.util.Log.e("GlobeWebView", "Error creating WebView: ${e.message}")
@@ -228,6 +701,18 @@ fun GlobeWebView(onCountrySelected: (String) -> Unit) {
         },
         modifier = Modifier.fillMaxSize()
     )
+    
+    // Handle world tour state changes
+    LaunchedEffect(isWorldTourActive) {
+        webView?.evaluateJavascript(
+            if (isWorldTourActive) {
+                "if (window.startWorldTour) { window.startWorldTour(); }"
+            } else {
+                "if (window.stopWorldTour) { window.stopWorldTour(); }"
+            },
+            null
+        )
+    }
 }
 
 fun getGlobeHTML(): String {
@@ -515,7 +1000,7 @@ fun getGlobeHTML(): String {
                         return;
                     }
                     
-                    // Countries with coordinates and labels
+                    // Countries with coordinates and labels - Major countries for world tour
                     const countries = [
                         { name: "United States", lat: 39.8283, lng: -98.5795, label: "United States" },
                         { name: "France", lat: 46.2276, lng: 2.2137, label: "France" },
@@ -539,29 +1024,41 @@ fun getGlobeHTML(): String {
                         { name: "Poland", lat: 51.9194, lng: 19.1451, label: "Poland" },
                     ];
                     
-                    // Create globe with better settings
+                    // Store for world tour
+                    window.worldTourCountries = countries;
+                    window.currentTourIndex = 0;
+                    window.worldTourInterval = null;
+                    window.selectedCountryHalo = null;
+                    
+                    // Create globe with enhanced visual settings
                     const globe = GlobeFactory()
                         .globeImageUrl('https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg')
                         .bumpImageUrl('https://unpkg.com/three-globe/example/img/earth-topology.png')
                         .backgroundImageUrl('https://unpkg.com/three-globe/example/img/night-sky.png')
                         .showAtmosphere(true)
-                        .atmosphereColor('#4060ff')
-                        .atmosphereAltitude(0.15)
+                        .atmosphereColor('#FFD700')
+                        .atmosphereAltitude(0.2)
                         .pointsData(countries)
-                        .pointColor(() => '#00BFFF')
-                        .pointRadius(0.8)
-                        .pointAltitude(0.02)
-                        .pointResolution(3)
+                        .pointColor(() => '#FFD700')
+                        .pointRadius(1.2)
+                        .pointAltitude(0.03)
+                        .pointResolution(4)
                         .pointLabel(d => d.name)
                         .labelsData(countries)
                         .labelText(d => d.label)
-                        .labelSize(0.8)
-                        .labelDotRadius(0.4)
-                        .labelColor(() => 'rgba(255, 255, 255, 0.9)')
-                        .labelResolution(2)
+                        .labelSize(1.0)
+                        .labelDotRadius(0.5)
+                        .labelColor(() => 'rgba(255, 255, 255, 1.0)')
+                        .labelResolution(3)
                         .onPointClick((point) => {
-                            if (point && point.name && window.onCountrySelected) {
+                            if (point && point.name) {
+                                // Zoom to country with cinematic effect
+                                if (window.zoomToCountry) {
+                                    window.zoomToCountry(point.lat, point.lng, point.name);
+                                }
+                                if (window.onCountrySelected) {
                                 window.onCountrySelected(point.name);
+                                }
                             }
                         })
                         .enablePointerInteraction(true);
@@ -569,6 +1066,476 @@ fun getGlobeHTML(): String {
                     let globeInstance = null;
                     try {
                         globeInstance = globe(container);
+                        
+                        // Store globe instance globally for access
+                        window.globeInstance = globeInstance;
+                        
+                        // Store initial camera position for zoom functions
+                        window.currentZoom = 15.0; // Distance finale après animation (loin)
+                        window.minZoom = 4.0; // Proche
+                        window.maxZoom = 500.0; // Très loin (augmenté pour permettre zoom out)
+                        window.isAnimating = false;
+                        
+                        // Function to start cinematic entrance using camera directly
+                        function startCinematicEntrance() {
+                            if (!globeInstance) {
+                                setTimeout(startCinematicEntrance, 100);
+                                return;
+                            }
+                            
+                            // Get current camera position
+                            const camera = globeInstance.camera();
+                            if (!camera) {
+                                setTimeout(startCinematicEntrance, 100);
+                                return;
+                            }
+                            
+                            window.isAnimating = true;
+                            
+                            // Start camera VERY far away (space view) for dramatic effect
+                            // Using camera position directly (more reliable)
+                            const startDistance = 25.0; // TRÈS loin (vue espace)
+                            const targetDistance = 15.0; // Distance finale (loin mais visible)
+                            
+                            // Set initial position VERY far away using camera
+                            const direction = new THREE.Vector3(0, 0, 1).normalize();
+                            camera.position.copy(direction.multiplyScalar(startDistance));
+                            camera.lookAt(0, 0, 0);
+                            
+                            // Wait a moment to ensure everything is ready
+                            setTimeout(function() {
+                                console.log('Starting cinematic entrance animation from distance=' + startDistance + ' to distance=' + targetDistance);
+                                
+                                const startPos = camera.position.clone();
+                                const targetPos = direction.multiplyScalar(targetDistance);
+                                
+                                // Animate camera zoom in with dramatic effect
+                                let startTime = Date.now();
+                                const duration = 3500; // 3.5 seconds
+                                
+                                function animateCameraIn() {
+                                    const elapsed = Date.now() - startTime;
+                                    const progress = Math.min(elapsed / duration, 1);
+                                    // Ease out cubic for smooth deceleration
+                                    const easeProgress = 1 - Math.pow(1 - progress, 3);
+                                    
+                                    // Interpolate camera position
+                                    camera.position.lerpVectors(startPos, targetPos, easeProgress);
+                                    camera.lookAt(0, 0, 0);
+                                    
+                                    const currentDistance = camera.position.length();
+                                    window.currentZoom = currentDistance;
+                                    
+                                    if (progress < 1) {
+                                        requestAnimationFrame(animateCameraIn);
+                                    } else {
+                                        console.log('Cinematic entrance completed at distance:', currentDistance);
+                                        window.isAnimating = false;
+                                        // Update current zoom to final distance
+                                        window.currentZoom = targetDistance;
+                                    }
+                                }
+                                animateCameraIn();
+                            }, 800); // Wait 800ms for globe to fully render
+                        }
+                        
+                        // Start cinematic entrance after globe is initialized
+                        startCinematicEntrance();
+                        
+                        // Zoom functions for buttons - using camera directly
+                        window.zoomIn = function() {
+                            console.log('Zoom In called');
+                            if (!globeInstance) {
+                                console.log('Globe instance not available');
+                                return;
+                            }
+                            
+                            const camera = globeInstance.camera();
+                            if (!camera) {
+                                console.log('Camera not available');
+                                return;
+                            }
+                            
+                            // Get current distance from camera
+                            const currentDistance = camera.position.length();
+                            const newDistance = Math.max(window.minZoom, currentDistance * 0.75);
+                            
+                            console.log('Zooming from', currentDistance, 'to', newDistance);
+                            
+                            const startPos = camera.position.clone();
+                            const direction = camera.position.clone().normalize();
+                            const targetPos = direction.multiplyScalar(newDistance);
+                            
+                            let startTime = Date.now();
+                            const duration = 400;
+                            
+                            function animateZoom() {
+                                const elapsed = Date.now() - startTime;
+                                const progress = Math.min(elapsed / duration, 1);
+                                const easeProgress = 1 - Math.pow(1 - progress, 2);
+                                
+                                camera.position.lerpVectors(startPos, targetPos, easeProgress);
+                                camera.lookAt(0, 0, 0);
+                                
+                                if (progress < 1) {
+                                    requestAnimationFrame(animateZoom);
+                                } else {
+                                    window.currentZoom = newDistance;
+                                    console.log('Zoom In completed at', newDistance);
+                                }
+                            }
+                            animateZoom();
+                        };
+                        
+                        window.zoomOut = function() {
+                            console.log('Zoom Out called - moving camera AWAY from globe');
+                            if (!globeInstance) {
+                                console.log('Globe instance not available');
+                                return;
+                            }
+                            
+                            const camera = globeInstance.camera();
+                            if (!camera) {
+                                console.log('Camera not available');
+                                return;
+                            }
+                            
+                            // Get current distance from origin (0,0,0)
+                            const currentDistance = camera.position.length();
+                            
+                            // Zoom OUT = INCREASE distance (move camera FURTHER from origin)
+                            // Allow zoom out even if we're above the "normal" maxZoom
+                            // Just limit to a reasonable maximum
+                            const absoluteMaxZoom = 500.0; // Absolute maximum distance
+                            
+                            if (currentDistance >= absoluteMaxZoom - 0.1) {
+                                console.log('Already at absolute max zoom:', currentDistance);
+                                return;
+                            }
+                            
+                            // Multiply by factor > 1 to increase distance, but respect absoluteMaxZoom
+                            const newDistance = Math.min(absoluteMaxZoom, currentDistance * 1.2);
+                            
+                            console.log('Zooming OUT: from distance', currentDistance.toFixed(2), 'to', newDistance.toFixed(2));
+                            
+                            // Get direction vector from origin to current camera position
+                            // This points AWAY from the globe
+                            const startPos = camera.position.clone();
+                            let direction;
+                            
+                            if (currentDistance < 0.01) {
+                                // If too close to origin, use default outward direction
+                                direction = new THREE.Vector3(0, 0, 1);
+                            } else {
+                                // Normalize current position to get direction away from origin
+                                direction = camera.position.clone().normalize();
+                            }
+                            
+                            // Calculate new position: move camera further away along the same direction
+                            const targetPos = direction.multiplyScalar(newDistance);
+                            
+                            let startTime = Date.now();
+                            const duration = 400;
+                            
+                            function animateZoom() {
+                                const elapsed = Date.now() - startTime;
+                                const progress = Math.min(elapsed / duration, 1);
+                                const easeProgress = 1 - Math.pow(1 - progress, 2);
+                                
+                                // Interpolate between start and target (both should be further from origin)
+                                camera.position.lerpVectors(startPos, targetPos, easeProgress);
+                                camera.lookAt(0, 0, 0);
+                                
+                                if (progress < 1) {
+                                    requestAnimationFrame(animateZoom);
+                                } else {
+                                    // Ensure final position is exact
+                                    camera.position.copy(targetPos);
+                                    camera.lookAt(0, 0, 0);
+                                    window.currentZoom = newDistance;
+                                    console.log('Zoom Out completed - camera now at distance:', camera.position.length().toFixed(2));
+                                }
+                            }
+                            animateZoom();
+                        };
+                        
+                        // Function to zoom to a country with halo effect
+                        window.zoomToCountry = function(lat, lng, countryName) {
+                            if (!globeInstance) {
+                                console.log('Globe instance not available for zoomToCountry');
+                                return;
+                            }
+                            
+                            const camera = globeInstance.camera();
+                            if (!camera) {
+                                console.log('Camera not available');
+                                return;
+                            }
+                            
+                            console.log('Zooming to country:', countryName, 'at', lat, lng);
+                            
+                            // Convert lat/lng to 3D position on sphere
+                            const phi = (90 - lat) * (Math.PI / 180);
+                            const theta = (lng + 180) * (Math.PI / 180);
+                            const radius = 1.0; // Sphere radius
+                            const x = -radius * Math.sin(phi) * Math.cos(theta);
+                            const y = radius * Math.cos(phi);
+                            const z = radius * Math.sin(phi) * Math.sin(theta);
+                            
+                            // Just a small shift towards the country, keep almost the same distance
+                            const currentDistance = camera.position.length();
+                            // Very minimal zoom - just 3% closer for a subtle effect
+                            const targetDistance = currentDistance * 0.97; // Just 3% closer, very subtle
+                            const direction = new THREE.Vector3(x, y, z).normalize();
+                            const targetPos = direction.multiplyScalar(targetDistance);
+                            
+                            const startPos = camera.position.clone();
+                            
+                            let startTime = Date.now();
+                            const duration = 1500;
+                            
+                            function animateZoom() {
+                                const elapsed = Date.now() - startTime;
+                                const progress = Math.min(elapsed / duration, 1);
+                                const easeProgress = 1 - Math.pow(1 - progress, 3);
+                                
+                                camera.position.lerpVectors(startPos, targetPos, easeProgress);
+                                camera.lookAt(x, y, z);
+                                
+                                if (progress < 1) {
+                                    requestAnimationFrame(animateZoom);
+                                } else {
+                                    // Add golden halo effect
+                                    addGoldenHalo(globeInstance, lat, lng);
+                                    console.log('Zoom to country completed');
+                                }
+                            }
+                            animateZoom();
+                        };
+                        
+                        // Function to add golden halo around country
+                        function addGoldenHalo(globeInstance, lat, lng) {
+                            if (!globeInstance || !globeInstance.scene) return;
+                            
+                            const scene = globeInstance.scene();
+                            
+                            // Remove existing halo
+                            if (window.selectedCountryHalo) {
+                                scene.remove(window.selectedCountryHalo);
+                            }
+                            
+                            // Create golden halo rings
+                            const haloGroup = new THREE.Group();
+                            const ringCount = 5;
+                            
+                            for (let i = 0; i < ringCount; i++) {
+                                const ringGeometry = new THREE.RingGeometry(
+                                    2.05 + i * 0.1,
+                                    2.15 + i * 0.1,
+                                    64
+                                );
+                                const ringMaterial = new THREE.MeshBasicMaterial({
+                                    color: 0xFFD700,
+                                    transparent: true,
+                                    opacity: 0.3 - i * 0.05,
+                                    side: THREE.DoubleSide
+                                });
+                                const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+                                
+                                // Position ring on sphere surface
+                                const phi = (90 - lat) * (Math.PI / 180);
+                                const theta = (lng + 180) * (Math.PI / 180);
+                                ring.rotation.x = -phi + Math.PI / 2;
+                                ring.rotation.z = theta;
+                                
+                                haloGroup.add(ring);
+                            }
+                            
+                            scene.add(haloGroup);
+                            window.selectedCountryHalo = haloGroup;
+                            
+                            // Animate halo pulse
+                            let time = 0;
+                            function animateHalo() {
+                                if (!window.selectedCountryHalo) return;
+                                time += 0.02;
+                                const pulse = Math.sin(time * 2) * 0.3 + 0.7;
+                                
+                                haloGroup.children.forEach((ring, i) => {
+                                    ring.material.opacity = (0.3 - i * 0.05) * pulse;
+                                    ring.scale.setScalar(1 + Math.sin(time * 3 + i) * 0.1);
+                                });
+                                
+                                requestAnimationFrame(animateHalo);
+                            }
+                            animateHalo();
+                        }
+                        
+                        // World Tour function - rotates around globe without zooming
+                        window.startWorldTour = function() {
+                            if (window.worldTourInterval) return;
+                            
+                            window.currentTourIndex = 0;
+                            const tourCountries = countries.slice(0, 8); // Tour 8 major countries
+                            
+                            function visitNextCountry() {
+                                if (window.currentTourIndex >= tourCountries.length) {
+                                    window.currentTourIndex = 0; // Loop
+                                }
+                                
+                                const country = tourCountries[window.currentTourIndex];
+                                const camera = globeInstance.camera();
+                                
+                                if (!camera) {
+                                    window.currentTourIndex++;
+                                    return;
+                                }
+                                
+                                // Rotate camera to face the country WITHOUT zooming
+                                // Convert lat/lng to rotation angles
+                                const latRad = country.lat * (Math.PI / 180);
+                                const lngRad = country.lng * (Math.PI / 180);
+                                
+                                // Calculate camera position to look at country (keep same distance)
+                                const currentDistance = camera.position.length();
+                                const phi = (90 - country.lat) * (Math.PI / 180);
+                                const theta = (country.lng + 180) * (Math.PI / 180);
+                                
+                                // Calculate direction to country
+                                const x = -Math.sin(phi) * Math.cos(theta);
+                                const y = Math.cos(phi);
+                                const z = Math.sin(phi) * Math.sin(theta);
+                                
+                                const direction = new THREE.Vector3(x, y, z).normalize();
+                                const targetPos = direction.multiplyScalar(currentDistance);
+                                const startPos = camera.position.clone();
+                                
+                                // Animate camera rotation to country
+                                let startTime = Date.now();
+                                const duration = 2000; // 2 seconds to rotate
+                                
+                                function animateRotation() {
+                                    const elapsed = Date.now() - startTime;
+                                    const progress = Math.min(elapsed / duration, 1);
+                                    const easeProgress = 1 - Math.pow(1 - progress, 2);
+                                    
+                                    camera.position.lerpVectors(startPos, targetPos, easeProgress);
+                                    
+                                    // Look at the country position on sphere
+                                    const countryX = -Math.sin(phi) * Math.cos(theta) * 1.0;
+                                    const countryY = Math.cos(phi) * 1.0;
+                                    const countryZ = Math.sin(phi) * Math.sin(theta) * 1.0;
+                                    camera.lookAt(countryX, countryY, countryZ);
+                                    
+                                    if (progress < 1) {
+                                        requestAnimationFrame(animateRotation);
+                                    } else {
+                                        // Animation complete - show country info and top movie
+                                        console.log('Tour stopped at:', country.name);
+                                        
+                                        // Add golden halo
+                                        addGoldenHalo(globeInstance, country.lat, country.lng);
+                                        
+                                        // Trigger country selection to show top movie overlay
+                                        // This will automatically update the overlay with new country
+                                        if (window.onCountrySelected) {
+                                            window.onCountrySelected(country.name);
+                                        }
+                                    }
+                                }
+                                animateRotation();
+                                
+                                window.currentTourIndex++;
+                            }
+                            
+                            // Visit first country immediately
+                            visitNextCountry();
+                            
+                            // Then visit others every 6 seconds (more time to see the top movie)
+                            window.worldTourInterval = setInterval(visitNextCountry, 6000);
+                        };
+                        
+                        window.stopWorldTour = function() {
+                            if (window.worldTourInterval) {
+                                clearInterval(window.worldTourInterval);
+                                window.worldTourInterval = null;
+                            }
+                        };
+                        
+                        window.resetCamera = function() {
+                            if (!globeInstance || !globeInstance.camera) {
+                                console.log('Cannot reset camera: globe instance or camera not available');
+                                return;
+                            }
+                            
+                            console.log('Resetting camera to initial position - no zoom, just return to initial state');
+                            
+                            const camera = globeInstance.camera();
+                            const currentDistance = camera.position.length();
+                            const targetDistance = 15.0; // Return to initial distance (same as after cinematic entrance)
+                            
+                            // Remove halo immediately
+                            if (window.selectedCountryHalo && globeInstance.scene) {
+                                globeInstance.scene().remove(window.selectedCountryHalo);
+                                window.selectedCountryHalo = null;
+                            }
+                            
+                            // If distance is already close to target, just rotate without changing distance
+                            if (Math.abs(currentDistance - targetDistance) < 0.5) {
+                                // Just rotate to center, no distance change
+                                const direction = new THREE.Vector3(0, 0, 1).normalize();
+                                const targetPos = direction.multiplyScalar(currentDistance); // Keep current distance
+                                const startPos = camera.position.clone();
+                                
+                                let startTime = Date.now();
+                                const duration = 800; // Quick rotation only
+                                
+                                function animateRotation() {
+                                    const elapsed = Date.now() - startTime;
+                                    const progress = Math.min(elapsed / duration, 1);
+                                    const easeProgress = progress; // Linear
+                                    
+                                    camera.position.lerpVectors(startPos, targetPos, easeProgress);
+                                    camera.lookAt(0, 0, 0);
+                                    
+                                    if (progress < 1) {
+                                        requestAnimationFrame(animateRotation);
+                                    } else {
+                                        camera.position.copy(targetPos);
+                                        camera.lookAt(0, 0, 0);
+                                        console.log('Camera reset completed - rotated to center, distance unchanged:', currentDistance);
+                                    }
+                                }
+                                animateRotation();
+                            } else {
+                                // Need to change distance, but do it very smoothly
+                                const direction = new THREE.Vector3(0, 0, 1).normalize();
+                                const targetPos = direction.multiplyScalar(targetDistance);
+                                const startPos = camera.position.clone();
+                                
+                                let startTime = Date.now();
+                                const duration = 1000;
+                                
+                                function animateReset() {
+                                    const elapsed = Date.now() - startTime;
+                                    const progress = Math.min(elapsed / duration, 1);
+                                    const easeProgress = progress; // Linear - no zoom feeling
+                                    
+                                    camera.position.lerpVectors(startPos, targetPos, easeProgress);
+                                    camera.lookAt(0, 0, 0);
+                                    
+                                    if (progress < 1) {
+                                        requestAnimationFrame(animateReset);
+                                    } else {
+                                        camera.position.copy(targetPos);
+                                        camera.lookAt(0, 0, 0);
+                                        window.currentZoom = targetDistance;
+                                        console.log('Camera reset completed - returned to initial state at distance:', targetDistance);
+                                    }
+                                }
+                                animateReset();
+                            }
+                        };
                         
                         // Function to darken the globe - will be called multiple times to ensure it works
                         function darkenGlobeScene() {
@@ -1236,12 +2203,21 @@ fun CountryOverlay(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = getCountryFlag(country),
+                            fontSize = 24.sp
+                        )
                     Text(
                         text = country,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
+                    }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = if (isLoading) "Loading movies..." else "${movies.size} movies",
@@ -1256,6 +2232,89 @@ fun CountryOverlay(
                         contentDescription = "Close",
                         tint = Color.White.copy(alpha = 0.7f)
                     )
+                }
+            }
+            
+            // Top Movie Highlight (if available)
+            if (!isLoading && movies.isNotEmpty()) {
+                val topMovie = movies.first()
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color(0xFFFFD700).copy(alpha = 0.2f)
+                    ),
+                    shape = RoundedCornerShape(16.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                            .clickable {
+                                try {
+                                    val movieId = topMovie.id
+                                    if (movieId.isNotBlank()) {
+                                        onMovieSelected(movieId)
+                                    }
+                                } catch (e: Exception) {
+                                    android.util.Log.e("GlobeScreen", "Error selecting top movie: ${e.message}")
+                                }
+                            },
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AsyncImage(
+                            model = topMovie.posterUrl,
+                            contentDescription = topMovie.title,
+                            modifier = Modifier
+                                .width(80.dp)
+                                .height(120.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                        )
+                        
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "⭐ TOP FILM",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFFFD700)
+                                )
+                            }
+                            Text(
+                                text = topMovie.title,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 2
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "⭐ ${String.format("%.1f", topMovie.rating)}",
+                                    fontSize = 14.sp,
+                                    color = Color.White
+                                )
+                                if (topMovie.releaseDate != null) {
+                                    Text(
+                                        text = "• ${topMovie.releaseDate}",
+                                        fontSize = 12.sp,
+                                        color = Color.White.copy(alpha = 0.7f)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
             
