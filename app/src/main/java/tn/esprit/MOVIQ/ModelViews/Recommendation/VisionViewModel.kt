@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.Models.Movie
+import tn.esprit.MOVIQ.Models.FaceBounds
 import tn.esprit.MOVIQ.services.RecommendationService
 import java.io.ByteArrayOutputStream
 import java.util.Date
@@ -112,7 +113,14 @@ class VisionViewModel : ViewModel() {
     private val _detectedSubjects = MutableStateFlow<List<FilmSubject>>(emptyList())
     val detectedSubjects: StateFlow<List<FilmSubject>> = _detectedSubjects.asStateFlow()
 
+    private val _faceBounds = MutableStateFlow<FaceBounds?>(null)
+    val faceBounds: StateFlow<FaceBounds?> = _faceBounds.asStateFlow()
+
     val analysisTypes = listOf("actor", "movie")
+    
+    fun setFaceBounds(bounds: FaceBounds?) {
+        _faceBounds.value = bounds
+    }
 
     // MARK: - Analyze Image
     fun analyzeImage(bitmap: Bitmap) {
@@ -122,6 +130,7 @@ class VisionViewModel : ViewModel() {
                 _errorMessage.value = null
                 _infoMessage.value = null
                 _selectedImage.value = bitmap
+                _faceBounds.value = null // Réinitialiser les bounds
 
                 // Convert bitmap to base64
                 val base64Image = bitmapToBase64(bitmap)
@@ -136,6 +145,46 @@ class VisionViewModel : ViewModel() {
                     _confidence.value = ((geminiResult.confidence ?: 0.0) * 100).toInt()
                     val subjects = geminiResult.subjects ?: emptyList()
                     _detectedSubjects.value = subjects
+                    
+                    // Extraire les coordonnées du visage UNIQUEMENT pour le type "actor"
+                    // Pour "movie", on détecte une affiche, donc pas de faceBounds
+                    if (_analysisType.value == "actor") {
+                        // Chercher un sujet de type "actor" avec bounding_box
+                        val actorSubject = subjects.firstOrNull { 
+                            it.type == "actor" && it.bounding_box != null && it.bounding_box!!.size >= 4 
+                        }
+                        
+                        actorSubject?.bounding_box?.let { bbox ->
+                            if (bbox.size >= 4) {
+                                // bbox est normalisé [x1, y1, x2, y2] entre 0 et 1
+                                val x1 = bbox[0].toFloat()
+                                val y1 = bbox[1].toFloat()
+                                val x2 = bbox[2].toFloat()
+                                val y2 = bbox[3].toFloat()
+                                
+                                android.util.Log.d("VisionViewModel", "✅ Face bounds détecté: x=$x1, y=$y1, width=${x2-x1}, height=${y2-y1}")
+                                
+                                // Calculer les bounds (on les convertira en dp dans le composable)
+                                setFaceBounds(
+                                    FaceBounds(
+                                        x = x1,
+                                        y = y1,
+                                        width = (x2 - x1),
+                                        height = (y2 - y1)
+                                    )
+                                )
+                            } else {
+                                android.util.Log.d("VisionViewModel", "⚠️ Bounding box invalide (taille < 4)")
+                                setFaceBounds(null)
+                            }
+                        } ?: run {
+                            android.util.Log.d("VisionViewModel", "⚠️ Aucun acteur avec bounding_box trouvé. Sujets: ${subjects.size}")
+                            setFaceBounds(null)
+                        }
+                    } else {
+                        // Pour "movie", pas de faceBounds
+                        setFaceBounds(null)
+                    }
                     
                     // Check for movie poster detection
                     val posterSubject = subjects.firstOrNull { it.type == "poster" }
@@ -436,6 +485,7 @@ class VisionViewModel : ViewModel() {
         _detectedItems.value = emptyList()
         _detectedSubjects.value = emptyList()
         _confidence.value = 0
+        _faceBounds.value = null
         _errorMessage.value = null
         _infoMessage.value = null
         _detectedActorName.value = null

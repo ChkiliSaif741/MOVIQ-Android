@@ -108,7 +108,7 @@ class RecommendationService(private val httpClient: HttpClient) {
     }
     
     // MARK: - Get Personalized Recommendations Advanced
-    suspend fun getPersonalizedRecommendations(limit: Int = 5): List<Movie> = withContext(Dispatchers.IO) {
+    suspend fun getPersonalizedRecommendations(limit: Int = 20): List<Movie> = withContext(Dispatchers.IO) {
         try {
             val response = httpClient.get("$apiBaseURL/api/recommendations/personalized/advanced?limit=$limit")
             

@@ -112,7 +112,8 @@ fun RecommendationHomeScreen(
         viewModel.getUserProfile()
         viewModel.getUserTasteProfile()
         viewModel.getViewingStatistics()
-        viewModel.getTrendingMovies(timeframe = "week", limit = 5)
+        viewModel.getTrendingMovies(timeframe = "week", limit = 20)
+        viewModel.getPersonalizedRecommendations(limit = 20)
         isAppeared = true
         
         // Load daily trailers
