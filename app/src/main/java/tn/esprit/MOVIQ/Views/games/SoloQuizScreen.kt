@@ -22,11 +22,37 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.LottieConstants
+import com.airbnb.lottie.compose.rememberLottieComposition
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.ModelViews.games.SoloQuizViewModel
 import tn.esprit.MOVIQ.Models.games.QuizQuestion
 import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
+import tn.esprit.MOVIQ.R
+
+
+
+
+
+@Composable
+fun PandaLoadingAnimation() {
+    val composition by rememberLottieComposition(
+        LottieCompositionSpec.RawRes(R.raw.panda_popcorn)
+    )
+
+    LottieAnimation(
+        composition = composition,
+        iterations = LottieConstants.IterateForever,
+        modifier = Modifier
+            .size(400.dp)
+            .padding(20.dp)
+    )
+}
+
+
 
 @Composable
 fun SoloQuizScreen(
@@ -66,11 +92,15 @@ fun SoloQuizScreen(
     val scope = rememberCoroutineScope()
 
     if (question == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Loading questions...", color = Color.White)
+        Box(
+            Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            PandaLoadingAnimation()
         }
         return
     }
+
 
     // ⭐ TIMER
     LaunchedEffect(viewModel.currentIndex) {
