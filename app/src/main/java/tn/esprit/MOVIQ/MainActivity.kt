@@ -32,11 +32,16 @@ import tn.esprit.MOVIQ.utils.CustomBottomNavigationBar
 import tn.esprit.MOVIQ.utils.CustomTopAppBar
 import tn.esprit.MOVIQ.ModelViews.AppViewModel
 import tn.esprit.MOVIQ.ModelViews.handleGoogleAuthCallback
+import tn.esprit.MOVIQ.Views.Community.CommunityArticleDetailScreen
 import tn.esprit.MOVIQ.services.AuthService
 import tn.esprit.MOVIQ.services.UserService
 import tn.esprit.MOVIQ.utils.GoogleAuthHelper
 import tn.esprit.MOVIQ.Views.Community.CommunityFeedView
+import tn.esprit.MOVIQ.Views.Community.CommunityHubView
+import tn.esprit.MOVIQ.Views.Community.CommunityNewsScreen
 import tn.esprit.MOVIQ.Views.Community.PostDetailView
+import tn.esprit.MOVIQ.Views.Community.QuoteDetectorScreen
+import tn.esprit.MOVIQ.Views.Community.SeriesRecapScreen
 import tn.esprit.MOVIQ.Views.DiscoverScreen
 import tn.esprit.MOVIQ.Views.EditProfileScreen
 import tn.esprit.MOVIQ.Views.ForgotPasswordScreen
@@ -289,22 +294,57 @@ class MainActivity : ComponentActivity() {
                             showAnimatedBack = false
                             DiscoverScreen(navController)
                         }
-                        composable("Community") {
-                            showBottomBar = true
-                            showTopBar = false
-                            showAnimatedBack = false
-                            CommunityFeedView(navController)
-                        }
-                        composable(
-                            route = "post/{postId}",
-                            arguments = listOf(navArgument("postId") { type = NavType.StringType })
-                        ) { backStackEntry ->
-                            showBottomBar = false
-                            showTopBar = false
-                            showAnimatedBack = false
-                            val postId = backStackEntry.arguments?.getString("postId") ?: ""
-                            PostDetailView(postId = postId, navController = navController)
-                        }
+                            composable("Community") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                CommunityHubView(navController)
+                            }
+                            composable("CommunityFeed") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                CommunityFeedView(navController)
+                            }
+                            composable("CommunityNews") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                CommunityNewsScreen(navController)
+                            }
+                            composable("SeriesRecaps") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                SeriesRecapScreen(navController)
+                            }
+                            composable("QuoteDetector") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                QuoteDetectorScreen(navController)
+                            }
+                            composable(
+                                route = "CommunityNewsDetail/{link}",
+                                arguments = listOf(navArgument("link") { type = NavType.StringType })
+                            ) { entry ->
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                val encodedLink = entry.arguments?.getString("link") ?: ""
+                                val articleLink = java.net.URLDecoder.decode(encodedLink, "UTF-8")
+                                CommunityArticleDetailScreen(navController, articleLink)
+                            }
+                            composable(
+                                route = "post/{postId}",
+                                arguments = listOf(navArgument("postId") { type = NavType.StringType })
+                            ) { backStackEntry ->
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                val postId = backStackEntry.arguments?.getString("postId") ?: ""
+                                PostDetailView(postId = postId, navController = navController)
+                            }
                             composable("Games") {
                                 showBottomBar = true
                                 showTopBar = false
