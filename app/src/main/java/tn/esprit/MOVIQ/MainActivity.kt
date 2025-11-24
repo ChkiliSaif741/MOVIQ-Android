@@ -160,35 +160,36 @@ class MainActivity : ComponentActivity() {
                             startDestination = "splash",
                             modifier = Modifier.padding(innerPadding)
                         ) {
-                        composable("splash") {
-                            showBottomBar = false
-                            showTopBar = false
-                            showAnimatedBack = false
-                            SplashScreen(navController, appViewModel)
-                        }
-                        composable("introOnboarding") {
-                            showBottomBar = false
-                            showTopBar = false
-                            showAnimatedBack = false
-                            IntroOnboardingScreen(
-                                onComplete = {
-                                    appViewModel.markIntroOnboardingAsSeen()
-                                    navController.navigate("login") {
-                                        popUpTo("introOnboarding") { inclusive = true }
+                            composable("splash") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                SplashScreen(navController, appViewModel)
+                            }
+                            composable("introOnboarding") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                IntroOnboardingScreen(
+                                    onComplete = {
+                                        appViewModel.markIntroOnboardingAsSeen()
+                                        navController.navigate("login") {
+                                            popUpTo("introOnboarding") { inclusive = true }
+                                        }
                                     }
-                                }
-                            )
-                        }
-                        composable("improvedOnboarding") {
-                            showBottomBar = false
-                            showTopBar = false
-                            showAnimatedBack = false
-                            ImprovedOnboardingScreen(
-                                appViewModel = appViewModel,
-                                onComplete = {
-                                    appViewModel.onSetupComplete()
-                                    navController.navigate("home") {
-                                        popUpTo("improvedOnboarding") { inclusive = true }
+                                )
+                            }
+                            composable("improvedOnboarding") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                ImprovedOnboardingScreen(
+                                    appViewModel = appViewModel,
+                                    onComplete = {
+                                        appViewModel.onSetupComplete()
+                                        navController.navigate("home") {
+                                            popUpTo("improvedOnboarding") { inclusive = true }
+                                        }
                                     }
                                 }
                             )
@@ -366,27 +367,27 @@ class MainActivity : ComponentActivity() {
                             showTopBar = false
                             showAnimatedBack = false
 
-                            SoloDifficultyScreen(
-                                onDifficultySelected = { diff ->
-                                    navController.navigate("soloQuiz/$diff")
-                                },
-                                onBack = {
-                                    navController.popBackStack()
-                                }
-                            )
-                        }
-                        composable(
-                            route = "soloQuiz/{difficulty}",
-                            arguments = listOf(
-                                navArgument("difficulty") { type = NavType.StringType }
-                            )
-                        ) { entry ->
+                                SoloDifficultyScreen(
+                                    onDifficultySelected = { diff ->
+                                        navController.navigate("soloQuiz/$diff")
+                                    },
+                                    onBack = {
+                                        navController.popBackStack()
+                                    }
+                                )
+                            }
+                            composable(
+                                route = "soloQuiz/{difficulty}",
+                                arguments = listOf(
+                                    navArgument("difficulty") { type = NavType.StringType }
+                                )
+                            ) { entry ->
 
-                            showBottomBar = false
-                            showTopBar = false
-                            showAnimatedBack = false
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
 
-                            val difficulty = entry.arguments?.getString("difficulty") ?: "easy"
+                                val difficulty = entry.arguments?.getString("difficulty") ?: "easy"
 
                             SoloQuizScreen(
                                 difficulty = difficulty,
@@ -462,26 +463,30 @@ class MainActivity : ComponentActivity() {
                             )
                         ) { entry ->
 
-                            showBottomBar = false
-                            showTopBar = false
-                            showAnimatedBack = false
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
 
-                            val score = entry.arguments?.getInt("score") ?: 0
-                            val correct = entry.arguments?.getInt("correct") ?: 0
-                            val total = entry.arguments?.getInt("total") ?: 10
-                            val time = entry.arguments?.getInt("time") ?: 0
-                            val difficulty = entry.arguments?.getString("difficulty") ?: "easy"
+                                val score = entry.arguments?.getInt("score") ?: 0
+                                val correct = entry.arguments?.getInt("correct") ?: 0
+                                val total = entry.arguments?.getInt("total") ?: 10
+                                val time = entry.arguments?.getInt("time") ?: 0
+                                val difficulty = entry.arguments?.getString("difficulty") ?: "easy"
 
-                            SoloQuizSummaryScreen(
-                                score = score,
-                                correctCount = correct,
-                                totalQuestions = total,
-                                timeSpentSeconds = time,
-                                difficulty = difficulty,
-                                userId = "TEMP_USER", // replace with actual user from your auth
-                                onRetry = {
-                                    navController.navigate("soloQuiz/$difficulty") {
-                                        popUpTo("soloQuiz/{difficulty}") { inclusive = true }
+                                SoloQuizSummaryScreen(
+                                    score = score,
+                                    correctCount = correct,
+                                    totalQuestions = total,
+                                    timeSpentSeconds = time,
+                                    difficulty = difficulty,
+                                    userId = "TEMP_USER", // replace with actual user from your auth
+                                    onRetry = {
+                                        navController.navigate("soloQuiz/$difficulty") {
+                                            popUpTo("soloQuiz/{difficulty}") { inclusive = true }
+                                        }
+                                    },
+                                    onBackToGames = {
+                                        navController.popBackStack("Games", inclusive = false)
                                     }
                                 },
                                 onBackToGames = {

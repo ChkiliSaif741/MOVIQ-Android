@@ -1,45 +1,55 @@
 package tn.esprit.MOVIQ.Views.Recommendation
 
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import coil.compose.AsyncImage
+import tn.esprit.MOVIQ.Models.FaceBounds
 import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
-import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
+import tn.esprit.MOVIQ.Views.VideoBackground
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawBehind
 
 @Composable
 fun VisionScreen(
     navController: NavController,
-    viewModel: VisionViewModel = VisionViewModel()
+    viewModel: VisionViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
 ) {
     val selectedImage by viewModel.selectedImage.collectAsState()
     val selectedAnalysisType by viewModel.analysisType.collectAsState()
@@ -53,8 +63,9 @@ fun VisionScreen(
     val analysisText by viewModel.analysisText.collectAsState()
     val detectedItems by viewModel.detectedItems.collectAsState()
     val showValidationPrompt by viewModel.showValidationPrompt.collectAsState()
-    
+
     val context = LocalContext.current
+
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
@@ -64,6 +75,7 @@ fun VisionScreen(
                     val source = android.graphics.ImageDecoder.createSource(context.contentResolver, it)
                     android.graphics.ImageDecoder.decodeBitmap(source)
                 } else {
+                    @Suppress("DEPRECATION")
                     android.provider.MediaStore.Images.Media.getBitmap(context.contentResolver, it)
                 }
                 viewModel.analyzeImage(bitmap)
@@ -72,132 +84,95 @@ fun VisionScreen(
             }
         }
     }
-    
-    val analysisTypes = listOf("ambiance", "actor", "movie")
-    
+
     Box(
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
     ) {
-        // Animated background
-        AnimatedBackground()
-        
+        val videoUri = Uri.parse("android.resource://tn.esprit.MOVIQ/raw/background_video")
+        VideoBackground(videoUri)
+
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xCC050218),
+                            Color(0xAA050218),
+                            Color(0x77000000)
+                        )
+                    )
+                )
+        )
+
+        VisionBackgroundAura()
+
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(bottom = 80.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            // Header
             item {
-                VisionHeader(navController)
+                VisionHeader(navController = navController)
             }
-            
-            // Image Upload Section
+
             item {
+                val detectedSubjects by viewModel.detectedSubjects.collectAsState()
+                val faceBounds by viewModel.faceBounds.collectAsState()
                 ImageUploadSection(
                     selectedImage = selectedImage,
+                    isScanning = isLoading,
+                    detectedSubjects = detectedSubjects,
+                    faceBounds = faceBounds,
+                    analysisType = selectedAnalysisType,
                     onImageSelected = { galleryLauncher.launch("image/*") }
                 )
             }
-            
-            // Analysis Type Selection
+
             item {
                 AnalysisTypeSelector(
                     selectedType = selectedAnalysisType,
                     onTypeSelected = { viewModel.setAnalysisType(it) }
                 )
             }
-            
-            // Analyze Button
+
             item {
-                Button(
+                AnalyzeButton(
+                    enabled = !isLoading && selectedImage != null,
+                    isLoading = isLoading,
                     onClick = {
                         selectedImage?.let { bitmap ->
                             viewModel.analyzeImage(bitmap)
                         }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .padding(horizontal = 20.dp)
-                        .clip(RoundedCornerShape(12.dp)),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF00BCD4)
-                    ),
-                    enabled = !isLoading && selectedImage != null
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = Color.White,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Text(
-                            text = "Analyze Image",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
                     }
-                }
+                )
             }
-            
-            // Info Message
+
             if (infoMessage != null) {
                 item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                            .background(Color(0xFF00BCD4).copy(alpha = 0.15f), RoundedCornerShape(12.dp))
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Info,
-                            contentDescription = "Info",
-                            tint = Color(0xFF00BCD4),
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = infoMessage ?: "",
-                            color = Color.White.copy(alpha = 0.9f),
-                            fontSize = 14.sp
-                        )
-                    }
+                    InfoBanner(
+                        icon = Icons.Default.Info,
+                        iconTint = Color(0xFF00BCD4),
+                        backgroundColor = Color(0xFF00BCD4).copy(alpha = 0.12f),
+                        text = infoMessage.orEmpty()
+                    )
                 }
             }
-            
-            // Error Message
+
             if (errorMessage != null) {
                 item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                            .background(Color.Yellow.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = "Warning",
-                            tint = Color.Yellow,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = errorMessage ?: "",
-                            color = Color.White.copy(alpha = 0.9f),
-                            fontSize = 14.sp
-                        )
-                    }
+                    InfoBanner(
+                        icon = Icons.Default.Warning,
+                        iconTint = Color(0xFFFF1744),
+                        backgroundColor = Color(0xFFFF1744).copy(alpha = 0.12f),
+                        text = errorMessage.orEmpty()
+                    )
                 }
             }
-            
-            // Analysis Results
+
             if (confidence > 0) {
                 item {
                     VisionAnalysisResults(
@@ -210,16 +185,12 @@ fun VisionScreen(
                     )
                 }
             }
-            
-            // Loading Movies Animation
+
             if (isLoadingMovies) {
                 item {
-                    LoadingMoviesAnimation()
+                    LoadingMovieSection()
                 }
-            }
-            
-            // Results
-            if (suggestedMovies.isNotEmpty()) {
+            } else if (suggestedMovies.isNotEmpty()) {
                 item {
                     VisionResults(
                         movies = suggestedMovies,
@@ -228,41 +199,15 @@ fun VisionScreen(
                     )
                 }
             } else if (!isLoadingMovies && confidence > 0 && selectedAnalysisType == "actor") {
-                // Empty state for actor search
                 item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                            .height(60.dp)
-                            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Movie,
-                                contentDescription = null,
-                                modifier = Modifier.size(24.dp),
-                                tint = Color.White.copy(alpha = 0.5f)
-                            )
-                            Text(
-                                text = "Aucun film trouvé",
-                                fontSize = 14.sp,
-                                color = Color.White.copy(alpha = 0.6f)
-                            )
-                        }
-                    }
+                    EmptyActorState()
                 }
             }
         }
 
-        // Validation Modal
         if (showValidationPrompt) {
             ValidationModal(
-                actorName = detectedItems.firstOrNull() ?: "Acteur",
+                actorName = detectedItems.firstOrNull() ?: "Actor",
                 onConfirm = { actorName ->
                     val faceToken = java.util.UUID.randomUUID().toString()
                     viewModel.registerValidatedFaceToken(faceToken, actorName)
@@ -276,46 +221,143 @@ fun VisionScreen(
 }
 
 @Composable
+private fun VisionBackgroundAura() {
+    val infiniteTransition = rememberInfiniteTransition(label = "aura")
+    val offset by infiniteTransition.animateFloat(
+        initialValue = -80f,
+        targetValue = 80f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(6000, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "auraOffset"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(top = 80.dp)
+            .graphicsLayer {
+                translationX = offset
+            }
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(
+                        Color(0x4400BCD4),
+                        Color.Transparent
+                    )
+                )
+            )
+    )
+}
+
+@Composable
 private fun VisionHeader(navController: NavController) {
-    Row(
+    val infiniteTransition = rememberInfiniteTransition(label = "headerPulse")
+    val pulse by infiniteTransition.animateFloat(
+        initialValue = 0.9f,
+        targetValue = 1.1f,
+        animationSpec = infiniteRepeatable(
+            tween(1800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulseScale"
+    )
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
-        IconButton(
-            onClick = { navController.popBackStack() },
-            modifier = Modifier.size(40.dp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.ArrowBack,
-                contentDescription = "Back",
-                tint = Color.White,
-                modifier = Modifier.size(24.dp)
-            )
+            IconButton(
+                onClick = { navController.popBackStack() },
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ArrowBack,
+                    contentDescription = "Back",
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(60.dp)
+                    .graphicsLayer {
+                        scaleX = pulse
+                        scaleY = pulse
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(60.dp)
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0xFF00BCD4).copy(alpha = 0.45f),
+                                    Color.Transparent
+                                )
+                            ),
+                            shape = CircleShape
+                        )
+                )
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .background(
+                            Color(0xFF00BCD4).copy(alpha = 0.18f),
+                            shape = CircleShape
+                        )
+                )
+                Icon(
+                    imageVector = Icons.Default.AutoAwesome,
+                    contentDescription = null,
+                    modifier = Modifier.size(26.dp),
+                    tint = Color(0xFF00E5FF)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(4.dp))
+
+            Column {
+                Text(
+                    text = "MOVIQ Vision",
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Color.White
+                )
+                Text(
+                    text = "AI-powered image understanding",
+                    fontSize = 13.sp,
+                    color = Color.White.copy(alpha = 0.8f)
+                )
+            }
         }
-        
-        Column {
-            Text(
-                text = "Image Analysis",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-            Text(
-                text = "Image Recognition",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color.White.copy(alpha = 0.7f)
-            )
-        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Drop an image, let MOVIQ guess the mood, actors & movies and craft the perfect recommendations.",
+            fontSize = 12.sp,
+            color = Color.White.copy(alpha = 0.7f),
+            modifier = Modifier.padding(start = 20.dp, top = 4.dp, end = 20.dp)
+        )
     }
 }
 
 @Composable
 private fun ImageUploadSection(
     selectedImage: Bitmap?,
+    isScanning: Boolean,
+    detectedSubjects: List<tn.esprit.MOVIQ.ModelViews.Recommendation.FilmSubject>,
+    faceBounds: FaceBounds?,
+    analysisType: String,
     onImageSelected: () -> Unit
 ) {
     Column(
@@ -324,94 +366,599 @@ private fun ImageUploadSection(
             .padding(horizontal = 20.dp)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(bottom = 14.dp)
         ) {
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .background(
+                            Color(0xFF00BCD4).copy(alpha = 0.18f),
+                            shape = CircleShape
+                        )
+                )
+                Icon(
+                    imageVector = Icons.Default.Collections,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = Color(0xFF00E5FF)
+                )
+            }
+
             Text(
                 text = "Select an Image",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
                 color = Color.White
             )
-            
+
             if (selectedImage != null) {
-                Button(
+                Spacer(modifier = Modifier.weight(1f))
+                TextButton(
                     onClick = onImageSelected,
-                    modifier = Modifier
-                        .height(36.dp)
-                        .clip(RoundedCornerShape(8.dp)),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF6B4CE5)
-                    ),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Edit,
                         contentDescription = "Change",
                         modifier = Modifier.size(16.dp),
-                        tint = Color.White
+                        tint = Color(0xFF00BCD4)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "Change",
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Color.White
+                        color = Color(0xFF00BCD4)
                     )
                 }
             }
         }
-        
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(200.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color.White.copy(alpha = 0.05f))
+                .height(260.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(
+                    Color.White.copy(alpha = 0.05f),
+                    RoundedCornerShape(22.dp)
+                )
+                .border(
+                    width = 1.2.dp,
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color(0x3300BCD4),
+                            Color(0x336B4CE5)
+                        )
+                    ),
+                    shape = RoundedCornerShape(22.dp)
+                )
                 .clickable(onClick = onImageSelected),
             contentAlignment = Alignment.Center
         ) {
             if (selectedImage != null) {
-                androidx.compose.material3.Surface(
+                Surface(
                     modifier = Modifier.fillMaxSize(),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(22.dp),
+                    tonalElevation = 0.dp,
+                    color = Color.Transparent
                 ) {
-                    Image(
-                        bitmap = selectedImage.asImageBitmap(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    Box {
+                        Image(
+                            bitmap = selectedImage.asImageBitmap(),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+
+                        VisionScannerOverlay(
+                            isActive = isScanning,
+                            detectedSubjects = detectedSubjects,
+                            imageBitmap = selectedImage,
+                            faceBounds = faceBounds,
+                            analysisType = analysisType
+                        )
+                    }
                 }
             } else {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.PhotoCamera,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = Color(0xFF00BCD4)
-                    )
-                    
-                    Spacer(modifier = Modifier.height(12.dp))
-                    
-                    Text(
-                        text = "Tap to select an image",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color.White
-                    )
-                }
+                EmptyUploadPlaceholder()
             }
         }
     }
 }
+
+@Composable
+private fun VisionScannerOverlay(
+    isActive: Boolean,
+    detectedSubjects: List<tn.esprit.MOVIQ.ModelViews.Recommendation.FilmSubject>,
+    imageBitmap: Bitmap?,
+    faceBounds: FaceBounds?,
+    analysisType: String
+) {
+    var containerSize by remember { mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
+    var isSizeReady by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { coordinates ->
+                val newSize = androidx.compose.ui.geometry.Size(
+                    coordinates.size.width.toFloat(),
+                    coordinates.size.height.toFloat()
+                )
+                if (newSize.width > 0f && newSize.height > 0f) {
+                    containerSize = newSize
+                    isSizeReady = true
+                }
+            }
+            .background(if (isActive) Color.Black.copy(alpha = 0.25f) else Color.Transparent)
+    ) {
+        if (isActive && containerSize.width > 0f && containerSize.height > 0f) {
+            val infiniteTransition = rememberInfiniteTransition(label = "scanner")
+            val scanOffset by infiniteTransition.animateFloat(
+                initialValue = -1f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(1600, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "scanOffset"
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .graphicsLayer {
+                        translationY = scanOffset * (containerSize.height / 2f)
+                    }
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color(0xFF00E5FF),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
+
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.35f)
+                            )
+                        )
+                    )
+            )
+        }
+
+        // === EFFET CENTRÉ INITIALEMENT (comme iOS) ===
+        if (analysisType == "actor" && isSizeReady && containerSize.width > 0f && containerSize.height > 0f) {
+            if (isActive) {
+                if (faceBounds != null) {
+                    val faceXPx = faceBounds.x * containerSize.width
+                    val faceYPx = faceBounds.y * containerSize.height
+                    val faceWidthPx = faceBounds.width * containerSize.width
+                    val faceHeightPx = faceBounds.height * containerSize.height
+
+                    val expandedWidth = faceWidthPx * 1.05f
+                    val expandedHeight = faceHeightPx * 1.05f
+                    val expandedX = faceXPx - (expandedWidth - faceWidthPx) / 2f
+                    val expandedY = faceYPx - (expandedHeight - faceHeightPx) / 2f
+
+                    val finalX = expandedX.coerceIn(0f, containerSize.width - expandedWidth)
+                    val finalY = expandedY.coerceIn(0f, containerSize.height - expandedHeight)
+                    val finalWidth = expandedWidth.coerceIn(50f, containerSize.width)
+                    val finalHeight = expandedHeight.coerceIn(50f, containerSize.height)
+
+                    FaceScanEffect(
+                        containerWidth = containerSize.width,
+                        containerHeight = containerSize.height,
+                        faceX = finalX,
+                        faceY = finalY,
+                        faceWidth = finalWidth,
+                        faceHeight = finalHeight,
+                        isAnalyzing = true
+                    )
+                } else {
+                    // CENTRÉ AU MILIEU (comme iOS) - Calculé explicitement
+                    val searchAreaSize = minOf(containerSize.width, containerSize.height) * 0.5f
+                    val searchX = (containerSize.width - searchAreaSize) / 2f
+                    val searchY = (containerSize.height - searchAreaSize) / 2f
+
+                    FaceScanEffect(
+                        containerWidth = containerSize.width,
+                        containerHeight = containerSize.height,
+                        faceX = searchX,
+                        faceY = searchY,
+                        faceWidth = searchAreaSize,
+                        faceHeight = searchAreaSize,
+                        isAnalyzing = true
+                    )
+                }
+            } else if (faceBounds != null) {
+                val faceXPx = faceBounds.x * containerSize.width
+                val faceYPx = faceBounds.y * containerSize.height
+                val faceWidthPx = faceBounds.width * containerSize.width
+                val faceHeightPx = faceBounds.height * containerSize.height
+
+                val expandedWidth = faceWidthPx * 1.05f
+                val expandedHeight = faceHeightPx * 1.05f
+                val expandedX = faceXPx - (expandedWidth - faceWidthPx) / 2f
+                val expandedY = faceYPx - (expandedHeight - faceHeightPx) / 2f
+
+                FaceScanEffect(
+                    containerWidth = containerSize.width,
+                    containerHeight = containerSize.height,
+                    faceX = expandedX,
+                    faceY = expandedY,
+                    faceWidth = expandedWidth,
+                    faceHeight = expandedHeight,
+                    isAnalyzing = false
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun FaceScanEffect(
+    containerWidth: Float,
+    containerHeight: Float,
+    faceX: Float,
+    faceY: Float,
+    faceWidth: Float,
+    faceHeight: Float,
+    isAnalyzing: Boolean = false
+) {
+    val density = LocalDensity.current
+    val infiniteTransition = rememberInfiniteTransition(label = "faceScan")
+
+    val pulse by infiniteTransition.animateFloat(
+        initialValue = 0.99f,
+        targetValue = 1.01f,
+        animationSpec = infiniteRepeatable(
+            tween(2000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulse"
+    )
+
+    val scanProgress by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            tween(2500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "scanProgress"
+    )
+
+    val faceXDp = with(density) { faceX.toDp() }
+    val faceYDp = with(density) { faceY.toDp() }
+    val faceWidthDp = with(density) { faceWidth.toDp() }
+    val faceHeightDp = with(density) { faceHeight.toDp() }
+
+    val accentColor = Color(0xFF00E5FF)
+    val borderColor = if (isAnalyzing) accentColor else Color(0xFF00BCD4)
+
+    Box(
+        modifier = Modifier
+            .absoluteOffset {
+                IntOffset(
+                    x = faceX.roundToInt(),
+                    y = faceY.roundToInt()
+                )
+            }
+            .size(faceWidthDp, faceHeightDp)
+    ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    scaleX = pulse
+                    scaleY = pulse
+                }
+        ) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .border(
+                        width = 2.5.dp,
+                        color = borderColor,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+            )
+        }
+
+        if (isAnalyzing) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .graphicsLayer {
+                        translationY = scanProgress * faceHeight - (faceHeight / 2f)
+                        alpha = 0.5f
+                    }
+                    .drawBehind {
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    accentColor.copy(alpha = 0.4f),
+                                    accentColor.copy(alpha = 0.7f),
+                                    accentColor.copy(alpha = 0.4f),
+                                    Color.Transparent
+                                )
+                            ),
+                            blendMode = BlendMode.Screen
+                        )
+                    }
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 8.dp)
+                .background(
+                    Color.Black.copy(alpha = 0.85f),
+                    shape = RoundedCornerShape(10.dp)
+                )
+                .border(
+                    width = 1.dp,
+                    color = accentColor.copy(alpha = 0.7f),
+                    shape = RoundedCornerShape(10.dp)
+                )
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = if (isAnalyzing) "🔍 Scanning..." else "✅ Face Detected",
+                fontSize = 11.sp,
+                color = Color.White,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = "MOVIQ Vision AI",
+                fontSize = 9.sp,
+                color = accentColor.copy(alpha = 0.9f),
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
+
+// Continuer avec les autres composants (EmptyUploadPlaceholder, AnalysisTypeSelector, etc.)
+// Le reste du code reste identique...
+// Continuer avec les autres composants (EmptyUploadPlaceholder, AnalysisTypeSelector, etc.)
+// Le reste du code reste identique...
+/**
+ * Ancien effet de détection - conservé pour référence
+ */
+@Composable
+private fun FaceDetectionEffect(
+    centerX: Float,
+    centerY: Float,
+    width: Float,
+    height: Float,
+    containerWidth: Float,
+    containerHeight: Float
+) {
+    val density = LocalDensity.current
+    val infiniteTransition = rememberInfiniteTransition(label = "faceDetection")
+
+    val pulse by infiniteTransition.animateFloat(
+        initialValue = 0.95f,
+        targetValue = 1.15f,
+        animationSpec = infiniteRepeatable(
+            tween(1200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulse"
+    )
+
+    val rotation by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            tween(3000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "rotation"
+    )
+
+    val alpha by infiniteTransition.animateFloat(
+        initialValue = 0.6f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            tween(800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "alpha"
+    )
+
+    // Taille de l'effet basée sur la taille du visage détecté
+    val size = maxOf(width, height) * 1.3f // L'effet est un peu plus grand que le visage
+    
+    // Convertir les pixels en dp
+    val sizeDp = with(density) { size.toDp() }
+    val strokeWidthPx = maxOf(width, height) * 0.015f
+    val strokeWidthDp = with(density) { strokeWidthPx.toDp() }
+    
+    // Position absolue du centre du visage (en pixels)
+    val offsetX = centerX - size / 2f
+    val offsetY = centerY - size / 2f
+
+    Box(
+        modifier = Modifier
+            .absoluteOffset {
+                IntOffset(
+                    x = offsetX.roundToInt(),
+                    y = offsetY.roundToInt()
+                )
+            }
+            .size(sizeDp)
+            .graphicsLayer {
+                this.alpha = alpha
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        // Cercle externe doux
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .border(
+                    width = strokeWidthDp,
+                    color = Color(0xFF00E5FF).copy(alpha = 0.4f),
+                    shape = CircleShape
+                )
+        )
+
+        // Cercle pulsant (comme un lock-on sur le visage)
+        Box(
+            modifier = Modifier
+                .fillMaxSize(0.75f)
+                .graphicsLayer {
+                    scaleX = pulse
+                    scaleY = pulse
+                }
+                .border(
+                    width = strokeWidthDp * 1.5f,
+                    color = Color(0xFF00E5FF),
+                    shape = CircleShape
+                )
+        )
+
+        // Arc tournant façon radar qui balaie autour du visage
+        Box(
+            modifier = Modifier
+                .fillMaxSize(0.6f)
+                .graphicsLayer {
+                    rotationZ = rotation
+                }
+                .border(
+                    width = strokeWidthDp * 2f,
+                    brush = Brush.sweepGradient(
+                        listOf(
+                            Color.Transparent,
+                            Color(0xFF00E5FF).copy(alpha = alpha),
+                            Color(0xFF00E5FF),
+                            Color.Transparent
+                        )
+                    ),
+                    shape = CircleShape
+                )
+        )
+
+        // Points de détection aux coins (comme un rectangle de détection)
+        val cornerSize = strokeWidthDp * 3f
+        
+        // Coin supérieur gauche
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .offset(x = -strokeWidthDp * 0.5f, y = -strokeWidthDp * 0.5f)
+                .size(cornerSize)
+                .background(Color(0xFF00E5FF).copy(alpha = alpha), CircleShape)
+        )
+
+        // Coin supérieur droit
+            Box(
+                modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = strokeWidthDp * 0.5f, y = -strokeWidthDp * 0.5f)
+                .size(cornerSize)
+                .background(Color(0xFF00E5FF).copy(alpha = alpha), CircleShape)
+        )
+
+        // Coin inférieur gauche
+            Box(
+                modifier = Modifier
+                .align(Alignment.BottomStart)
+                .offset(x = -strokeWidthDp * 0.5f, y = strokeWidthDp * 0.5f)
+                .size(cornerSize)
+                .background(Color(0xFF00E5FF).copy(alpha = alpha), CircleShape)
+        )
+
+        // Coin inférieur droit
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = strokeWidthDp * 0.5f, y = strokeWidthDp * 0.5f)
+                .size(cornerSize)
+                .background(Color(0xFF00E5FF).copy(alpha = alpha), CircleShape)
+        )
+    }
+}
+
+
+
+@Composable
+private fun EmptyUploadPlaceholder() {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFF00BCD4).copy(alpha = 0.16f),
+                            Color.Transparent
+                        )
+                    ),
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .background(
+                        Color(0xFF00BCD4).copy(alpha = 0.2f),
+                        shape = CircleShape
+                    )
+            )
+            Icon(
+                imageVector = Icons.Default.PhotoCamera,
+                contentDescription = null,
+                modifier = Modifier.size(30.dp),
+                tint = Color(0xFF00E5FF)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = "Tap to select",
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Color.White
+        )
+        Text(
+            text = "an image to analyze with MOVIQ AI",
+            fontSize = 13.sp,
+            color = Color.White.copy(alpha = 0.7f)
+        )
+    }
+}
+
+/* ---------------------------------------------------------- */
+/*  ANALYSIS TYPE SELECTOR                                    */
+/* ---------------------------------------------------------- */
 
 @Composable
 private fun AnalysisTypeSelector(
@@ -423,27 +970,52 @@ private fun AnalysisTypeSelector(
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
     ) {
-        Text(
-            text = "Analysis Type",
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-            modifier = Modifier.padding(bottom = 12.dp)
-        )
-        
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(bottom = 14.dp)
+        ) {
+            Box(
+                modifier = Modifier.size(32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .background(
+                            Color(0xFF6B4CE5).copy(alpha = 0.2f),
+                            shape = CircleShape
+                        )
+                )
+                Icon(
+                    imageVector = Icons.Default.Apps,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = Color(0xFFB39DFF)
+                )
+            }
+
+            Text(
+                text = "Analysis Type",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+        }
+
         val types = listOf(
-            "ambiance" to "🎨 Ambiance",
-            "actor" to "👤 Actor",
-            "movie" to "🎬 Movie"
+            "actor" to Pair("👤", "Actor"),
+            "movie" to Pair("🎬", "Movie")
         )
-        
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            types.forEach { (typeValue, typeLabel) ->
+            types.forEach { (typeValue, typeInfo) ->
                 AnalysisTypeChip(
-                    label = typeLabel,
+                    icon = typeInfo.first,
+                    label = typeInfo.second,
                     isSelected = selectedType == typeValue,
                     onClick = { onTypeSelected(typeValue) },
                     modifier = Modifier.weight(1f)
@@ -455,32 +1027,181 @@ private fun AnalysisTypeSelector(
 
 @Composable
 private fun AnalysisTypeChip(
+    icon: String,
     label: String,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val backgroundBrush = if (isSelected) {
+        Brush.linearGradient(
+            listOf(
+                Color(0xFF6B4CE5).copy(alpha = 0.9f),
+                Color(0xFF00BCD4).copy(alpha = 0.9f)
+            )
+        )
+    } else {
+        Brush.linearGradient(
+            listOf(
+                Color.White.copy(alpha = 0.06f),
+                Color.White.copy(alpha = 0.03f)
+            )
+        )
+    }
+
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(
-                if (isSelected)
-                    Color(0xFF00BCD4)
-                else
-                    Color.White.copy(alpha = 0.1f)
+            .clip(RoundedCornerShape(18.dp))
+            .background(backgroundBrush)
+            .border(
+                width = if (isSelected) 1.4.dp else 1.dp,
+                color = if (isSelected) Color.White.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.16f),
+                shape = RoundedCornerShape(18.dp)
             )
             .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
+            .padding(vertical = 14.dp, horizontal = 12.dp),
         contentAlignment = Alignment.Center
     ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = icon,
+                fontSize = 20.sp
+            )
+            Text(
+                text = label,
+                fontSize = 15.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                color = if (isSelected) Color.White else Color.White.copy(alpha = 0.8f)
+            )
+        }
+    }
+}
+
+/* ---------------------------------------------------------- */
+/*  ANALYZE BUTTON                                            */
+/* ---------------------------------------------------------- */
+
+@Composable
+private fun AnalyzeButton(
+    enabled: Boolean,
+    isLoading: Boolean,
+    onClick: () -> Unit
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "analyzeButton")
+    val glow by infiniteTransition.animateFloat(
+        initialValue = 0.85f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(
+            tween(1500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "glowScale"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+    ) {
+        Button(
+            onClick = onClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .graphicsLayer {
+                    if (enabled && !isLoading) {
+                        scaleX = glow
+                        scaleY = glow
+                    }
+                }
+                .shadow(18.dp, RoundedCornerShape(18.dp)),
+            enabled = enabled,
+            shape = RoundedCornerShape(18.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFF6B4CE5),
+                disabledContainerColor = Color.White.copy(alpha = 0.1f)
+            )
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp),
+                    color = Color.White,
+                    strokeWidth = 2.5.dp
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = "Analyzing...",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = Color.White
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "Analyze Image with MOVIQ AI",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+        }
+    }
+}
+
+/* ---------------------------------------------------------- */
+/*  INFO BANNERS                                              */
+/* ---------------------------------------------------------- */
+
+@Composable
+private fun InfoBanner(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    iconTint: Color,
+    backgroundColor: Color,
+    text: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .background(backgroundColor, RoundedCornerShape(16.dp))
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .background(iconTint.copy(alpha = 0.16f), shape = CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(14.dp)
+            )
+        }
         Text(
-            text = label,
+            text = text,
+            color = Color.White.copy(alpha = 0.95f),
             fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Color.White
+            lineHeight = 20.sp
         )
     }
 }
+
+/* ---------------------------------------------------------- */
+/*  ANALYSIS RESULTS                                          */
+/* ---------------------------------------------------------- */
 
 @Composable
 private fun VisionAnalysisResults(
@@ -488,148 +1209,202 @@ private fun VisionAnalysisResults(
     mood: String,
     detectedItems: List<String>,
     analysisText: String,
-    analysisType: String = "ambiance",
+    analysisType: String = "actor",
     onValidateClick: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(
-            text = "Analysis Results",
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White
-        )
-        
-        // Confidence Score
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Confidence",
-                fontSize = 14.sp,
-                color = Color.White.copy(alpha = 0.7f)
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        Color(0x331C0520),
+                        Color(0x661C0520)
+                    )
+                ),
+                RoundedCornerShape(22.dp)
             )
-            
+            .border(
+                width = 1.dp,
+                color = Color.White.copy(alpha = 0.08f),
+                shape = RoundedCornerShape(22.dp)
+            )
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(8.dp)
-                    .padding(horizontal = 12.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Color.White.copy(alpha = 0.1f))
+                modifier = Modifier.size(32.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxHeight()
-                        .fillMaxWidth(confidence / 100f)
-                        .background(Color(0xFF00BCD4))
+                        .size(32.dp)
+                        .background(
+                            Color(0xFF00BCD4).copy(alpha = 0.2f),
+                            shape = CircleShape
+                        )
+                )
+                Icon(
+                    imageVector = Icons.Default.Assessment,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = Color(0xFF00E5FF)
                 )
             }
-            
-            Text(
-                text = "$confidence%",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF00BCD4)
-            )
-        }
-        
-        // Mood
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Mood",
-                fontSize = 14.sp,
-                color = Color.White.copy(alpha = 0.7f)
-            )
-            
-            Text(
-                text = mood.replaceFirstChar { it.uppercase() },
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF00BCD4)
-            )
-        }
-        
-        // Detected Items
-        if (detectedItems.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+
+            Column {
                 Text(
-                    text = "Detected Elements",
-                    fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.7f)
+                    text = "Vision AI Analysis",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
                 )
-                
+                if (mood.isNotEmpty()) {
+                    Text(
+                        text = "Mood: $mood",
+                        fontSize = 12.sp,
+                        color = Color.White.copy(alpha = 0.75f)
+                    )
+                }
+            }
+        }
+
+        if (confidence > 0) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Confidence",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White.copy(alpha = 0.8f)
+                    )
+
+                    Text(
+                        text = "$confidence%",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF00E5FF)
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(Color.White.copy(alpha = 0.08f))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(confidence / 100f)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(
+                                when {
+                                    confidence >= 80 -> Color(0xFF0FD584)
+                                    confidence >= 50 -> Color(0xFFFFD700)
+                                    else -> Color(0xFFFF1744)
+                                }
+                            )
+                    )
+                }
+            }
+        }
+
+        if (detectedItems.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Detected Items",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White.copy(alpha = 0.8f)
+                )
+
                 Wrap(
                     modifier = Modifier.fillMaxWidth(),
                     items = detectedItems,
-                    spacing = 8.dp
+                    spacing = 10.dp
                 ) { item ->
                     Box(
                         modifier = Modifier
-                            .background(Color(0xFF00BCD4).copy(alpha = 0.2f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .background(
+                                Color(0xFF6B4CE5).copy(alpha = 0.2f),
+                                RoundedCornerShape(12.dp)
+                            )
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
                     ) {
                         Text(
                             text = item,
-                            fontSize = 12.sp,
-                            color = Color(0xFF00BCD4)
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFFB39DFF)
                         )
                     }
                 }
             }
         }
-        
-        // Analysis Text
+
         if (analysisText.isNotEmpty()) {
-            Text(
-                text = analysisText,
-                fontSize = 13.sp,
-                color = Color.White.copy(alpha = 0.8f),
-                lineHeight = 18.sp
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Color.White.copy(alpha = 0.04f),
+                        RoundedCornerShape(12.dp)
+                    )
+                    .padding(14.dp)
+            ) {
+                Text(
+                    text = analysisText,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White.copy(alpha = 0.9f),
+                    lineHeight = 20.sp
+                )
+            }
         }
 
-        // Validate & Save Button (only for actor analysis)
         if (analysisType == "actor" && detectedItems.isNotEmpty()) {
             Button(
                 onClick = onValidateClick,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(12.dp)),
+                    .height(50.dp)
+                    .clip(RoundedCornerShape(16.dp)),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF4CAF50)
+                    containerColor = Color(0xFF0FD584)
                 )
             ) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = "Validate",
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(20.dp),
                     tint = Color.White
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "Validate & Save",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    text = "Validate and Save",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
             }
         }
     }
 }
+
+/* ---------------------------------------------------------- */
+/*  SIMPLE WRAP                                               */
+/* ---------------------------------------------------------- */
 
 @Composable
 private fun Wrap(
@@ -638,22 +1413,68 @@ private fun Wrap(
     spacing: androidx.compose.ui.unit.Dp,
     content: @Composable (String) -> Unit
 ) {
-    var width = 0
-    val itemWidths = mutableListOf<Int>()
-    
     Column(modifier = modifier) {
-        var currentRow = mutableListOf<String>()
-        
-        items.forEach { item ->
-            currentRow.add(item)
-        }
-        
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(spacing)
         ) {
-            currentRow.forEach { item ->
+            items.forEach { item ->
                 content(item)
+            }
+        }
+    }
+}
+
+/* ---------------------------------------------------------- */
+/*  RESULTS – MOVIES                                          */
+/* ---------------------------------------------------------- */
+
+@Composable
+private fun LoadingMovieSection() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 14.dp, end = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .background(
+                            Color(0xFFFF1744).copy(alpha = 0.2f),
+                            shape = CircleShape
+                        )
+                )
+                Icon(
+                    imageVector = Icons.Default.Movie,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = Color(0xFFFF5252)
+                )
+            }
+
+            Text(
+                text = "Suggested Movies",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+        }
+
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(end = 20.dp)
+        ) {
+            items(3) {
+                EnhancedMovieCardPlaceholder()
             }
         }
     }
@@ -668,36 +1489,60 @@ private fun VisionResults(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
+            .padding(start = 20.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 14.dp, end = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .background(
+                            Color(0xFFFF1744).copy(alpha = 0.2f),
+                            shape = CircleShape
+                        )
+                )
+                Icon(
+                    imageVector = Icons.Default.Movie,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = Color(0xFFFF5252)
+                )
+            }
+
             Text(
                 text = "Suggested Movies",
-                fontSize = 16.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
+
             if (movieCount > 0) {
                 Text(
-                    text = "($movieCount)",
-                    fontSize = 14.sp,
-                    color = Color.White.copy(alpha = 0.7f)
+                    text = "• $movieCount",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White.copy(alpha = 0.7f),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
                 )
             }
         }
-        
-        Spacer(modifier = Modifier.height(12.dp))
-        
+
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(end = 20.dp)
         ) {
             items(movies) { movie ->
-                MovieCard(
+                EnhancedMovieCard(
                     movie = movie,
                     onClick = {
                         navController.navigate("movieDetail/${movie.id}")
@@ -709,116 +1554,48 @@ private fun VisionResults(
 }
 
 @Composable
-private fun LoadingMoviesAnimation() {
-    val infiniteTransition = rememberInfiniteTransition(label = "loading")
-    
-    val rotationAngle by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "rotation"
-    )
-    
-    val dotScale1 by infiniteTransition.animateFloat(
-        initialValue = 0.8f,
-        targetValue = 1.2f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(600, delayMillis = 0, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "dot1"
-    )
-    
-    val dotScale2 by infiniteTransition.animateFloat(
-        initialValue = 0.8f,
-        targetValue = 1.2f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(600, delayMillis = 200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "dot2"
-    )
-    
-    val dotScale3 by infiniteTransition.animateFloat(
-        initialValue = 0.8f,
-        targetValue = 1.2f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(600, delayMillis = 400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "dot3"
-    )
-    
-    Row(
+private fun EmptyActorState() {
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .height(80.dp)
-            .background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
-            .padding(16.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
+            .padding(vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Animated film icon
-        Icon(
-            imageVector = Icons.Default.Movie,
-            contentDescription = null,
+        Box(
             modifier = Modifier
-                .size(32.dp)
-                .graphicsLayer {
-                    rotationZ = rotationAngle
-                },
-            tint = Color(0xFF00BCD4)
-        )
-        
-        Spacer(modifier = Modifier.width(16.dp))
-        
-        // Animated dots
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .size(56.dp)
+                .background(
+                    Color.White.copy(alpha = 0.08f),
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .graphicsLayer {
-                        scaleX = dotScale1
-                        scaleY = dotScale1
-                    }
-                    .background(Color(0xFF00BCD4), CircleShape)
-            )
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .graphicsLayer {
-                        scaleX = dotScale2
-                        scaleY = dotScale2
-                    }
-                    .background(Color(0xFF00BCD4), CircleShape)
-            )
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .graphicsLayer {
-                        scaleX = dotScale3
-                        scaleY = dotScale3
-                    }
-                    .background(Color(0xFF00BCD4), CircleShape)
+            Icon(
+                imageVector = Icons.Default.Movie,
+                contentDescription = null,
+                modifier = Modifier.size(28.dp),
+                tint = Color.White.copy(alpha = 0.6f)
             )
         }
-        
-        Spacer(modifier = Modifier.width(16.dp))
-        
         Text(
-            text = "Chargement des films...",
-            fontSize = 14.sp,
+            text = "No movies found",
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
             color = Color.White.copy(alpha = 0.8f)
+        )
+        Text(
+            text = "Try with another image or actor",
+            fontSize = 13.sp,
+            color = Color.White.copy(alpha = 0.5f)
         )
     }
 }
+
+/* ---------------------------------------------------------- */
+/*  VALIDATION MODAL                                          */
+/* ---------------------------------------------------------- */
 
 @Composable
 private fun ValidationModal(
@@ -829,38 +1606,58 @@ private fun ValidationModal(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.4f))
+            .background(Color.Black.copy(alpha = 0.5f))
             .clickable(enabled = true, onClick = onCancel),
         contentAlignment = Alignment.Center
     ) {
         Card(
             modifier = Modifier
-                .fillMaxWidth(0.85f)
-                .clip(RoundedCornerShape(16.dp))
+                .fillMaxWidth(0.9f)
+                .clip(RoundedCornerShape(24.dp))
                 .clickable(enabled = false, onClick = {}),
             colors = CardDefaults.cardColors(
-                containerColor = Color(0xFF1A1A2E)
-            )
+                containerColor = Color(0xFF1A1A2E).copy(alpha = 0.96f)
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .padding(28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .background(
+                            Color(0xFF00BCD4).copy(alpha = 0.16f),
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        modifier = Modifier.size(34.dp),
+                        tint = Color(0xFF00E5FF)
+                    )
+                }
+
                 Text(
                     text = "Validate Detection",
-                    fontSize = 20.sp,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
 
                 Text(
-                    text = "Is this detection correct?",
-                    fontSize = 14.sp,
-                    color = Color.White.copy(alpha = 0.7f),
-                    textAlign = TextAlign.Center
+                    text = "Is this detection correct?\n\n$actorName",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White.copy(alpha = 0.85f),
+                    textAlign = TextAlign.Center,
+                    lineHeight = 22.sp
                 )
 
                 Row(
@@ -869,21 +1666,24 @@ private fun ValidationModal(
                         .padding(top = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Button(
+                    OutlinedButton(
                         onClick = onCancel,
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(12.dp)),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.Gray.copy(alpha = 0.3f)
+                            .height(50.dp)
+                            .clip(RoundedCornerShape(16.dp)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = Color.White
+                        ),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.5.dp,
+                            Color.White.copy(alpha = 0.3f)
                         )
                     ) {
                         Text(
                             text = "Cancel",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
 
@@ -891,24 +1691,23 @@ private fun ValidationModal(
                         onClick = { onConfirm(actorName) },
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(12.dp)),
+                            .height(50.dp)
+                            .clip(RoundedCornerShape(16.dp)),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF4CAF50)
+                            containerColor = Color(0xFF0FD584)
                         )
                     ) {
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
-                            contentDescription = "Confirm",
-                            modifier = Modifier.size(16.dp),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
                             tint = Color.White
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Confirm",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White
+                            text = "Validate",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
