@@ -18,13 +18,15 @@ import tn.esprit.MOVIQ.Models.Community.Mood
 import tn.esprit.MOVIQ.Models.Community.MovieSearchResult
 import tn.esprit.MOVIQ.Models.Community.Post
 import tn.esprit.MOVIQ.services.FeedService
+import tn.esprit.MOVIQ.services.ModerationService
 import tn.esprit.MOVIQ.services.PostIntelligenceService
 import tn.esprit.MOVIQ.utils.KtorConfig
 import java.io.ByteArrayOutputStream
 
 class CreatePostViewModel(
     private val feedService: FeedService = FeedService.shared,
-    private val intelligenceService: PostIntelligenceService = PostIntelligenceService.shared
+    private val intelligenceService: PostIntelligenceService = PostIntelligenceService.shared,
+    private val moderationService: ModerationService = ModerationService.shared
 ) : ViewModel() {
 
     data class MediaItem(
@@ -66,6 +68,8 @@ class CreatePostViewModel(
 
     var error by mutableStateOf<String?>(null)
         private set
+    
+    var moderationError by mutableStateOf<String?>(null)
 
     val isValid: Boolean
         get() = text.trim().isNotEmpty()
@@ -250,9 +254,17 @@ class CreatePostViewModel(
             return null
         }
 
+        // Check content moderation
+        val isSafe = moderationService.checkContent(text)
+        if (!isSafe) {
+            moderationError = "Your post contains inappropriate content and cannot be posted"
+            return null
+        }
+
         return try {
             isCreating = true
             error = null
+            moderationError = null
 
             val textTags = extractHashtags(text)
             val allTags = (textTags + selectedTags.value).toList()

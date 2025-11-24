@@ -53,6 +53,7 @@ import tn.esprit.MOVIQ.Views.SplashScreen
 import tn.esprit.MOVIQ.Views.VerifyCodeScreen
 import tn.esprit.MOVIQ.Views.VideoBackground
 import tn.esprit.MOVIQ.Views.WelcomeScreen
+import tn.esprit.MOVIQ.Views.games.EmojiMovieGameplayScreen
 import tn.esprit.MOVIQ.Views.games.EmojiMovieStartScreen
 import tn.esprit.MOVIQ.Views.games.GamesScreen
 import tn.esprit.MOVIQ.Views.games.MiniGamesScreen
@@ -363,9 +364,32 @@ class MainActivity : ComponentActivity() {
                                 showAnimatedBack = false
 
                                 MiniGamesScreen(
-                                    onBack = { navController.popBackStack() }
+                                    onBack = { navController.popBackStack() },
+                                    vm = miniGamesVM
+                                )
+
+                            }
+
+                            composable(
+                                route = "emoji_movie_gameplay/{rounds}",
+                                arguments = listOf(navArgument("rounds") { type = NavType.IntType })
+                            ) { backStackEntry ->
+
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                val rounds = backStackEntry.arguments?.getInt("rounds") ?: 5
+
+                                EmojiMovieGameplayScreen(
+                                    totalRounds = rounds,
+                                    onExit = { navController.popBackStack() }
                                 )
                             }
+
+
+
+
 
 
                             composable("emoji_movie_start") {
@@ -376,11 +400,11 @@ class MainActivity : ComponentActivity() {
                                 EmojiMovieStartScreen(
                                     onBack = { navController.popBackStack() },
                                     onStartGame = { rounds ->
-                                        // temporary for now
-                                        navController.popBackStack()
+                                        navController.navigate("emoji_movie_gameplay/$rounds")
                                     }
                                 )
                             }
+
 
 
 

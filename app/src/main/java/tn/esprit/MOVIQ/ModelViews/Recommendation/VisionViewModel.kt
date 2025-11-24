@@ -1,0 +1,357 @@
+package tn.esprit.MOVIQ.ModelViews.Recommendation
+
+import android.graphics.Bitmap
+import android.util.Base64
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import tn.esprit.MOVIQ.Models.Movie
+import tn.esprit.MOVIQ.services.RecommendationService
+import java.io.ByteArrayOutputStream
+import java.util.Date
+
+data class VisionAnalysisResult(
+    val genres: List<String>,
+    val mood: String,
+    val confidence: Int,
+    val detectedElements: List<String>,
+    val colorPalette: List<String>,
+    val recommendedMovies: List<Movie>,
+    val analysisText: String,
+    val timestamp: Date
+)
+
+data class VisionAnalysisHistory(
+    val _id: String,
+    val userId: String,
+    val imageThumbnail: String,
+    val result: VisionAnalysisResult,
+    val timestamp: Date
+)
+
+data class ValidatedFaceToken(
+    val faceToken: String,
+    val actorName: String
+)
+
+class VisionViewModel : ViewModel() {
+    private val recommendationService = RecommendationService.getInstance()
+
+    // UI State
+    private val _selectedImage = MutableStateFlow<Bitmap?>(null)
+    val selectedImage: StateFlow<Bitmap?> = _selectedImage.asStateFlow()
+
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    private val _isLoadingMovies = MutableStateFlow(false)
+    val isLoadingMovies: StateFlow<Boolean> = _isLoadingMovies.asStateFlow()
+
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+
+    private val _infoMessage = MutableStateFlow<String?>(null)
+    val infoMessage: StateFlow<String?> = _infoMessage.asStateFlow()
+
+    private val _detectedActorName = MutableStateFlow<String?>(null)
+    val detectedActorName: StateFlow<String?> = _detectedActorName.asStateFlow()
+
+    private val _analysisResult = MutableStateFlow<VisionAnalysisResult?>(null)
+    val analysisResult: StateFlow<VisionAnalysisResult?> = _analysisResult.asStateFlow()
+
+    private val _suggestedMovies = MutableStateFlow<List<Movie>>(emptyList())
+    val suggestedMovies: StateFlow<List<Movie>> = _suggestedMovies.asStateFlow()
+
+    private val _detectedItems = MutableStateFlow<List<String>>(emptyList())
+    val detectedItems: StateFlow<List<String>> = _detectedItems.asStateFlow()
+
+    private val _confidence = MutableStateFlow(0)
+    val confidence: StateFlow<Int> = _confidence.asStateFlow()
+
+    private val _colorPalette = MutableStateFlow<List<String>>(emptyList())
+    val colorPalette: StateFlow<List<String>> = _colorPalette.asStateFlow()
+
+    private val _mood = MutableStateFlow("")
+    val mood: StateFlow<String> = _mood.asStateFlow()
+
+    private val _analysisText = MutableStateFlow("")
+    val analysisText: StateFlow<String> = _analysisText.asStateFlow()
+
+    private val _analysisHistory = MutableStateFlow<List<VisionAnalysisHistory>>(emptyList())
+    val analysisHistory: StateFlow<List<VisionAnalysisHistory>> = _analysisHistory.asStateFlow()
+
+    private val _analysisType = MutableStateFlow("ambiance")
+    val analysisType: StateFlow<String> = _analysisType.asStateFlow()
+
+    private val _showValidationPrompt = MutableStateFlow(false)
+    val showValidationPrompt: StateFlow<Boolean> = _showValidationPrompt.asStateFlow()
+
+    private val _validatedTokens = MutableStateFlow<List<ValidatedFaceToken>>(emptyList())
+    val validatedTokens: StateFlow<List<ValidatedFaceToken>> = _validatedTokens.asStateFlow()
+
+    val analysisTypes = listOf("ambiance", "actor", "movie")
+
+    // MARK: - Analyze Image
+    fun analyzeImage(bitmap: Bitmap) {
+        viewModelScope.launch {
+            try {
+                _isLoading.value = true
+                _errorMessage.value = null
+                _infoMessage.value = null
+                _selectedImage.value = bitmap
+
+                // Convert bitmap to base64
+                val base64Image = bitmapToBase64(bitmap)
+
+                // Call API with current analysis type
+                val result = recommendationService.analyzeImage(
+                    imageData = base64Image,
+                    mimeType = "image/jpeg",
+                    description = null,
+                    analysisType = _analysisType.value
+                )
+
+                // Update UI
+                _analysisResult.value = result
+                _suggestedMovies.value = result.recommendedMovies
+                _detectedItems.value = result.detectedElements
+                _confidence.value = result.confidence
+                _colorPalette.value = result.colorPalette
+                _mood.value = result.mood
+                
+                // Generate user-friendly analysis text in French
+                val detectedElements = result.detectedElements
+                _analysisText.value = generateUserFriendlyAnalysisText(
+                    analysisType = _analysisType.value,
+                    detectedElements = detectedElements,
+                    confidence = result.confidence
+                )
+                
+                // Check if actor is detected and search for movies
+                if (_analysisType.value == "actor" && detectedElements.isNotEmpty()) {
+                    // Try to extract actor name from detected elements
+                    val actorName = detectedElements.firstOrNull()?.replace("acteur: ", "")?.replace("actor: ", "")?.trim()
+                    if (!actorName.isNullOrEmpty()) {
+                        _detectedActorName.value = actorName
+                        searchMoviesByActor(actorName)
+                    }
+                } else if (_analysisType.value == "movie" && detectedElements.isNotEmpty()) {
+                    // Check if actor was detected instead of movie poster
+                    val firstElement = detectedElements.firstOrNull() ?: ""
+                    if (firstElement.contains("actor", ignoreCase = true) || 
+                        firstElement.contains("acteur", ignoreCase = true)) {
+                        _infoMessage.value = "ℹ️ Un acteur a été détecté au lieu d'un poster de film. Essayez le mode 'Actor' pour voir tous ses films."
+                        _suggestedMovies.value = emptyList()
+                    }
+                }
+                
+                _isLoading.value = false
+            } catch (e: Exception) {
+                _errorMessage.value = "Erreur: ${e.localizedMessage}"
+                _isLoading.value = false
+            }
+        }
+    }
+    
+    // MARK: - Search Movies by Actor
+    fun searchMoviesByActor(actorName: String) {
+        viewModelScope.launch {
+            try {
+                _isLoadingMovies.value = true
+                _suggestedMovies.value = emptyList()
+                _infoMessage.value = null
+                
+                val moviesWithActor = recommendationService.getMoviesByActor(actorName = actorName, limit = null)
+                
+                _suggestedMovies.value = moviesWithActor
+                _isLoadingMovies.value = false
+                
+                if (moviesWithActor.isEmpty()) {
+                    _infoMessage.value = "ℹ️ $actorName a été détecté(e), mais aucun film n'a été trouvé dans notre base de données. Cette personne n'est peut-être pas une actrice/acteur de cinéma, ou les informations ne sont pas disponibles."
+                    _errorMessage.value = null
+                } else {
+                    _infoMessage.value = null
+                }
+            } catch (e: Exception) {
+                _isLoadingMovies.value = false
+                _errorMessage.value = "Erreur lors de la recherche: ${e.localizedMessage}"
+            }
+        }
+    }
+
+    // MARK: - Get Analysis History
+    fun getAnalysisHistory() {
+        viewModelScope.launch {
+            try {
+                _isLoading.value = true
+                _errorMessage.value = null
+
+                val history = recommendationService.getAnalysisHistory(limit = 10)
+                _analysisHistory.value = history
+                _isLoading.value = false
+            } catch (e: Exception) {
+                _errorMessage.value = "Erreur lors du chargement de l'historique"
+                _isLoading.value = false
+            }
+        }
+    }
+
+    // MARK: - Delete Analysis
+    fun deleteAnalysis(analysisId: String) {
+        viewModelScope.launch {
+            try {
+                val success = recommendationService.deleteAnalysis(analysisId)
+                if (success) {
+                    _analysisHistory.value = _analysisHistory.value.filter { it._id != analysisId }
+                } else {
+                    _errorMessage.value = "Impossible de supprimer l'analyse"
+                }
+            } catch (e: Exception) {
+                _errorMessage.value = "Erreur: ${e.localizedMessage}"
+            }
+        }
+    }
+
+    // MARK: - Get Confidence Percentage
+    fun getConfidencePercentage(): String {
+        return "${_confidence.value}%"
+    }
+
+    // MARK: - Get Confidence Label
+    fun getConfidenceLabel(): String {
+        return when {
+            _confidence.value > 80 -> "Très confiant"
+            _confidence.value > 60 -> "Assez confiant"
+            _confidence.value > 40 -> "Modérément confiant"
+            else -> "Faible confiance"
+        }
+    }
+
+    // MARK: - Set Analysis Type
+    fun setAnalysisType(type: String) {
+        _analysisType.value = type
+    }
+
+    // MARK: - Register Validated Face Token
+    fun registerValidatedFaceToken(faceToken: String, actorName: String) {
+        viewModelScope.launch {
+            try {
+                recommendationService.registerValidatedFaceToken(
+                    faceToken = faceToken,
+                    actorName = actorName
+                )
+
+                _validatedTokens.value = _validatedTokens.value + ValidatedFaceToken(faceToken, actorName)
+                _errorMessage.value = null
+                _showValidationPrompt.value = false
+            } catch (e: Exception) {
+                _errorMessage.value = "Erreur lors de l'enregistrement: ${e.localizedMessage}"
+            }
+        }
+    }
+
+    // MARK: - Get Validated Tokens
+    fun getValidatedTokens() {
+        viewModelScope.launch {
+            try {
+                val tokens = recommendationService.getValidatedTokens()
+                _validatedTokens.value = tokens
+            } catch (e: Exception) {
+                _errorMessage.value = "Erreur lors du chargement des tokens"
+            }
+        }
+    }
+
+    // MARK: - Clear Validated Tokens
+    fun clearValidatedTokens() {
+        viewModelScope.launch {
+            try {
+                recommendationService.clearValidatedTokens()
+                _validatedTokens.value = emptyList()
+                _errorMessage.value = null
+            } catch (e: Exception) {
+                _errorMessage.value = "Erreur lors de la suppression des tokens"
+            }
+        }
+    }
+
+    // MARK: - Show Validation Prompt
+    fun showValidationPrompt() {
+        _showValidationPrompt.value = true
+    }
+
+    // MARK: - Hide Validation Prompt
+    fun hideValidationPrompt() {
+        _showValidationPrompt.value = false
+    }
+
+    // MARK: - Reset
+    fun reset() {
+        _selectedImage.value = null
+        _suggestedMovies.value = emptyList()
+        _detectedItems.value = emptyList()
+        _confidence.value = 0
+        _errorMessage.value = null
+        _infoMessage.value = null
+        _detectedActorName.value = null
+        _analysisResult.value = null
+        _colorPalette.value = emptyList()
+        _mood.value = ""
+        _analysisText.value = ""
+        _showValidationPrompt.value = false
+        _isLoadingMovies.value = false
+    }
+
+    // MARK: - Helper Methods
+    private fun bitmapToBase64(bitmap: Bitmap): String {
+        val outputStream = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 80, outputStream)
+        val imageBytes = outputStream.toByteArray()
+        return Base64.encodeToString(imageBytes, Base64.DEFAULT)
+    }
+    
+    // MARK: - Generate User-Friendly Analysis Text
+    private fun generateUserFriendlyAnalysisText(
+        analysisType: String,
+        detectedElements: List<String>,
+        confidence: Int
+    ): String {
+        return when (analysisType) {
+            "actor" -> {
+                if (detectedElements.isNotEmpty()) {
+                    val actorName = detectedElements.firstOrNull()?.replace("acteur: ", "")?.replace("actor: ", "")?.trim() ?: "Acteur"
+                    "🎭 $actorName détecté avec ${confidence}% de confiance"
+                } else {
+                    "Aucun acteur détecté dans l'image"
+                }
+            }
+            "movie" -> {
+                if (detectedElements.isNotEmpty()) {
+                    val movieTitle = detectedElements.firstOrNull() ?: "Film"
+                    "🎬 $movieTitle détecté avec ${confidence}% de confiance"
+                } else {
+                    "Aucun poster de film détecté dans l'image"
+                }
+            }
+            "ambiance" -> {
+                if (detectedElements.isNotEmpty()) {
+                    val elements = detectedElements.take(3).joinToString(", ")
+                    "Analyse de l'ambiance : $elements (${confidence}% de confiance)"
+                } else {
+                    "Analyse de l'ambiance effectuée (${confidence}% de confiance)"
+                }
+            }
+            else -> {
+                if (detectedElements.isNotEmpty()) {
+                    val elements = detectedElements.take(3).joinToString(", ")
+                    "Éléments détectés : $elements"
+                } else {
+                    "Analyse effectuée avec ${confidence}% de confiance"
+                }
+            }
+        }
+    }
+}
