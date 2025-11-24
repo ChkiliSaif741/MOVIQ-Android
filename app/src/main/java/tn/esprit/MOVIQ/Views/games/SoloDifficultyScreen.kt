@@ -28,8 +28,7 @@ fun SoloDifficultyScreen(
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
 
-        // 🌈 Animated purple background
-        AnimatedBackground()
+ 
 
         // 🔮 Dark overlay
         Box(
@@ -49,7 +48,11 @@ fun SoloDifficultyScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 20.dp, vertical = 40.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
+
+
+
+
         ) {
 
             // Back arrow
