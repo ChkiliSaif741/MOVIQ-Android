@@ -12,9 +12,11 @@ import tn.esprit.MOVIQ.Models.Community.Comment
 import tn.esprit.MOVIQ.Models.Community.CommentReply
 import tn.esprit.MOVIQ.Models.Community.Post
 import tn.esprit.MOVIQ.services.FeedService
+import tn.esprit.MOVIQ.services.ModerationService
 
 class PostDetailViewModel(
-    private val feedService: FeedService = FeedService.shared
+    private val feedService: FeedService = FeedService.shared,
+    private val moderationService: ModerationService = ModerationService.shared
 ) : ViewModel() {
 
     var post by mutableStateOf<Post?>(null)
@@ -35,6 +37,8 @@ class PostDetailViewModel(
     var replyText by mutableStateOf("")
 
     var activeReplyCommentId by mutableStateOf<String?>(null)
+    
+    var moderationError by mutableStateOf<String?>(null)
 
     fun loadPost(postId: String) {
         viewModelScope.launch {
@@ -107,7 +111,19 @@ class PostDetailViewModel(
 
         viewModelScope.launch {
             try {
+                // Check content moderation
+                val isSafe = moderationService.checkContent(content)
+                if (!isSafe) {
+                    moderationError = if (activeReplyCommentId != null) {
+                        "Your reply contains inappropriate content and cannot be posted"
+                    } else {
+                        "Your comment contains inappropriate content and cannot be posted"
+                    }
+                    return@launch
+                }
+                
                 isLoading = true
+                moderationError = null
 
                 if (activeReplyCommentId != null) {
                     // Add reply
