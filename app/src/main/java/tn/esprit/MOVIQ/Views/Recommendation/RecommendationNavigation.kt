@@ -17,6 +17,7 @@ import io.ktor.client.HttpClient
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
 import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
 import tn.esprit.MOVIQ.Views.Roulette.MovieRouletteScreen
+import tn.esprit.MOVIQ.Views.Recommendation.AIRouletteScreen
 import tn.esprit.MOVIQ.utils.ViewModelFactory
 
 /**
@@ -65,6 +66,15 @@ fun RecommendationNavigation(
             VisionScreen(
                 navController = recommendationNavController,
                 viewModel = visionViewModel
+            )
+        }
+        
+        composable("ai_roulette") {
+            AIRouletteScreen(
+                context = LocalContext.current,
+                onMovieSelected = { movie ->
+                    recommendationNavController.navigate("movieDetail/${movie.id}")
+                }
             )
         }
         

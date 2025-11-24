@@ -545,7 +545,10 @@ private fun DecorativeDivider(isAppeared: Boolean) {
 }
 
 @Composable
-private fun QuickActionGrid(navController: NavController, isAppeared: Boolean) {
+private fun QuickActionGrid(
+    navController: NavController, 
+    isAppeared: Boolean
+) {
     val gradients = listOf(
         listOf(Color(0xFF6B4CE5), Color(0xFFF24A7B)),
         listOf(Color(0xFF1A7BE5), Color(0xFF0640D4)),
@@ -619,16 +622,16 @@ private fun QuickActionGrid(navController: NavController, isAppeared: Boolean) {
                 modifier = Modifier.weight(1f)
             )
             QuickActionCard(
-                icon = Icons.Default.Star,
-                title = "Roulette",
-                subtitle = "Swipe & découvre",
-                gradient = listOf(Color(0xFF6B4CE5), Color(0xFF1a1a2e)),
-                onClick = { navController.navigate("roulette_entry") },
+                icon = Icons.Default.Circle,
+                title = "AI Roulette",
+                subtitle = "Roue holographique",
+                gradient = listOf(Color(0xFF00FFFF), Color(0xFFCC00FF)),
+                onClick = { navController.navigate("ai_roulette") },
                 modifier = Modifier.weight(1f)
             )
         }
         
-        // Row 4 - Single card (Globe)
+        // Row 4
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -641,8 +644,14 @@ private fun QuickActionGrid(navController: NavController, isAppeared: Boolean) {
                 onClick = { navController.navigate("globe") },
                 modifier = Modifier.weight(1f)
             )
-            // Empty space to maintain grid alignment
-            Spacer(modifier = Modifier.weight(1f))
+            QuickActionCard(
+                icon = Icons.Default.Star,
+                title = "Roulette",
+                subtitle = "Swipe & découvre",
+                gradient = listOf(Color(0xFF6B4CE5), Color(0xFF1a1a2e)),
+                onClick = { navController.navigate("roulette_entry") },
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }

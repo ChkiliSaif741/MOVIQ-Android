@@ -157,6 +157,15 @@ fun HomeScreen(
             )
         }
         
+        composable("ai_roulette") {
+            AIRouletteScreen(
+                context = LocalContext.current,
+                onMovieSelected = { movie ->
+                    recommendationNavController.navigate("movieDetail/${movie.id}")
+                }
+            )
+        }
+        
         composable("roulette_entry") {
             tn.esprit.MOVIQ.Views.Roulette.RouletteEntryScreen(
                 onStartRoulette = {
