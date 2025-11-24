@@ -10,7 +10,6 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -20,9 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -38,15 +35,8 @@ import tn.esprit.MOVIQ.ModelViews.handleGoogleAuthCallback
 import tn.esprit.MOVIQ.services.AuthService
 import tn.esprit.MOVIQ.services.UserService
 import tn.esprit.MOVIQ.utils.GoogleAuthHelper
-import tn.esprit.MOVIQ.Views.CommunityScreen
 import tn.esprit.MOVIQ.Views.Community.CommunityFeedView
-import tn.esprit.MOVIQ.Views.Community.CommunityHubView
-import tn.esprit.MOVIQ.Views.Community.CommunityNewsScreen
-import tn.esprit.MOVIQ.Views.Community.CommunityArticleDetailScreen
-import tn.esprit.MOVIQ.Views.Community.CreatePostView
 import tn.esprit.MOVIQ.Views.Community.PostDetailView
-import tn.esprit.MOVIQ.Views.Community.QuoteDetectorScreen
-import tn.esprit.MOVIQ.Views.Community.SeriesRecapScreen
 import tn.esprit.MOVIQ.Views.DiscoverScreen
 import tn.esprit.MOVIQ.Views.EditProfileScreen
 import tn.esprit.MOVIQ.Views.ForgotPasswordScreen
@@ -63,15 +53,19 @@ import tn.esprit.MOVIQ.Views.SplashScreen
 import tn.esprit.MOVIQ.Views.VerifyCodeScreen
 import tn.esprit.MOVIQ.Views.VideoBackground
 import tn.esprit.MOVIQ.Views.WelcomeScreen
+import tn.esprit.MOVIQ.Views.games.EmojiMovieGameplayScreen
+import tn.esprit.MOVIQ.Views.games.EmojiMovieStartScreen
 import tn.esprit.MOVIQ.Views.games.GamesScreen
+import tn.esprit.MOVIQ.Views.games.MiniGamesScreen
 import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
 import tn.esprit.MOVIQ.ui.theme.PlanoraTheme
 import tn.esprit.MOVIQ.utils.KtorConfig
 import tn.esprit.MOVIQ.utils.TokenManager
-import tn.esprit.MOVIQ.utils.bottomNavigationItems
 import tn.esprit.MOVIQ.Views.solo.SoloDifficultyScreen
 import tn.esprit.MOVIQ.Views.solo.SoloQuizScreen
 import tn.esprit.MOVIQ.Views.solo.SoloQuizSummaryScreen
+import tn.esprit.MOVIQ.Views.visual.VisualQuizScreen
+import tn.esprit.MOVIQ.viewmodels.games.MiniGamesViewModel
 
 
 class MainActivity : ComponentActivity() {
@@ -94,6 +88,8 @@ class MainActivity : ComponentActivity() {
                 val scope = rememberCoroutineScope()
                 var showAnimatedBack by remember { mutableStateOf(false) }
                 val videoUri = Uri.parse("android.resource://tn.esprit.MOVIQ/raw/background_video")
+                val miniGamesVM: MiniGamesViewModel = viewModel()
+
 
                 // Initialize TokenManager
                 val tokenManager = remember { TokenManager(applicationContext) }
@@ -106,6 +102,17 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(Unit) {
                     appViewModel.initialize(applicationContext)
                 }
+
+                // Listen for MiniGames selections
+                LaunchedEffect(miniGamesVM.selectedGame.value) {
+                    when (miniGamesVM.selectedGame.value) {
+                        "emoji" -> {
+                            navController.navigate("emoji_movie_start")
+                            miniGamesVM.resetSelection()
+                        }
+                    }
+                }
+
 
                 // Store references for deep link handling
                 LaunchedEffect(Unit) {
@@ -235,7 +242,7 @@ class MainActivity : ComponentActivity() {
                             showAnimatedBack = false
                             HomeScreen(
                                 navController = navController,
-                                onShowBottomBar = { show -> showBottomBar = show }
+
                             )
                         }
                         composable("onboarding/{username}") { entry ->
@@ -286,42 +293,7 @@ class MainActivity : ComponentActivity() {
                             showBottomBar = true
                             showTopBar = false
                             showAnimatedBack = false
-                            CommunityHubView(navController)
-                        }
-                        composable("CommunityFeed") {
-                            showBottomBar = false
-                            showTopBar = false
-                            showAnimatedBack = false
                             CommunityFeedView(navController)
-                        }
-                        composable("CommunityNews") {
-                            showBottomBar = true
-                            showTopBar = false
-                            showAnimatedBack = false
-                            CommunityNewsScreen(navController)
-                        }
-                        composable("SeriesRecaps") {
-                            showBottomBar = false
-                            showTopBar = false
-                            showAnimatedBack = false
-                            SeriesRecapScreen(navController)
-                        }
-                        composable("QuoteDetector") {
-                            showBottomBar = true
-                            showTopBar = false
-                            showAnimatedBack = false
-                            QuoteDetectorScreen(navController)
-                        }
-                        composable(
-                            route = "CommunityNewsDetail/{link}",
-                            arguments = listOf(navArgument("link") { type = NavType.StringType })
-                        ) { entry ->
-                            showBottomBar = false
-                            showTopBar = false
-                            showAnimatedBack = false
-                            val encodedLink = entry.arguments?.getString("link") ?: ""
-                            val articleLink = java.net.URLDecoder.decode(encodedLink, "UTF-8")
-                            CommunityArticleDetailScreen(navController, articleLink)
                         }
                         composable(
                             route = "post/{postId}",
@@ -333,17 +305,23 @@ class MainActivity : ComponentActivity() {
                             val postId = backStackEntry.arguments?.getString("postId") ?: ""
                             PostDetailView(postId = postId, navController = navController)
                         }
-                        composable("Games") {
-                            showBottomBar = true
-                            showTopBar = false
-                            showAnimatedBack = false
-                            GamesScreen(onCategoryClick = { selected ->
-                                if (selected == "Solo") {
-                                    navController.navigate("difficulty")
-                                }
-                            })
-                        }
-                        composable("difficulty") {
+                            composable("Games") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                GamesScreen(onCategoryClick = { selected ->
+                                    when (selected) {
+                                        "Solo" -> navController.navigate("difficulty")
+                                        "Visual Quiz" -> navController.navigate("visualQuiz")
+                                        "Mini Games" -> navController.navigate("mini_games")        // placeholder
+                                        "Multiplayer" -> {}         // placeholder
+                                        else -> {}
+                                    }
+                                })
+                            }
+
+                            composable("difficulty") {
                             showBottomBar = false
                             showTopBar = false
                             showAnimatedBack = false
@@ -380,8 +358,60 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
+                            composable("mini_games") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
 
-                        composable(
+                                MiniGamesScreen(
+                                    onBack = { navController.popBackStack() },
+                                    vm = miniGamesVM
+                                )
+
+                            }
+
+                            composable(
+                                route = "emoji_movie_gameplay/{rounds}",
+                                arguments = listOf(navArgument("rounds") { type = NavType.IntType })
+                            ) { backStackEntry ->
+
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                val rounds = backStackEntry.arguments?.getInt("rounds") ?: 5
+
+                                EmojiMovieGameplayScreen(
+                                    totalRounds = rounds,
+                                    onExit = { navController.popBackStack() }
+                                )
+                            }
+
+
+
+
+
+
+                            composable("emoji_movie_start") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                EmojiMovieStartScreen(
+                                    onBack = { navController.popBackStack() },
+                                    onStartGame = { rounds ->
+                                        navController.navigate("emoji_movie_gameplay/$rounds")
+                                    }
+                                )
+                            }
+
+
+
+
+
+
+
+                            composable(
                             route = "summary/{score}/{correct}/{total}/{time}/{difficulty}",
                             arguments = listOf(
                                 navArgument("score") { type = NavType.IntType },
@@ -419,10 +449,21 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
+                            composable("visualQuiz") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                VisualQuizScreen(
+                                    onQuit = { navController.popBackStack("Games", inclusive = false) }
+                                )
+                            }
+
 
 
 
                     }
+
                     }
                 }
             }
