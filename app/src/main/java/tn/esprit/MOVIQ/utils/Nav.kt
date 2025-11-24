@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
-import tn.esprit.MOVIQ.R
 
 // MARK: - Model
 class MyNavItem(val icon: ImageVector, val title: String, val route: String)
@@ -37,23 +36,23 @@ val bottomNavigationItems = listOf(
     MyNavItem(Icons.Outlined.AccountCircle, "Profile", "profile")
 )
 
-// MARK: - Custom Bottom Navigation Bar
 @Composable
 fun CustomBottomNavigationBar(
     navController: NavController,
     onTitleChange: (String) -> Unit
 ) {
-    val currentRoute = navController.currentBackStackEntryFlow.collectAsState(null).value?.destination?.route
+    val currentRoute =
+        navController.currentBackStackEntryFlow.collectAsState(null).value?.destination?.route
 
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 8.dp)
-            .shadow(8.dp, RoundedCornerShape(24.dp))
-            .navigationBarsPadding(),
-        color = Color.Black.copy(alpha = 0.35f),
-        shape = RoundedCornerShape(24.dp)
-    ) {
+Surface(
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 8.dp, vertical = 8.dp)
+        .shadow(8.dp, RoundedCornerShape(24.dp))
+        .padding(bottom = 16.dp), // <-- Correction
+    color = Color.White.copy(alpha = 0.15f),
+    shape = RoundedCornerShape(24.dp)
+) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -62,6 +61,7 @@ fun CustomBottomNavigationBar(
         ) {
             bottomNavigationItems.forEach { item ->
                 val selected = currentRoute == item.route
+
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -96,7 +96,6 @@ fun CustomBottomNavigationBar(
     }
 }
 
-// MARK: - Custom Top App Bar
 @Composable
 fun CustomTopAppBar(navController: NavController) {
     var showMenu by remember { mutableStateOf(false) }
@@ -107,7 +106,7 @@ fun CustomTopAppBar(navController: NavController) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.Black.copy(alpha = 0.45f))
+                .background(Color.Black.copy(alpha = 0.45f)) // PAS DE GRADIENT, NORMAL
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -170,7 +169,6 @@ fun CustomTopAppBar(navController: NavController) {
                 TextButton(onClick = {
                     showLogoutDialog = false
                     scope.launch {
-                        // Redirige vers l’écran de login
                         navController.navigate("login") {
                             popUpTo("home") { inclusive = true }
                         }

@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
@@ -32,6 +34,16 @@ fun VideoPlayer(
     
     val exoPlayer = remember {
         ExoPlayer.Builder(context).build().apply {
+            // Configure audio attributes for proper playback
+            val audioAttributes = AudioAttributes.Builder()
+                .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                .setUsage(C.USAGE_MEDIA)
+                .build()
+            setAudioAttributes(audioAttributes, true)
+            
+            // Set volume to maximum (1.0)
+            volume = 1.0f
+            
             setMediaItem(MediaItem.fromUri(videoUrl))
             prepare()
             repeatMode = Player.REPEAT_MODE_ONE
