@@ -1,0 +1,215 @@
+package tn.esprit.MOVIQ.services
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import tn.esprit.MOVIQ.Models.*
+import tn.esprit.MOVIQ.Models.PreferenceInsights
+import tn.esprit.MOVIQ.Models.AnalyzePreferencesResponse
+import tn.esprit.MOVIQ.utils.KtorConfig
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.get
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+
+class RouletteService(private val httpClient: HttpClient) {
+    
+    private val apiBaseURL = KtorConfig.BASE_URL
+    
+    // MARK: - Get Next Movie
+    suspend fun getNextMovie(token: String, excludeMovieId: String? = null): Result<Movie> = withContext(Dispatchers.IO) {
+        try {
+            val url = if (excludeMovieId != null) {
+                "$apiBaseURL/api/roulette/next?exclude=$excludeMovieId"
+            } else {
+                "$apiBaseURL/api/roulette/next"
+            }
+            
+            val response = httpClient.get(url) {
+                header("Authorization", "Bearer $token")
+            }
+            
+            // Vérifier le code de statut HTTP AVANT de décoder le body
+            if (response.status.value == 404) {
+                val errorMessage = "Aucun film disponible pour le moment"
+                println("❌ No movies available: 404")
+                return@withContext Result.failure(Exception(errorMessage))
+            }
+            
+            // Vérifier aussi si le status est dans la plage 2xx
+            if (response.status.value !in 200..299) {
+                val errorMessage = "Erreur lors de la récupération du film (status: ${response.status.value})"
+                println("❌ Error fetching next movie: ${response.status.value}")
+                return@withContext Result.failure(Exception(errorMessage))
+            }
+            
+            val result: RouletteMovieResponse = response.body()
+            Result.success(result.movie)
+        } catch (e: Exception) {
+            println("❌ Error fetching next movie: ${e.message}")
+            // Vérifier si l'erreur contient 404 ou "Not Found"
+            val errorMsg = e.message ?: ""
+            if (errorMsg.contains("404") || errorMsg.contains("Not Found") || errorMsg.contains("Aucun film")) {
+                Result.failure(Exception("Aucun film disponible pour le moment"))
+            } else {
+                Result.failure(e)
+            }
+        }
+    }
+    
+    // MARK: - Swipe Movie
+    suspend fun swipeMovie(token: String, movieId: String, action: SwipeAction): Result<Movie> = withContext(Dispatchers.IO) {
+        try {
+            val request = SwipeMovieRequest(movieId = movieId, action = action)
+            
+            val response = httpClient.post("$apiBaseURL/api/roulette/swipe") {
+                header("Authorization", "Bearer $token")
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+            
+            // Vérifier le code de statut HTTP AVANT de décoder le body
+            if (response.status.value == 404) {
+                val errorMessage = "Aucun film disponible pour le moment"
+                println("❌ No movies available after swipe: 404")
+                return@withContext Result.failure(Exception(errorMessage))
+            }
+            
+            // Vérifier aussi si le status est dans la plage 2xx
+            if (response.status.value !in 200..299) {
+                val errorMessage = "Erreur lors du swipe (status: ${response.status.value})"
+                println("❌ Error swiping movie: ${response.status.value}")
+                return@withContext Result.failure(Exception(errorMessage))
+            }
+            
+            val result: RouletteMovieResponse = response.body()
+            Result.success(result.movie)
+        } catch (e: Exception) {
+            println("❌ Error swiping movie: ${e.message}")
+            // Vérifier si l'erreur contient 404 ou "Not Found"
+            val errorMsg = e.message ?: ""
+            if (errorMsg.contains("404") || errorMsg.contains("Not Found") || errorMsg.contains("Aucun film")) {
+                Result.failure(Exception("Aucun film disponible pour le moment"))
+            } else {
+                Result.failure(e)
+            }
+        }
+    }
+    
+    // MARK: - Reset Swipes
+    suspend fun resetSwipes(token: String): Result<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.post("$apiBaseURL/api/roulette/reset") {
+                header("Authorization", "Bearer $token")
+                contentType(ContentType.Application.Json)
+            }
+            
+            if (response.status.value !in 200..299) {
+                return@withContext Result.failure(Exception("Erreur lors de la réinitialisation (status: ${response.status.value})"))
+            }
+            
+            val result: Map<String, Any> = response.body()
+            val success = (result["success"] as? Boolean) ?: false
+            Result.success(success)
+        } catch (e: Exception) {
+            println("❌ Error resetting swipes: ${e.message}")
+            Result.failure(e)
+        }
+    }
+    
+    // MARK: - Get Stats
+    suspend fun getStats(token: String): Result<RouletteStats> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/roulette/stats") {
+                header("Authorization", "Bearer $token")
+            }
+            
+            val result: RouletteStats = response.body()
+            Result.success(result)
+        } catch (e: Exception) {
+            println("❌ Error fetching stats: ${e.message}")
+            Result.failure(e)
+        }
+    }
+    
+    // MARK: - Get Preference Insights
+    suspend fun getPreferenceInsights(token: String): Result<PreferenceInsights?> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/roulette/preferences/insights") {
+                header("Authorization", "Bearer $token")
+            }
+            
+            // Si 404, pas assez de données
+            if (response.status.value == 404) {
+                return@withContext Result.success(null)
+            }
+            
+            if (response.status.value !in 200..299) {
+                return@withContext Result.failure(Exception("Erreur lors de la récupération des insights (status: ${response.status.value})"))
+            }
+            
+            val result: PreferenceInsights = response.body()
+            Result.success(result)
+        } catch (e: Exception) {
+            println("❌ Error fetching preference insights: ${e.message}")
+            // Si 404, retourner null au lieu d'une erreur
+            if (e.message?.contains("404") == true || e.message?.contains("Not Found") == true) {
+                Result.success(null)
+            } else {
+                Result.failure(e)
+            }
+        }
+    }
+    
+    // MARK: - Analyze Preferences
+    suspend fun analyzePreferences(token: String): Result<PreferenceInsights> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.post("$apiBaseURL/api/roulette/preferences/analyze") {
+                header("Authorization", "Bearer $token")
+            }
+            
+            if (response.status.value == 404) {
+                return@withContext Result.failure(Exception("Pas assez de données pour générer des insights. Swipez au moins 10 films."))
+            }
+            
+            if (response.status.value !in 200..299) {
+                return@withContext Result.failure(Exception("Erreur lors de l'analyse (status: ${response.status.value})"))
+            }
+            
+            // Le backend retourne { success: true, message: "...", insights: {...} }
+            val result: AnalyzePreferencesResponse = response.body()
+            Result.success(result.insights)
+        } catch (e: Exception) {
+            println("❌ Error analyzing preferences: ${e.message}")
+            Result.failure(e)
+        }
+    }
+    
+    // MARK: - Get AI Recommendations for Surprise Box (basées sur l'analyse IA de la roulette)
+    suspend fun getAIRecommendations(token: String, limit: Int = 5): Result<List<Movie>> = withContext(Dispatchers.IO) {
+        try {
+            // Utiliser l'endpoint spécifique de la roulette qui utilise l'analyse IA des swipes
+            val response = httpClient.get("$apiBaseURL/api/roulette/recommendations?limit=$limit") {
+                header("Authorization", "Bearer $token")
+            }
+            
+            if (response.status.value == 404) {
+                return@withContext Result.failure(Exception("Pas assez de données pour générer des recommandations. Swipez au moins 10 films."))
+            }
+            
+            if (response.status.value !in 200..299) {
+                return@withContext Result.failure(Exception("Erreur lors de la récupération des recommandations (status: ${response.status.value})"))
+            }
+            
+            val movies: List<Movie> = response.body()
+            Result.success(movies)
+        } catch (e: Exception) {
+            println("❌ Error fetching AI recommendations: ${e.message}")
+            Result.failure(e)
+        }
+    }
+}
+
