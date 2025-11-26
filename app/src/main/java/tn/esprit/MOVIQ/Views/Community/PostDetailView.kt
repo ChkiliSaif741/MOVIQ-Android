@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,6 +54,7 @@ fun PostDetailView(
     var currentUserId by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         currentUserId = KtorConfig.tokenManager?.getUserId()
@@ -64,6 +66,14 @@ fun PostDetailView(
 
     LaunchedEffect(postId) {
         viewModel.loadPost(postId)
+    }
+    
+    // Show moderation error as toast
+    LaunchedEffect(viewModel.moderationError) {
+        viewModel.moderationError?.let { error ->
+            android.widget.Toast.makeText(context, error, android.widget.Toast.LENGTH_LONG).show()
+            viewModel.moderationError = null
+        }
     }
 
     Scaffold(

@@ -4,6 +4,7 @@ import android.content.Context
 import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.engine.cio.*
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.plugins.auth.*
 import io.ktor.client.plugins.auth.providers.*
@@ -124,6 +125,12 @@ object KtorConfig {
                             request.url.encodedPath.endsWith("refresh")
                 }
             }
+        }
+
+        install(HttpTimeout) {
+            connectTimeoutMillis = 30_000
+            requestTimeoutMillis = 90_000
+            socketTimeoutMillis = 90_000
         }
 
         defaultRequest {
