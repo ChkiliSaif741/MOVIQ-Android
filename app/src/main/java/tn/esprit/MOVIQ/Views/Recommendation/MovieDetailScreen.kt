@@ -54,7 +54,8 @@ fun MovieDetailScreen(
     navController: NavController,
     movieId: String,
     viewModel: RecommendationViewModel,
-    httpClient: io.ktor.client.HttpClient = tn.esprit.MOVIQ.utils.KtorConfig.client
+    httpClient: io.ktor.client.HttpClient = tn.esprit.MOVIQ.utils.KtorConfig.client,
+    onChatClick: (String, String) -> Unit = { _, _ -> } // Default empty lambda
 ) {
     var selectedTab by remember { mutableStateOf("synopsis") }
     var isFavorite by remember { mutableStateOf(false) }
@@ -193,6 +194,9 @@ fun MovieDetailScreen(
                         onWatchlistClick = {
                             watchlistViewModel.loadWatchlists()
                             showAddToWatchlistDialog = true
+                        },
+                        onChatClick = {
+                            onChatClick(movie.id, movie.title)
                         }
                     )
                 }
@@ -552,7 +556,8 @@ private fun MovieTitleSection(movie: Movie) {
 private fun ActionButtons(
     isFavorite: Boolean,
     onFavoriteClick: () -> Unit,
-    onWatchlistClick: () -> Unit
+    onWatchlistClick: () -> Unit,
+    onChatClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -604,6 +609,29 @@ private fun ActionButtons(
             )
             Text(
                 text = "Ma liste",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White.copy(alpha = 0.8f)
+            )
+        }
+
+        // Chat button
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clickable { onChatClick() }
+                .padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.ChatBubbleOutline,
+                contentDescription = "Chat",
+                modifier = Modifier.size(24.dp),
+                tint = Color.White
+            )
+            Text(
+                text = "Chat",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.8f)

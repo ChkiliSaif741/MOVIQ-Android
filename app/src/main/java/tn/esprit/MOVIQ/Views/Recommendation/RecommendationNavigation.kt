@@ -60,6 +60,42 @@ fun RecommendationNavigation(
                 viewModel = viewModel
             )
         }
+
+        composable(
+            route = "cine_talk?movieId={movieId}&movieTitle={movieTitle}",
+            arguments = listOf(
+                navArgument("movieId") { 
+                    type = NavType.StringType 
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument("movieTitle") { 
+                    type = NavType.StringType 
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) { backStackEntry ->
+            val movieId = backStackEntry.arguments?.getString("movieId")
+            val movieTitle = backStackEntry.arguments?.getString("movieTitle")
+            
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
+            // Create a unique key for the factory based on movieId to ensure ViewModel is recreated when movie changes
+            val factoryKey = movieId ?: "default"
+            val factory = remember(factoryKey) { 
+                ViewModelFactory(httpClient, tokenManager, movieId, movieTitle) 
+            }
+            val cineTalkViewModel: tn.esprit.MOVIQ.ViewModel.CineTalkViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                factory = factory,
+                key = factoryKey // Use key to force recreation if needed
+            )
+            
+            tn.esprit.MOVIQ.Views.CineTalk.CineTalkScreen(
+                viewModel = cineTalkViewModel,
+                onNavigateBack = { recommendationNavController.popBackStack() }
+            )
+        }
         
         composable("vision") {
             val visionViewModel: VisionViewModel = viewModel()
@@ -90,7 +126,11 @@ fun RecommendationNavigation(
             MovieDetailScreen(
                 navController = recommendationNavController,
                 movieId = movieId,
-                viewModel = viewModel
+                viewModel = viewModel,
+                onChatClick = { mId, mTitle ->
+                    val encodedTitle = java.net.URLEncoder.encode(mTitle, "UTF-8")
+                    recommendationNavController.navigate("cine_talk?movieId=$mId&movieTitle=$encodedTitle")
+                }
             )
         }
         
