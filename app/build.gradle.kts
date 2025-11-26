@@ -61,6 +61,7 @@ dependencies {
     implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.foundation.layout)
     implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.foundation)
     ksp(libs.androidx.room.compiler)
 
     //KTOR Dependency
@@ -82,10 +83,16 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
+
+    implementation("com.airbnb.android:lottie-compose:6.3.0")
     
     // Accompanist Pager for IntroOnboarding
     implementation("com.google.accompanist:accompanist-pager:0.34.0")
     implementation("com.google.accompanist:accompanist-pager-indicators:0.34.0")
+
+    implementation("io.ktor:ktor-client-content-negotiation:2.3.7")
+    implementation("io.ktor:ktor-serialization-kotlinx-json:2.3.7")
+
 
     // Chrome Custom Tabs for OAuth
     implementation("androidx.browser:browser:1.8.0")

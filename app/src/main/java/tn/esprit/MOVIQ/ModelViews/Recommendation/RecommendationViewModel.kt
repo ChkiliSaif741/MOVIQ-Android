@@ -141,7 +141,7 @@ class RecommendationViewModel(
                 println("✅ Loaded user profile: ${profile?.username}")
                 
                 // Load personalized recommendations
-                getPersonalizedRecommendations()
+                getPersonalizedRecommendations(limit = 20)
             } catch (e: Exception) {
                 _errorMessage.value = e.message ?: "Erreur lors du chargement du profil utilisateur"
                 println("❌ Error fetching user profile: ${e.message}")
@@ -152,7 +152,7 @@ class RecommendationViewModel(
     }
     
     // MARK: - Get Personalized Recommendations
-    fun getPersonalizedRecommendations(limit: Int = 5) {
+    fun getPersonalizedRecommendations(limit: Int = 20) {
         viewModelScope.launch {
             _isPersonalizedLoading.value = true
             _errorMessage.value = null

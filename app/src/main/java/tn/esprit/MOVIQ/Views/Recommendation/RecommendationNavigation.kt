@@ -1,7 +1,11 @@
 package tn.esprit.MOVIQ.Views.Recommendation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -12,6 +16,8 @@ import androidx.navigation.compose.rememberNavController
 import io.ktor.client.HttpClient
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
 import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
+import tn.esprit.MOVIQ.Views.Roulette.MovieRouletteScreen
+import tn.esprit.MOVIQ.Views.Recommendation.AIRouletteScreen
 import tn.esprit.MOVIQ.utils.ViewModelFactory
 
 /**
@@ -23,7 +29,9 @@ fun RecommendationNavigation(
     navController: NavController,
     httpClient: HttpClient
 ) {
-    val factory = ViewModelFactory(httpClient)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
+    val factory = ViewModelFactory(httpClient, tokenManager)
     val viewModel: RecommendationViewModel = viewModel(factory = factory)
     
     val recommendationNavController = rememberNavController()
@@ -58,6 +66,15 @@ fun RecommendationNavigation(
             VisionScreen(
                 navController = recommendationNavController,
                 viewModel = visionViewModel
+            )
+        }
+        
+        composable("ai_roulette") {
+            AIRouletteScreen(
+                context = LocalContext.current,
+                onMovieSelected = { movie ->
+                    recommendationNavController.navigate("movieDetail/${movie.id}")
+                }
             )
         }
         
@@ -119,6 +136,85 @@ fun RecommendationNavigation(
                 navController = recommendationNavController,
                 httpClient = httpClient
             )
+        }
+        
+        composable("globe") {
+            tn.esprit.MOVIQ.Views.Globe.GlobeScreen(
+                onMovieSelected = { movieId ->
+                    recommendationNavController.navigate("movieDetail/$movieId")
+                },
+                onBack = {
+                    recommendationNavController.popBackStack()
+                }
+            )
+        }
+        
+        composable("roulette_entry") {
+            tn.esprit.MOVIQ.Views.Roulette.RouletteEntryScreen(
+                onStartRoulette = {
+                    recommendationNavController.navigate("roulette")
+                }
+            )
+        }
+        
+        composable("roulette") {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
+            val factory = remember { ViewModelFactory(httpClient, tokenManager) }
+            val viewModel: tn.esprit.MOVIQ.ModelViews.Roulette.RouletteViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = factory)
+            var showSummary by remember { mutableStateOf(false) }
+            var showPreferences by remember { mutableStateOf(false) }
+            
+            when {
+                showPreferences -> {
+                    tn.esprit.MOVIQ.Views.Roulette.PreferenceProfileScreen(
+                        viewModel = viewModel,
+                        onNavigateBack = {
+                            showPreferences = false
+                        }
+                    )
+                }
+                showSummary -> {
+                    tn.esprit.MOVIQ.Views.Roulette.RouletteSessionSummaryScreen(
+                        viewModel = viewModel,
+                        onContinue = {
+                            println("📊 Résumé: Continuer cliqué")
+                            showSummary = false
+                        },
+                        onViewSelection = {
+                            println("📊 Résumé: Voir ma sélection cliqué")
+                            showSummary = false
+                            recommendationNavController.navigate("watchlist")
+                        },
+                        onViewPreferences = {
+                            showSummary = false
+                            showPreferences = true
+                        }
+                    )
+                }
+                else -> {
+                tn.esprit.MOVIQ.Views.Roulette.MovieRouletteScreen(
+                    onNavigateBack = { 
+                        println("🔙 Navigation: Retour depuis roulette - Réinitialisation des swipes")
+                        // Réinitialiser les swipes dans la base de données
+                        viewModel.resetSwipes()
+                        // Naviguer directement vers recommendation_home
+                        recommendationNavController.navigate("recommendation_home") {
+                            popUpTo("roulette") { inclusive = true }
+                        }
+                    },
+                    onNavigateToDetails = { movieId: String ->
+                        recommendationNavController.navigate("movieDetail/$movieId")
+                    },
+                    httpClient = httpClient,
+                    tokenManager = tokenManager,
+                    viewModelFactory = factory,
+                    onShowSummary = { 
+                        println("📊 onShowSummary appelé - affichage du résumé")
+                        showSummary = true 
+                    }
+                )
+            }
         }
     }
 }
@@ -238,4 +334,47 @@ fun NavGraphBuilder.addRecommendationNavigation(
             httpClient = httpClient
         )
     }
+    
+    composable("roulette_entry") {
+        tn.esprit.MOVIQ.Views.Roulette.RouletteEntryScreen(
+            onStartRoulette = {
+                navController.navigate("roulette")
+            }
+        )
+    }
+    
+    composable("roulette") {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
+        val factory = remember { ViewModelFactory(httpClient, tokenManager) }
+        val viewModel: tn.esprit.MOVIQ.ModelViews.Roulette.RouletteViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = factory)
+        var showSummary by remember { mutableStateOf(false) }
+        
+        if (showSummary) {
+            tn.esprit.MOVIQ.Views.Roulette.RouletteSessionSummaryScreen(
+                viewModel = viewModel,
+                onContinue = {
+                    showSummary = false
+                },
+                onViewSelection = {
+                    navController.navigate("watchlist")
+                },
+                onViewPreferences = {
+                    // Navigation vers préférences si nécessaire
+                }
+            )
+        } else {
+            tn.esprit.MOVIQ.Views.Roulette.MovieRouletteScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToDetails = { movieId: String ->
+                    navController.navigate("movieDetail/$movieId")
+                },
+                httpClient = httpClient,
+                tokenManager = tokenManager,
+                viewModelFactory = factory,
+                    onShowSummary = { showSummary = true }
+                )
+                }
+            }
+        }
 }
