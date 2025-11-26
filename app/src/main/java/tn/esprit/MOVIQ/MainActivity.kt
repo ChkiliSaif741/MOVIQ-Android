@@ -191,110 +191,106 @@ class MainActivity : ComponentActivity() {
                                             popUpTo("improvedOnboarding") { inclusive = true }
                                         }
                                     }
-                                }
-                            )
-                        }
-                        composable("register") {
-                            showBottomBar = false
-                            showTopBar = false
-                            showAnimatedBack = false
-                            SignUpScreen(navController)
-                        }
-                        composable("forgot-password") {
-                            showBottomBar = false
-                            showTopBar = false
-                            showAnimatedBack = false
-                            ForgotPasswordScreen(navController)
-                        }
-                        composable(
-                            route = "verify-code/{contact}/{isEmail}",
-                            arguments = listOf(
-                                navArgument("contact") { type = NavType.StringType },
-                                navArgument("isEmail") { type = NavType.BoolType }
-                            )
-                        ) { entry ->
-                            showBottomBar = false
-                            showTopBar = false
-                            showAnimatedBack = true
-                            val contact = entry.arguments?.getString("contact") ?: ""
-                            val isEmail = entry.arguments?.getBoolean("isEmail") ?: true
-                            VerifyCodeScreen(navController, contact, isEmail)
-                        }
-                        composable("reset-password") {
-                            showBottomBar = false
-                            showTopBar = false
-                            showAnimatedBack = false
-                            ResetPasswordScreen(navController)
-                        }
-                        composable("login") {
-                            showBottomBar = false
-                            showTopBar = false
-                            showAnimatedBack = false
-                            LoginScreen(navController, appViewModel)
-                        }
-                        composable("googleAuth") {
-                            showBottomBar = false
-                            showTopBar = false
-                            showAnimatedBack = false
-                            GoogleAuthWebView(
-                                navController = navController,
-                                authUrl = tn.esprit.MOVIQ.utils.GoogleAuthHelper.getGoogleAuthUrl(),
-                                appViewModel = appViewModel
-                            )
-                        }
-                        composable("home") {
-                            showBottomBar = true
-                            showTopBar = false
-                            showAnimatedBack = false
-                            HomeScreen(
-                                navController = navController,
-
-                            )
-                        }
-                        composable("onboarding/{username}") { entry ->
-                            showBottomBar = false
-                            showTopBar = false
-                            showAnimatedBack = false
-                            val username = entry.arguments?.getString("username") ?: ""
-                            OnboardingScreen(navController, username, appViewModel)
-                        }
-                        composable(
-                            route = "welcome/{username}/{gender}/{date}/{bio}",
-                            arguments = listOf(
-                                navArgument("username") { type = NavType.StringType },
-                                navArgument("gender") { type = NavType.StringType },
-                                navArgument("date") { type = NavType.StringType },
-                                navArgument("bio") { type = NavType.StringType }
-                            )
-                        ) { entry ->
-                            showBottomBar = false
-                            showTopBar = false
-                            showAnimatedBack = false
-                            val username = entry.arguments?.getString("username") ?: ""
-                            val gender = entry.arguments?.getString("gender") ?: ""
-                            val date = entry.arguments?.getString("date") ?: ""
-                            val bio = entry.arguments?.getString("bio") ?: ""
-                            AnimatedBackground()
-                            WelcomeScreen(navController, username, gender, date, bio, appViewModel)
-                        }
-                        composable("profile") {
-                            showBottomBar = true
-                            showTopBar = false
-                            showAnimatedBack = false
-                            ProfileScreen(navController, appViewModel)
-                        }
-                        composable("edit-profile") {
-                            showBottomBar = true
-                            showTopBar = false
-                            showAnimatedBack = false
-                            EditProfileScreen(navController, appViewModel)
-                        }
-                        composable("Discover") {
-                            showBottomBar = true
-                            showTopBar = false
-                            showAnimatedBack = false
-                            DiscoverScreen(navController)
-                        }
+                                )
+                            }
+                            composable("register") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                SignUpScreen(navController)
+                            }
+                            composable("forgot-password") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                ForgotPasswordScreen(navController)
+                            }
+                            composable(
+                                route = "verify-code/{contact}/{isEmail}",
+                                arguments = listOf(
+                                    navArgument("contact") { type = NavType.StringType },
+                                    navArgument("isEmail") { type = NavType.BoolType }
+                                )
+                            ) { entry ->
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = true
+                                val contact = entry.arguments?.getString("contact") ?: ""
+                                val isEmail = entry.arguments?.getBoolean("isEmail") ?: true
+                                VerifyCodeScreen(navController, contact, isEmail)
+                            }
+                            composable("reset-password") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                ResetPasswordScreen(navController)
+                            }
+                            composable("login") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                LoginScreen(navController, appViewModel)
+                            }
+                            composable("googleAuth") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                GoogleAuthWebView(
+                                    navController = navController,
+                                    authUrl = tn.esprit.MOVIQ.utils.GoogleAuthHelper.getGoogleAuthUrl(),
+                                    appViewModel = appViewModel
+                                )
+                            }
+                            composable("home") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                HomeScreen(navController = navController)
+                            }
+                            composable("onboarding/{username}") { entry ->
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                val username = entry.arguments?.getString("username") ?: ""
+                                OnboardingScreen(navController, username, appViewModel)
+                            }
+                            composable(
+                                route = "welcome/{username}/{gender}/{date}/{bio}",
+                                arguments = listOf(
+                                    navArgument("username") { type = NavType.StringType },
+                                    navArgument("gender") { type = NavType.StringType },
+                                    navArgument("date") { type = NavType.StringType },
+                                    navArgument("bio") { type = NavType.StringType }
+                                )
+                            ) { entry ->
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                val username = entry.arguments?.getString("username") ?: ""
+                                val gender = entry.arguments?.getString("gender") ?: ""
+                                val date = entry.arguments?.getString("date") ?: ""
+                                val bio = entry.arguments?.getString("bio") ?: ""
+                                AnimatedBackground()
+                                WelcomeScreen(navController, username, gender, date, bio, appViewModel)
+                            }
+                            composable("profile") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                ProfileScreen(navController, appViewModel)
+                            }
+                            composable("edit-profile") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                EditProfileScreen(navController, appViewModel)
+                            }
+                            composable("Discover") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                DiscoverScreen(navController)
+                            }
                             composable("Community") {
                                 showBottomBar = true
                                 showTopBar = false
@@ -355,17 +351,16 @@ class MainActivity : ComponentActivity() {
                                     when (selected) {
                                         "Solo" -> navController.navigate("difficulty")
                                         "Visual Quiz" -> navController.navigate("visualQuiz")
-                                        "Mini Games" -> navController.navigate("mini_games")        // placeholder
-                                        "Multiplayer" -> {}         // placeholder
+                                        "Mini Games" -> navController.navigate("mini_games")
+                                        "Multiplayer" -> {}
                                         else -> {}
                                     }
                                 })
                             }
-
                             composable("difficulty") {
-                            showBottomBar = false
-                            showTopBar = false
-                            showAnimatedBack = false
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
 
                                 SoloDifficultyScreen(
                                     onDifficultySelected = { diff ->
@@ -382,23 +377,22 @@ class MainActivity : ComponentActivity() {
                                     navArgument("difficulty") { type = NavType.StringType }
                                 )
                             ) { entry ->
-
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
 
                                 val difficulty = entry.arguments?.getString("difficulty") ?: "easy"
 
-                            SoloQuizScreen(
-                                difficulty = difficulty,
-                                onQuit = {
-                                    navController.popBackStack("Games", inclusive = false)
-                                },
-                                onFinished = { score, correct, total, time ->
-                                    navController.navigate("summary/$score/$correct/$total/$time/$difficulty")
-                                }
-                            )
-                        }
+                                SoloQuizScreen(
+                                    difficulty = difficulty,
+                                    onQuit = {
+                                        navController.popBackStack("Games", inclusive = false)
+                                    },
+                                    onFinished = { score, correct, total, time ->
+                                        navController.navigate("summary/$score/$correct/$total/$time/$difficulty")
+                                    }
+                                )
+                            }
                             composable("mini_games") {
                                 showBottomBar = false
                                 showTopBar = false
@@ -408,14 +402,11 @@ class MainActivity : ComponentActivity() {
                                     onBack = { navController.popBackStack() },
                                     vm = miniGamesVM
                                 )
-
                             }
-
                             composable(
                                 route = "emoji_movie_gameplay/{rounds}",
                                 arguments = listOf(navArgument("rounds") { type = NavType.IntType })
                             ) { backStackEntry ->
-
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
@@ -427,12 +418,6 @@ class MainActivity : ComponentActivity() {
                                     onExit = { navController.popBackStack() }
                                 )
                             }
-
-
-
-
-
-
                             composable("emoji_movie_start") {
                                 showBottomBar = false
                                 showTopBar = false
@@ -445,24 +430,16 @@ class MainActivity : ComponentActivity() {
                                     }
                                 )
                             }
-
-
-
-
-
-
-
                             composable(
-                            route = "summary/{score}/{correct}/{total}/{time}/{difficulty}",
-                            arguments = listOf(
-                                navArgument("score") { type = NavType.IntType },
-                                navArgument("correct") { type = NavType.IntType },
-                                navArgument("total") { type = NavType.IntType },
-                                navArgument("time") { type = NavType.IntType },
-                                navArgument("difficulty") { type = NavType.StringType }
-                            )
-                        ) { entry ->
-
+                                route = "summary/{score}/{correct}/{total}/{time}/{difficulty}",
+                                arguments = listOf(
+                                    navArgument("score") { type = NavType.IntType },
+                                    navArgument("correct") { type = NavType.IntType },
+                                    navArgument("total") { type = NavType.IntType },
+                                    navArgument("time") { type = NavType.IntType },
+                                    navArgument("difficulty") { type = NavType.StringType }
+                                )
+                            ) { entry ->
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
@@ -479,7 +456,7 @@ class MainActivity : ComponentActivity() {
                                     totalQuestions = total,
                                     timeSpentSeconds = time,
                                     difficulty = difficulty,
-                                    userId = "TEMP_USER", // replace with actual user from your auth
+                                    userId = "TEMP_USER",
                                     onRetry = {
                                         navController.navigate("soloQuiz/$difficulty") {
                                             popUpTo("soloQuiz/{difficulty}") { inclusive = true }
@@ -488,12 +465,8 @@ class MainActivity : ComponentActivity() {
                                     onBackToGames = {
                                         navController.popBackStack("Games", inclusive = false)
                                     }
-                                },
-                                onBackToGames = {
-                                    navController.popBackStack("Games", inclusive = false)
-                                }
-                            )
-                        }
+                                )
+                            }
                             composable("visualQuiz") {
                                 showBottomBar = false
                                 showTopBar = false
@@ -503,12 +476,7 @@ class MainActivity : ComponentActivity() {
                                     onQuit = { navController.popBackStack("Games", inclusive = false) }
                                 )
                             }
-
-
-
-
-                    }
-
+                        }
                     }
                 }
             }
