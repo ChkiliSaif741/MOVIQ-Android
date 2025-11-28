@@ -282,6 +282,12 @@ class MainActivity : ComponentActivity() {
                             showAnimatedBack = false
                             ProfileScreen(navController, appViewModel)
                         }
+                        composable("followedActors") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            tn.esprit.MOVIQ.Views.Recommendation.FollowedActorsScreen(navController)
+                        }
                         composable("edit-profile") {
                             showBottomBar = true
                             showTopBar = false

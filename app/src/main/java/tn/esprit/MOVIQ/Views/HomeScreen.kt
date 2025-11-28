@@ -194,6 +194,12 @@ fun HomeScreen(
             )
         }
         
+        composable("followedActors") {
+            FollowedActorsScreen(
+                navController = recommendationNavController
+            )
+        }
+        
         composable("advanced_search") {
             val advancedSearchViewModel: tn.esprit.MOVIQ.ModelViews.Recommendation.AdvancedSearchViewModel = viewModel(factory = factory)
             AdvancedSearchScreen(

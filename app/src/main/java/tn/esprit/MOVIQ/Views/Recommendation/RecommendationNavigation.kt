@@ -187,6 +187,12 @@ fun RecommendationNavigation(
             )
         }
         
+        composable("followedActors") {
+            FollowedActorsScreen(
+                navController = recommendationNavController
+            )
+        }
+        
         composable("advanced_search") {
             val advancedSearchViewModel: AdvancedSearchViewModel = viewModel()
             AdvancedSearchScreen(

@@ -676,6 +676,23 @@ private fun QuickActionGrid(
                 modifier = Modifier.weight(1f)
             )
         }
+        
+        // Row 6 - Followed Actors
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            QuickActionCard(
+                icon = Icons.Default.Person,
+                title = "Followed Actors",
+                subtitle = "Mes acteurs suivis",
+                gradient = listOf(Color(0xFF4DABF7), Color(0xFF2196F3)),
+                onClick = { navController.navigate("followedActors") },
+                modifier = Modifier.weight(1f)
+            )
+            // Empty space to maintain grid layout
+            Spacer(modifier = Modifier.weight(1f))
+        }
     }
 }
 
