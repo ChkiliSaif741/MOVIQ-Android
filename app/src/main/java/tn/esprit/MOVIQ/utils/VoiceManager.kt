@@ -148,7 +148,7 @@ class VoiceManager(private val context: Context) : RecognitionListener {
         Log.d("VoiceManager", "🛑 Stopped recording")
     }
     
-    fun speak(text: String) {
+    fun speak(text: String, gender: Int? = null) {
         if (text.isBlank()) return
         
         // Wait for TTS to be ready
@@ -157,7 +157,7 @@ class VoiceManager(private val context: Context) : RecognitionListener {
             // Retry after a short delay if TTS is still initializing
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                 if (isTtsReady) {
-                    speak(text)
+                    speak(text, gender)
                 } else {
                     errorMessage = "Text-to-speech not ready"
                     Log.e("VoiceManager", "TTS still not ready after delay")
@@ -170,46 +170,287 @@ class VoiceManager(private val context: Context) : RecognitionListener {
         stopSpeaking()
         
         textToSpeech?.let { tts ->
-            // S'assurer que la langue anglaise est toujours utilisée avant de parler
-            val currentLang = tts.language
-            if (currentLang?.language != "en") {
-                Log.w("VoiceManager", "Language changed to $currentLang, resetting to English")
-                val englishLocale = Locale("en", "GB") // Anglais britannique
-                var result = tts.setLanguage(englishLocale)
-                if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    result = tts.setLanguage(Locale("en", "US")) // Anglais américain
+            // Select English locale based on gender preference
+            val englishLocale = when {
+                gender == 1 -> {
+                    // Female - prefer British English
+                    Locale("en", "GB")
                 }
-                if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    result = tts.setLanguage(Locale.ENGLISH)
+                gender == 2 -> {
+                    // Male - prefer British English
+                    Locale("en", "GB")
                 }
-                if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    Log.w("VoiceManager", "Could not set English, using current language")
+                else -> {
+                    // Default to British English
+                    Locale("en", "GB")
                 }
             }
             
-            // Configurer les paramètres de voix comme iOS (rate: 0.5, pitch: 1.0, volume: 1.0)
-            // Note: En iOS, rate 0.5 = vitesse normale. En Android, 1.0 = vitesse normale.
-            // Pour avoir la même vitesse que iOS (normal), on utilise 1.0 en Android
+            // Set language to English (British preferred)
+            var result = tts.setLanguage(englishLocale)
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                Log.w("VoiceManager", "en-GB not available, trying en-US")
+                result = tts.setLanguage(Locale("en", "US"))
+            }
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                Log.w("VoiceManager", "en-US not available, trying generic English")
+                result = tts.setLanguage(Locale.ENGLISH)
+            }
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                Log.e("VoiceManager", "❌ CRITICAL: Could not set English language!")
+                Log.e("VoiceManager", "   Current language: ${tts.language}")
+                Log.e("VoiceManager", "   Available locales: ${Locale.getAvailableLocales().filter { it.language == "en" }.take(5)}")
+                // Try to use system default but log error
+                errorMessage = "English language not available on device"
+            } else {
+                Log.d("VoiceManager", "✅ Language set successfully: ${tts.language?.displayLanguage}")
+            }
+            
+            // Set voice based on gender (Android 6.0+)
+            // Note: We try to set voice but don't fail if it doesn't work - TTS will use default
+            var voiceSetSuccessfully = false
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                try {
+                    val selectedVoice = when (gender) {
+                        1 -> {
+                            Log.d("VoiceManager", "🔍 Looking for female voice...")
+                            getFemaleVoice(tts)  // Female voice
+                        }
+                        2 -> {
+                            Log.d("VoiceManager", "🔍 Looking for male voice...")
+                            getMaleVoice(tts)     // Male voice
+                        }
+                        else -> {
+                            Log.d("VoiceManager", "🔍 No gender specified, using default voice")
+                            null              // Default voice
+                        }
+                    }
+                    
+                    if (selectedVoice != null) {
+                        val setVoiceResult = tts.setVoice(selectedVoice)
+                        if (setVoiceResult == TextToSpeech.SUCCESS) {
+                            Log.d("VoiceManager", "✅ Voice set to: ${selectedVoice.name} (${selectedVoice.locale})")
+                            voiceSetSuccessfully = true
+                            
+                            // Verify the voice was actually set
+                            val currentVoice = tts.voice
+                            if (currentVoice != null) {
+                                Log.d("VoiceManager", "   Verified current voice: ${currentVoice.name} (${currentVoice.locale})")
+                                // Check if it's the wrong gender
+                                val femaleNames = listOf("female", "samantha", "karen", "susan", "victoria", "kate")
+                                val maleNames = listOf("male", "daniel", "alex", "tom", "oliver", "richard")
+                                if (gender == 2 && femaleNames.any { currentVoice.name.contains(it, ignoreCase = true) }) {
+                                    Log.e("VoiceManager", "❌ ERROR: Male character but female voice selected: ${currentVoice.name}")
+                                } else if (gender == 1 && maleNames.any { currentVoice.name.contains(it, ignoreCase = true) }) {
+                                    Log.e("VoiceManager", "❌ ERROR: Female character but male voice selected: ${currentVoice.name}")
+                                }
+                            }
+                        } else {
+                            Log.w("VoiceManager", "⚠️ Failed to set voice: ${selectedVoice.name}, result: $setVoiceResult")
+                            Log.w("VoiceManager", "   Will continue with default TTS voice")
+                            // Continue anyway - TTS will use default voice
+                        }
+                    } else {
+                        Log.w("VoiceManager", "⚠️ No specific voice found for gender $gender, using default TTS voice")
+                        // Log what voice will be used
+                        val defaultVoice = tts.voice
+                        if (defaultVoice != null) {
+                            Log.d("VoiceManager", "   Default voice: ${defaultVoice.name} (${defaultVoice.locale})")
+                        }
+                        // Don't set voice - let TTS use default
+                    }
+                } catch (e: Exception) {
+                    Log.e("VoiceManager", "❌ Exception while setting voice: ${e.message}")
+                    e.printStackTrace()
+                    // Continue - TTS will use default voice
+                }
+            } else {
+                Log.d("VoiceManager", "⚠️ Android version < 6.0, cannot set specific voice")
+            }
+            
+            // Verify language is still set correctly after voice selection
+            val currentLang = tts.language
+            if (currentLang?.language != "en") {
+                Log.w("VoiceManager", "⚠️ Language changed after voice selection, resetting to English")
+                tts.setLanguage(Locale("en", "GB")) ?: tts.setLanguage(Locale("en", "US")) ?: tts.setLanguage(Locale.ENGLISH)
+            }
+            
+            // Set voice parameters based on gender
+            val pitch = when (gender) {
+                1 -> 1.1f  // Slightly higher pitch for female
+                2 -> 0.9f  // Slightly lower pitch for male
+                else -> 1.0f // Default pitch
+            }
+            
+            // Configurer les paramètres de voix
             val params = Bundle().apply {
                 putFloat(TextToSpeech.Engine.KEY_PARAM_PAN, 0.0f)
             }
             
-            // Définir le taux de parole (rate) - iOS 0.5 (normal) = Android 1.0 (normal)
-            tts.setSpeechRate(1.0f) // Normal speed (équivalent à iOS 0.5)
-            tts.setPitch(1.0f) // Normal pitch (comme iOS)
+            // Définir le taux de parole et le pitch
+            tts.setSpeechRate(1.0f) // Normal speed
+            tts.setPitch(pitch) // Adjusted pitch based on gender
             
             val utteranceId = UUID.randomUUID().toString()
+            
+            // Log current TTS state before speaking
+            Log.d("VoiceManager", "🎙️ About to speak:")
+            Log.d("VoiceManager", "   Text: $text")
+            Log.d("VoiceManager", "   Language: ${tts.language?.displayLanguage} (${tts.language})")
+            Log.d("VoiceManager", "   Gender: $gender")
+            Log.d("VoiceManager", "   isTtsReady: $isTtsReady")
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                Log.d("VoiceManager", "   Current voice: ${tts.voice?.name} (${tts.voice?.locale})")
+                Log.d("VoiceManager", "   Available voices count: ${tts.voices?.size ?: 0}")
+            }
+            Log.d("VoiceManager", "   Pitch: $pitch, Rate: 1.0")
+            
+            // Final check: ensure language is set
+            val finalLang = tts.language
+            if (finalLang == null || finalLang.language != "en") {
+                Log.w("VoiceManager", "⚠️ WARNING: Language is not English! Current: ${finalLang?.displayLanguage}")
+                // Try one more time to set English
+                val langResult = tts.setLanguage(Locale.ENGLISH) ?: tts.setLanguage(Locale.getDefault())
+                if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    Log.e("VoiceManager", "❌ CRITICAL: Cannot set any language!")
+                } else {
+                    Log.d("VoiceManager", "✅ Language reset to: ${tts.language?.displayLanguage}")
+                }
+            }
+            
             val speakResult = tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
             if (speakResult == TextToSpeech.ERROR) {
                 errorMessage = "Failed to speak text"
-                Log.e("VoiceManager", "Failed to speak text")
+                Log.e("VoiceManager", "❌ ERROR: Failed to speak text - speak() returned ERROR")
+                Log.e("VoiceManager", "   TTS state: language=${tts.language}, isTtsReady=$isTtsReady")
+                Log.e("VoiceManager", "   Text length: ${text.length}")
+                
+                // Try to diagnose the issue
+                if (tts.language == null) {
+                    Log.e("VoiceManager", "   Issue: Language is null!")
+                }
+                if (!isTtsReady) {
+                    Log.e("VoiceManager", "   Issue: TTS not ready!")
+                }
             } else {
-                Log.d("VoiceManager", "🔊 Started speaking in ${tts.language?.displayLanguage}: $text (rate: 0.5, pitch: 1.0)")
+                val genderStr = when (gender) {
+                    1 -> "female"
+                    2 -> "male"
+                    else -> "default"
+                }
+                Log.d("VoiceManager", "✅ Started speaking ($genderStr) in ${tts.language?.displayLanguage}")
+                Log.d("VoiceManager", "   Voice: ${if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) tts.voice?.name else "N/A"}")
             }
         } ?: run {
             errorMessage = "Text-to-speech not initialized"
             Log.e("VoiceManager", "TTS not initialized")
         }
+    }
+    
+    // Helper to get female voice (prefer British English)
+    // Uses the SAME voice names as iOS for consistency
+    @android.annotation.TargetApi(android.os.Build.VERSION_CODES.M)
+    private fun getFemaleVoice(tts: TextToSpeech): android.speech.tts.Voice? {
+        val voices = tts.voices
+        // Exact same list as iOS
+        val femaleVoiceNames = listOf(
+            "samantha", "karen", "susan", "victoria", "kate", "zira", "hazel",
+            "sarah", "emily", "linda", "lisa", "amy", "anna", "helen", "fiona",
+            "moira", "tessa", "veena", "sangeeta", "sin-ji", "yuna", "yuri"
+        )
+        
+        Log.d("VoiceManager", "🔍 Searching for FEMALE voice (iOS-compatible)...")
+        Log.d("VoiceManager", "   Total voices available: ${voices?.size ?: 0}")
+        
+        // Try British English first (same order as iOS)
+        for (femaleName in femaleVoiceNames) {
+            voices?.firstOrNull { voice ->
+                voice.locale.language == "en" && 
+                voice.locale.country == "GB" && 
+                voice.name.contains(femaleName, ignoreCase = true)
+            }?.let { 
+                Log.d("VoiceManager", "✅ Found en-GB female voice by name ($femaleName): ${it.name}")
+                return it 
+            }
+        }
+        
+        // Try US English (same order as iOS)
+        for (femaleName in femaleVoiceNames) {
+            voices?.firstOrNull { voice ->
+                voice.locale.language == "en" && 
+                voice.locale.country == "US" && 
+                voice.name.contains(femaleName, ignoreCase = true)
+            }?.let { 
+                Log.d("VoiceManager", "✅ Found en-US female voice by name ($femaleName): ${it.name}")
+                return it 
+            }
+        }
+        
+        // Try any English (same order as iOS)
+        for (femaleName in femaleVoiceNames) {
+            voices?.firstOrNull { voice ->
+                voice.locale.language == "en" && 
+                voice.name.contains(femaleName, ignoreCase = true)
+            }?.let { 
+                Log.d("VoiceManager", "✅ Found English female voice by name ($femaleName): ${it.name}")
+                return it 
+            }
+        }
+        
+        // Last resort: exclude all known male voices (same as iOS)
+        val maleVoiceNames = listOf("daniel", "alex", "tom", "lee", "oliver", "richard", "mark", "david", "james", "john", "paul", "nick")
+        voices?.firstOrNull { voice ->
+            voice.locale.language == "en" && 
+            !maleVoiceNames.any { voice.name.contains(it, ignoreCase = true) }
+        }?.let { 
+            Log.d("VoiceManager", "⚠️ Found voice by exclusion (not male): ${it.name}")
+            return it 
+        }
+        
+        Log.w("VoiceManager", "❌ No female voice found!")
+        return null
+    }
+    
+    // Helper to get male voice (prefer British English)
+    // Uses the SAME voice names as iOS for consistency
+    @android.annotation.TargetApi(android.os.Build.VERSION_CODES.M)
+    private fun getMaleVoice(tts: TextToSpeech): android.speech.tts.Voice? {
+        val voices = tts.voices
+        // Exact same lists as iOS
+        val femaleVoiceNames = listOf(
+            "samantha", "karen", "susan", "victoria", "kate", "zira", "hazel",
+            "sarah", "emily", "linda", "lisa", "amy", "anna"
+        )
+        val maleVoiceNames = listOf(
+            "daniel", "alex", "tom", "lee", "oliver", "richard", "mark",
+            "david", "james", "john", "paul", "nick"
+        )
+        
+        Log.d("VoiceManager", "🔍 Searching for MALE voice (iOS-compatible)...")
+        Log.d("VoiceManager", "   Total voices available: ${voices?.size ?: 0}")
+        
+        // Try by name first (same order as iOS: any English, not just GB/US)
+        for (maleName in maleVoiceNames) {
+            voices?.firstOrNull { voice ->
+                voice.locale.language == "en" && 
+                voice.name.contains(maleName, ignoreCase = true)
+            }?.let { 
+                Log.d("VoiceManager", "✅ Found male voice by name ($maleName): ${it.name} (${it.locale})")
+                return it 
+            }
+        }
+        
+        // Exclude known female voices (same as iOS)
+        voices?.firstOrNull { voice ->
+            voice.locale.language == "en" && 
+            !femaleVoiceNames.any { voice.name.contains(it, ignoreCase = true) }
+        }?.let { 
+            Log.d("VoiceManager", "✅ Found voice (excluding female): ${it.name} (${it.locale})")
+            return it 
+        }
+        
+        Log.w("VoiceManager", "❌ No male voice found!")
+        return null
     }
     
     fun stopSpeaking() {

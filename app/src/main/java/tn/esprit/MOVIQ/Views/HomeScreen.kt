@@ -47,9 +47,15 @@ fun HomeScreen(
     
     // Listen to navigation changes to show/hide bottom bar
     LaunchedEffect(Unit) {
+        // Set initial state
+        onShowBottomBar(true)
+        
         recommendationNavController.addOnDestinationChangedListener { _, destination, _ ->
-            // Hide bottom bar for all screens except home
-            val shouldShowBottomBar = destination.route == "recommendation_home"
+            val route = destination.route ?: ""
+            // Hide bottom bar for chat screens, movie detail screens and all screens except home
+            val isChatScreen = route == "chatbot" || route.startsWith("cine_talk")
+            val isMovieDetailScreen = route.startsWith("movieDetail")
+            val shouldShowBottomBar = !isChatScreen && !isMovieDetailScreen && route == "recommendation_home"
             onShowBottomBar(shouldShowBottomBar)
         }
     }

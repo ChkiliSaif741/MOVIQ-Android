@@ -247,7 +247,7 @@ class MainActivity : ComponentActivity() {
                             showAnimatedBack = false
                             HomeScreen(
                                 navController = navController,
-
+                                onShowBottomBar = { shouldShow -> showBottomBar = shouldShow }
                             )
                         }
                         composable("onboarding/{username}") { entry ->

@@ -171,7 +171,6 @@ fun MovieDetailScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(bottom = 80.dp)
             ) {
                 // Header with backdrop
                 item {

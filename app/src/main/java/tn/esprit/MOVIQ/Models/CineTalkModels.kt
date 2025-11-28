@@ -10,7 +10,8 @@ data class CineTalkCharacter(
     val greeting: String,
     val role: String? = null,        // "Actor" or "Director"
     val character: String? = null,   // Character name (for actors)
-    val movieTitle: String? = null   // Movie context
+    val movieTitle: String? = null,  // Movie context
+    val gender: Int? = null          // 0 = not specified, 1 = female, 2 = male (TMDB format)
 )
 
 data class CineTalkMessage(
