@@ -638,6 +638,52 @@ class RecommendationService(private val httpClient: HttpClient) {
         }
     }
     
+    // MARK: - Saved Rumors
+    suspend fun saveRumor(rumor: tn.esprit.MOVIQ.Models.ActorRumor): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.post("$apiBaseURL/api/recommendations/rumors/save") {
+                contentType(ContentType.Application.Json)
+                setBody(rumor)
+            }
+            response.status.value in 200..299
+        } catch (e: Exception) {
+            println("❌ Error saving rumor: ${e.message}")
+            false
+        }
+    }
+    
+    suspend fun removeSavedRumor(rumorId: String): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.delete("$apiBaseURL/api/recommendations/rumors/$rumorId")
+            response.status.value in 200..299
+        } catch (e: Exception) {
+            println("❌ Error removing saved rumor: ${e.message}")
+            false
+        }
+    }
+    
+    suspend fun getSavedRumors(): List<tn.esprit.MOVIQ.Models.ActorRumor> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/rumors/saved")
+            response.body<List<tn.esprit.MOVIQ.Models.ActorRumor>>()
+        } catch (e: Exception) {
+            println("❌ Error fetching saved rumors: ${e.message}")
+            emptyList()
+        }
+    }
+    
+    suspend fun isRumorSaved(rumorId: String): Boolean = withContext(Dispatchers.IO) {
+        try {
+            data class SavedResponse(val saved: Boolean)
+            val response = httpClient.get("$apiBaseURL/api/recommendations/rumors/$rumorId/saved")
+            val result: SavedResponse = response.body()
+            result.saved
+        } catch (e: Exception) {
+            println("❌ Error checking if rumor is saved: ${e.message}")
+            false
+        }
+    }
+    
     companion object {
         private var instance: RecommendationService? = null
         

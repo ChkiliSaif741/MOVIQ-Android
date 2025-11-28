@@ -193,6 +193,29 @@ fun RecommendationNavigation(
             )
         }
         
+        composable("rumorDetail/{rumorJson}") { backStackEntry ->
+            val rumorJson = backStackEntry.arguments?.getString("rumorJson") ?: ""
+            val rumor = try {
+                val decodedJson = java.net.URLDecoder.decode(rumorJson, "UTF-8")
+                com.google.gson.Gson().fromJson(decodedJson, tn.esprit.MOVIQ.Models.ActorRumor::class.java)
+            } catch (e: Exception) {
+                null
+            }
+            
+            if (rumor != null) {
+                ActorRumorDetailScreen(
+                    navController = recommendationNavController,
+                    rumor = rumor
+                )
+            }
+        }
+        
+        composable("savedRumors") {
+            SavedRumorsScreen(
+                navController = recommendationNavController
+            )
+        }
+        
         composable("advanced_search") {
             val advancedSearchViewModel: AdvancedSearchViewModel = viewModel()
             AdvancedSearchScreen(

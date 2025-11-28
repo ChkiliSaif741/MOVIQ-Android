@@ -57,11 +57,38 @@ fun FollowedActorsAndRumorsScreen(
     var selectedTab by remember { mutableStateOf(initialTab) }
     var followedActors by remember { mutableStateOf<List<ActorDetails>>(emptyList()) }
     var rumors by remember { mutableStateOf<List<ActorRumor>>(emptyList()) }
+    var savedRumorsCount by remember { mutableStateOf(0) }
     var isLoadingActors by remember { mutableStateOf(true) }
     var isLoadingRumors by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val httpClient = tn.esprit.MOVIQ.utils.KtorConfig.client
     val service = RecommendationService(httpClient)
+    
+    // Load saved rumors count
+    LaunchedEffect(Unit) {
+        scope.launch {
+            try {
+                val saved = service.getSavedRumors()
+                savedRumorsCount = saved.size
+            } catch (e: Exception) {
+                savedRumorsCount = 0
+            }
+        }
+    }
+    
+    // Refresh count when returning from saved rumors screen
+    LaunchedEffect(navController.currentBackStackEntry?.id) {
+        if (selectedTab == FollowedTab.RUMORS) {
+            scope.launch {
+                try {
+                    val saved = service.getSavedRumors()
+                    savedRumorsCount = saved.size
+                } catch (e: Exception) {
+                    savedRumorsCount = 0
+                }
+            }
+        }
+    }
     
     // Load followed actors from backend first, fallback to local
     LaunchedEffect(Unit) {
@@ -154,7 +181,9 @@ fun FollowedActorsAndRumorsScreen(
                 onTabSelected = { selectedTab = it },
                 followedActorsCount = followedActors.size,
                 rumorsCount = rumors.size,
-                onBackClick = { navController.popBackStack() }
+                savedRumorsCount = savedRumorsCount,
+                onBackClick = { navController.popBackStack() },
+                navController = navController
             )
             
             // Content with smooth transitions
@@ -205,6 +234,11 @@ fun FollowedActorsAndRumorsScreen(
                         } else {
                             MagicalRumorsFeed(
                                 rumors = rumors,
+                                onRumorClick = { rumor ->
+                                    val rumorJson = com.google.gson.Gson().toJson(rumor)
+                                    val encodedJson = java.net.URLEncoder.encode(rumorJson, "UTF-8")
+                                    navController.navigate("rumorDetail/$encodedJson")
+                                },
                                 onActorClick = { rumor ->
                                     val encodedName = java.net.URLEncoder.encode(rumor.actorName, "UTF-8")
                                     val encodedProfilePath = java.net.URLEncoder.encode(rumor.actorProfileUrl ?: "", "UTF-8")
@@ -225,7 +259,9 @@ private fun AnimatedTabsHeader(
     onTabSelected: (FollowedTab) -> Unit,
     followedActorsCount: Int,
     rumorsCount: Int,
-    onBackClick: () -> Unit
+    savedRumorsCount: Int,
+    onBackClick: () -> Unit,
+    navController: NavController
 ) {
     val tabs = listOf(
         Triple(FollowedTab.ACTORS, "Actors", followedActorsCount),
@@ -272,10 +308,55 @@ private fun AnimatedTabsHeader(
                 fontSize = 28.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Color.White,
-                letterSpacing = 0.5.sp
+                letterSpacing = 0.5.sp,
+                modifier = Modifier.weight(1f)
             )
             
-            Spacer(modifier = Modifier.width(48.dp))
+            // Saved Rumors Button (only show in RUMORS tab)
+            if (selectedTab == FollowedTab.RUMORS) {
+                Box {
+                    IconButton(
+                        onClick = {
+                            navController.navigate("savedRumors")
+                        },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .background(
+                                Color(0xFF4DABF7).copy(alpha = 0.2f),
+                                CircleShape
+                            )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Bookmark,
+                            contentDescription = "Saved Rumors",
+                            tint = Color(0xFF4DABF7)
+                        )
+                    }
+                    
+                    // Badge with count
+                    if (savedRumorsCount > 0) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .size(20.dp)
+                                .background(
+                                    Color(0xFFFF6B6B),
+                                    CircleShape
+                                )
+                        ) {
+                            Text(
+                                text = if (savedRumorsCount > 99) "99+" else savedRumorsCount.toString(),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                modifier = Modifier.align(Alignment.Center)
+                            )
+                        }
+                    }
+                }
+            } else {
+                Spacer(modifier = Modifier.width(48.dp))
+            }
         }
         
         Spacer(modifier = Modifier.height(24.dp))
@@ -679,6 +760,7 @@ private fun MagicalActorCard(
 @Composable
 private fun MagicalRumorsFeed(
     rumors: List<ActorRumor>,
+    onRumorClick: (ActorRumor) -> Unit,
     onActorClick: (ActorRumor) -> Unit
 ) {
     val listState = rememberLazyListState()
@@ -694,6 +776,7 @@ private fun MagicalRumorsFeed(
                 MagicalRumorCard(
                     rumor = rumor,
                     index = index,
+                    onRumorClick = { onRumorClick(rumor) },
                     onActorClick = { onActorClick(rumor) }
                 )
             }
@@ -705,9 +788,9 @@ private fun MagicalRumorsFeed(
 private fun MagicalRumorCard(
     rumor: ActorRumor,
     index: Int,
+    onRumorClick: () -> Unit,
     onActorClick: () -> Unit
 ) {
-    var isExpanded by remember { mutableStateOf(false) }
     var isPressed by remember { mutableStateOf(false) }
     
     // Entry animation
@@ -773,7 +856,7 @@ private fun MagicalRumorCard(
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
                     kotlinx.coroutines.delay(150)
                     isPressed = false
-                    isExpanded = !isExpanded
+                    onRumorClick()
                 }
             }
     ) {
@@ -912,12 +995,12 @@ private fun MagicalRumorCard(
                     
                     Spacer(modifier = Modifier.height(12.dp))
                     
-                    // Content
+                    // Content (preview only)
                     Text(
                         text = rumor.content,
                         fontSize = 15.sp,
                         color = Color.White.copy(alpha = 0.9f),
-                        maxLines = if (isExpanded) Int.MAX_VALUE else 4,
+                        maxLines = 4,
                         overflow = TextOverflow.Ellipsis,
                         lineHeight = 22.sp,
                         modifier = Modifier.fillMaxWidth()
@@ -925,13 +1008,23 @@ private fun MagicalRumorCard(
                     
                     if (rumor.content.length > 150) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = if (isExpanded) "Show less" else "Show more",
-                            fontSize = 13.sp,
-                            color = typeColors.first(),
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable { isExpanded = !isExpanded }
-                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Read more",
+                                fontSize = 13.sp,
+                                color = typeColors.first(),
+                                fontWeight = FontWeight.Bold
+                            )
+                            Icon(
+                                imageVector = Icons.Default.ArrowForward,
+                                contentDescription = null,
+                                tint = typeColors.first(),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                     
                     // Image if available
