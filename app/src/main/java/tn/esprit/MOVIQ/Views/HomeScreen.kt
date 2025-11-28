@@ -26,6 +26,7 @@ import tn.esprit.MOVIQ.utils.KtorConfig
 import tn.esprit.MOVIQ.utils.ViewModelFactory
 import androidx.compose.ui.tooling.preview.Preview
 import tn.esprit.MOVIQ.Views.Recommendation.*
+import tn.esprit.MOVIQ.Views.Recommendation.ActorRumorsScreen
 import tn.esprit.MOVIQ.Views.Roulette.MovieRouletteScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -196,6 +197,12 @@ fun HomeScreen(
         
         composable("followedActors") {
             FollowedActorsScreen(
+                navController = recommendationNavController
+            )
+        }
+        
+        composable("actorRumors") {
+            ActorRumorsScreen(
                 navController = recommendationNavController
             )
         }

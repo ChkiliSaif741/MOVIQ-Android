@@ -171,6 +171,18 @@ class RecommendationService(private val httpClient: HttpClient) {
         }
     }
     
+    // MARK: - Get Actor Rumors
+    suspend fun getActorRumors(actorIds: List<Int>): List<tn.esprit.MOVIQ.Models.ActorRumor> = withContext(Dispatchers.IO) {
+        try {
+            val idsParam = actorIds.joinToString(",")
+            val response = httpClient.get("$apiBaseURL/api/recommendations/actor/rumors?actorIds=$idsParam")
+            response.body<List<tn.esprit.MOVIQ.Models.ActorRumor>>()
+        } catch (e: Exception) {
+            println("❌ Error fetching actor rumors: ${e.message}")
+            emptyList()
+        }
+    }
+    
     // MARK: - Get Movies by Country
     suspend fun getMoviesByCountry(country: String, limit: Int = 10): List<Movie> = withContext(Dispatchers.IO) {
         try {
