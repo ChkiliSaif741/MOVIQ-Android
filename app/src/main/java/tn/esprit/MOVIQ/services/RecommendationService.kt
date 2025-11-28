@@ -148,6 +148,29 @@ class RecommendationService(private val httpClient: HttpClient) {
         }
     }
     
+    // MARK: - Get Actor Details
+    suspend fun getActorDetails(actorId: Int): ActorDetails? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/actor/$actorId")
+            response.body<ActorDetails>()
+        } catch (e: Exception) {
+            println("❌ Error fetching actor details: ${e.message}")
+            null
+        }
+    }
+    
+    // MARK: - Search Actor Details
+    suspend fun searchActorDetails(actorName: String): ActorDetails? = withContext(Dispatchers.IO) {
+        try {
+            val encodedActorName = java.net.URLEncoder.encode(actorName, "UTF-8")
+            val response = httpClient.get("$apiBaseURL/api/recommendations/actor/search/$encodedActorName")
+            response.body<ActorDetails>()
+        } catch (e: Exception) {
+            println("❌ Error searching actor details: ${e.message}")
+            null
+        }
+    }
+    
     // MARK: - Get Movies by Country
     suspend fun getMoviesByCountry(country: String, limit: Int = 10): List<Movie> = withContext(Dispatchers.IO) {
         try {

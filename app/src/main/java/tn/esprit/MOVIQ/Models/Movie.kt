@@ -41,6 +41,46 @@ data class CastMember(
 }
 
 @Serializable
+data class ActorDetails(
+    val id: Int,
+    val name: String,
+    val biography: String? = null,
+    val birthday: String? = null,
+    val deathday: String? = null,
+    val placeOfBirth: String? = null,
+    val knownForDepartment: String? = null,
+    val profilePath: String? = null,
+    val profileUrl: String? = null,
+    val popularity: Double = 0.0,
+    val gender: Int = 0,
+    val alsoKnownAs: List<String> = emptyList(),
+    val totalMovies: Int = 0,
+    val averageRating: String = "0.0",
+    val topGenres: List<String> = emptyList(),
+    val profileImages: List<ProfileImage> = emptyList(),
+    val recentMovies: List<ActorMovie> = emptyList()
+)
+
+@Serializable
+data class ProfileImage(
+    val url: String? = null,
+    val aspectRatio: Double = 0.667,
+    val height: Int = 0,
+    val width: Int = 0
+)
+
+@Serializable
+data class ActorMovie(
+    val id: String,
+    val title: String,
+    val character: String = "",
+    val releaseDate: String? = null,
+    val posterPath: String? = null,
+    val posterUrl: String? = null,
+    val rating: Double = 0.0
+)
+
+@Serializable
 data class Movie(
     val id: String,
     val title: String,
