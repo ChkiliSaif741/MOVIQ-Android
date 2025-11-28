@@ -188,7 +188,7 @@ fun RecommendationNavigation(
         }
         
         composable("followedActors") {
-            FollowedActorsScreen(
+            FollowedActorsAndRumorsScreen(
                 navController = recommendationNavController
             )
         }

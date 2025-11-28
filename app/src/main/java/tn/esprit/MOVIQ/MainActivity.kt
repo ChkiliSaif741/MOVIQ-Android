@@ -286,7 +286,7 @@ class MainActivity : ComponentActivity() {
                             showBottomBar = false
                             showTopBar = false
                             showAnimatedBack = false
-                            tn.esprit.MOVIQ.Views.Recommendation.FollowedActorsScreen(navController)
+                            tn.esprit.MOVIQ.Views.Recommendation.FollowedActorsAndRumorsScreen(navController)
                         }
                         composable("edit-profile") {
                             showBottomBar = true

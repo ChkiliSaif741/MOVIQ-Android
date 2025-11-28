@@ -26,7 +26,8 @@ import tn.esprit.MOVIQ.utils.KtorConfig
 import tn.esprit.MOVIQ.utils.ViewModelFactory
 import androidx.compose.ui.tooling.preview.Preview
 import tn.esprit.MOVIQ.Views.Recommendation.*
-import tn.esprit.MOVIQ.Views.Recommendation.ActorRumorsScreen
+import tn.esprit.MOVIQ.Views.Recommendation.FollowedActorsAndRumorsScreen
+import tn.esprit.MOVIQ.Views.Recommendation.FollowedTab
 import tn.esprit.MOVIQ.Views.Roulette.MovieRouletteScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -196,14 +197,16 @@ fun HomeScreen(
         }
         
         composable("followedActors") {
-            FollowedActorsScreen(
+            FollowedActorsAndRumorsScreen(
                 navController = recommendationNavController
             )
         }
         
         composable("actorRumors") {
-            ActorRumorsScreen(
-                navController = recommendationNavController
+            // Redirect to unified screen with rumors tab selected
+            FollowedActorsAndRumorsScreen(
+                navController = recommendationNavController,
+                initialTab = FollowedTab.RUMORS
             )
         }
         
