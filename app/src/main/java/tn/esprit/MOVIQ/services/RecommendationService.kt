@@ -12,8 +12,11 @@ import io.ktor.client.request.post
 import io.ktor.client.request.get
 import io.ktor.client.request.delete
 import io.ktor.client.request.setBody
+import io.ktor.client.request.parameter
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import io.ktor.http.URLBuilder
+import io.ktor.http.encodedPath
 
 class RecommendationService(private val httpClient: HttpClient) {
     
@@ -562,6 +565,41 @@ class RecommendationService(private val httpClient: HttpClient) {
         } catch (e: Exception) {
             println("❌ Error deleting watchlist: ${e.message}")
             false
+        }
+    }
+    
+    // MARK: - Advanced Search
+    suspend fun advancedSearch(request: AdvancedSearchRequest): AdvancedSearchResponse? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.post("$apiBaseURL/api/recommendations/search/advanced") {
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+            
+            response.body<AdvancedSearchResponse>()
+        } catch (e: Exception) {
+            println("❌ Error in advanced search: ${e.message}")
+            e.printStackTrace()
+            null
+        }
+    }
+    
+    // MARK: - Search Suggestions
+    suspend fun getSearchSuggestions(query: String, limit: Int = 10): List<SearchSuggestion> = withContext(Dispatchers.IO) {
+        try {
+            if (query.trim().length < 2) {
+                return@withContext emptyList()
+            }
+            
+            val response = httpClient.get("$apiBaseURL/api/recommendations/search/suggestions") {
+                parameter("query", query)
+                parameter("limit", limit)
+            }
+            
+            response.body<List<SearchSuggestion>>()
+        } catch (e: Exception) {
+            println("❌ Error fetching search suggestions: ${e.message}")
+            emptyList()
         }
     }
     

@@ -191,9 +191,8 @@ class MainActivity : ComponentActivity() {
                                             popUpTo("improvedOnboarding") { inclusive = true }
                                         }
                                     }
-                                }
-                            )
-                        }
+                                )
+                            }
                         composable("register") {
                             showBottomBar = false
                             showTopBar = false
@@ -488,11 +487,7 @@ class MainActivity : ComponentActivity() {
                                     onBackToGames = {
                                         navController.popBackStack("Games", inclusive = false)
                                     }
-                                },
-                                onBackToGames = {
-                                    navController.popBackStack("Games", inclusive = false)
-                                }
-                            )
+                                )
                         }
                             composable("visualQuiz") {
                                 showBottomBar = false

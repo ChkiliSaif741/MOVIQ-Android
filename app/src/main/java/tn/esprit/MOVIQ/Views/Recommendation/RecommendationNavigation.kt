@@ -16,6 +16,7 @@ import androidx.navigation.compose.rememberNavController
 import io.ktor.client.HttpClient
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
 import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
+import tn.esprit.MOVIQ.ModelViews.Recommendation.AdvancedSearchViewModel
 import tn.esprit.MOVIQ.Views.Roulette.MovieRouletteScreen
 import tn.esprit.MOVIQ.Views.Recommendation.AIRouletteScreen
 import tn.esprit.MOVIQ.utils.ViewModelFactory
@@ -105,6 +106,14 @@ fun RecommendationNavigation(
             )
         }
         
+        composable("cine_ear") {
+            val cineEarViewModel: tn.esprit.MOVIQ.ViewModel.CineEarViewModel = viewModel(factory = factory)
+            tn.esprit.MOVIQ.Views.CineEar.CineEarScreen(
+                viewModel = cineEarViewModel,
+                onNavigateBack = { recommendationNavController.popBackStack() }
+            )
+        }
+        
         composable("ai_roulette") {
             AIRouletteScreen(
                 context = LocalContext.current,
@@ -175,6 +184,14 @@ fun RecommendationNavigation(
             WatchlistScreen(
                 navController = recommendationNavController,
                 httpClient = httpClient
+            )
+        }
+        
+        composable("advanced_search") {
+            val advancedSearchViewModel: AdvancedSearchViewModel = viewModel()
+            AdvancedSearchScreen(
+                navController = recommendationNavController,
+                viewModel = advancedSearchViewModel
             )
         }
         
@@ -311,6 +328,14 @@ fun NavGraphBuilder.addRecommendationNavigation(
         )
     }
 
+    composable("cine_ear") {
+        val viewModel: tn.esprit.MOVIQ.ViewModel.CineEarViewModel = viewModel(factory = factory)
+        tn.esprit.MOVIQ.Views.CineEar.CineEarScreen(
+            viewModel = viewModel,
+            onNavigateBack = { navController.popBackStack() }
+        )
+    }
+
     composable("stats") {
         val parentEntry = remember(it) { navController.getBackStackEntry("recommendations") }
         val viewModel: RecommendationViewModel = viewModel(parentEntry, factory = factory)
@@ -372,6 +397,14 @@ fun NavGraphBuilder.addRecommendationNavigation(
         WatchlistScreen(
             navController = navController,
             httpClient = httpClient
+        )
+    }
+    
+    composable("advanced_search") {
+        val advancedSearchViewModel: AdvancedSearchViewModel = viewModel()
+        AdvancedSearchScreen(
+            navController = navController,
+            viewModel = advancedSearchViewModel
         )
     }
     

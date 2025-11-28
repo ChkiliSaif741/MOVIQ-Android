@@ -6,10 +6,14 @@ import io.ktor.client.HttpClient
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
 import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
 import tn.esprit.MOVIQ.ModelViews.Recommendation.WatchlistViewModel
+import tn.esprit.MOVIQ.ModelViews.Recommendation.AdvancedSearchViewModel
 import tn.esprit.MOVIQ.ModelViews.Roulette.RouletteViewModel
 import tn.esprit.MOVIQ.services.RecommendationService
 import tn.esprit.MOVIQ.services.RouletteService
+import tn.esprit.MOVIQ.services.CineEarService
+import tn.esprit.MOVIQ.ViewModel.CineEarViewModel
 import tn.esprit.MOVIQ.utils.TokenManager
+
 
 class ViewModelFactory(
     private val client: HttpClient,
@@ -36,6 +40,13 @@ class ViewModelFactory(
             val tm = tokenManager ?: throw IllegalArgumentException("TokenManager required for CineTalkViewModel")
             return tn.esprit.MOVIQ.ViewModel.CineTalkViewModel(client, tm, movieId, movieTitle) as T
         }
+        if (modelClass.isAssignableFrom(CineEarViewModel::class.java)) {
+            return CineEarViewModel(CineEarService(client)) as T
+        }
+        if (modelClass.isAssignableFrom(AdvancedSearchViewModel::class.java)) {
+            return AdvancedSearchViewModel(RecommendationService(client)) as T
+        }
+
         throw IllegalArgumentException("Unknown ViewModel class")
     }
 }

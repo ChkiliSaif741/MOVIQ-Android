@@ -653,6 +653,29 @@ private fun QuickActionGrid(
                 modifier = Modifier.weight(1f)
             )
         }
+        
+        // Row 5
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            QuickActionCard(
+                icon = Icons.Default.GraphicEq,
+                title = "CineEar",
+                subtitle = "Analyse Audio",
+                gradient = listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0)),
+                onClick = { navController.navigate("cine_ear") },
+                modifier = Modifier.weight(1f)
+            )
+            QuickActionCard(
+                icon = Icons.Default.Search,
+                title = "Recherche",
+                subtitle = "Recherche avancée",
+                gradient = listOf(Color(0xFF6B4CE5), Color(0xFF9C27B0)),
+                onClick = { navController.navigate("advanced_search") },
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 

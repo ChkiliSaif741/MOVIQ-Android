@@ -122,6 +122,14 @@ fun HomeScreen(
             )
         }
         
+        composable("cine_ear") {
+            val cineEarViewModel: tn.esprit.MOVIQ.ViewModel.CineEarViewModel = viewModel(factory = factory)
+            tn.esprit.MOVIQ.Views.CineEar.CineEarScreen(
+                viewModel = cineEarViewModel,
+                onNavigateBack = { recommendationNavController.popBackStack() }
+            )
+        }
+        
         composable("stats") {
             StatsScreen(
                 navController = recommendationNavController,
@@ -183,6 +191,14 @@ fun HomeScreen(
             WatchlistScreen(
                 navController = recommendationNavController,
                 httpClient = KtorConfig.client
+            )
+        }
+        
+        composable("advanced_search") {
+            val advancedSearchViewModel: tn.esprit.MOVIQ.ModelViews.Recommendation.AdvancedSearchViewModel = viewModel(factory = factory)
+            AdvancedSearchScreen(
+                navController = recommendationNavController,
+                viewModel = advancedSearchViewModel
             )
         }
         

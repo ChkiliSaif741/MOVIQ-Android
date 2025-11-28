@@ -445,6 +445,44 @@ data class MovieVideosResponse(
 )
 
 @Serializable
+data class AdvancedSearchRequest(
+    val query: String? = null,
+    val genres: List<String>? = null,
+    val actors: List<String>? = null,
+    val director: String? = null,
+    val yearFrom: Int? = null,
+    val yearTo: Int? = null,
+    val minRating: Double? = null,
+    val maxRating: Double? = null,
+    val minDuration: Int? = null,
+    val maxDuration: Int? = null,
+    val countries: List<String>? = null,
+    val languages: List<String>? = null,
+    val availability: String? = null,
+    val minRottenTomatoesScore: Int? = null,
+    val sortBy: String? = null,
+    val sortOrder: String? = null,
+    val page: Int? = null,
+    val limit: Int? = null
+)
+
+@Serializable
+data class AdvancedSearchResponse(
+    val movies: List<Movie>,
+    val total: Int,
+    val page: Int,
+    val totalPages: Int
+)
+
+@Serializable
+data class SearchSuggestion(
+    val id: String,
+    val title: String,
+    val releaseDate: String? = null,
+    val posterUrl: String? = null
+)
+
+@Serializable
 data class DailyTrailer(
     @SerialName("movieId")
     @SerializedName("movieId")
