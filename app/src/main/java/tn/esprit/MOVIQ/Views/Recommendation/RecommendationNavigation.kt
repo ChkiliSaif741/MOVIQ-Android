@@ -17,6 +17,7 @@ import io.ktor.client.HttpClient
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
 import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
 import tn.esprit.MOVIQ.ModelViews.Recommendation.AdvancedSearchViewModel
+import tn.esprit.MOVIQ.ModelViews.Recommendation.CinematicUniverseViewModel
 import tn.esprit.MOVIQ.Views.Roulette.MovieRouletteScreen
 import tn.esprit.MOVIQ.Views.Recommendation.AIRouletteScreen
 import tn.esprit.MOVIQ.utils.ViewModelFactory
@@ -221,6 +222,54 @@ fun RecommendationNavigation(
             AdvancedSearchScreen(
                 navController = recommendationNavController,
                 viewModel = advancedSearchViewModel
+            )
+        }
+        
+        // 🌌 Cinematic Universe Explorer Routes
+        composable(
+            route = "cinematic_universe/company/{companyId}",
+            arguments = listOf(
+                navArgument("companyId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val companyId = backStackEntry.arguments?.getInt("companyId")
+            val cinematicUniverseViewModel: CinematicUniverseViewModel = viewModel()
+            CinematicUniverseScreen(
+                navController = recommendationNavController,
+                companyId = companyId,
+                viewModel = cinematicUniverseViewModel
+            )
+        }
+        
+        composable(
+            route = "cinematic_universe/writer/{writerId}",
+            arguments = listOf(
+                navArgument("writerId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val writerId = backStackEntry.arguments?.getInt("writerId")
+            val cinematicUniverseViewModel: CinematicUniverseViewModel = viewModel()
+            CinematicUniverseScreen(
+                navController = recommendationNavController,
+                writerId = writerId,
+                viewModel = cinematicUniverseViewModel
+            )
+        }
+        
+        composable(
+            route = "cinematic_universe/cousins/{movieId}",
+            arguments = listOf(
+                navArgument("movieId") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            val movieId = backStackEntry.arguments?.getString("movieId") ?: ""
+            val cinematicUniverseViewModel: CinematicUniverseViewModel = viewModel()
+            // Show cinematic universe with cousins for this movie
+            // We'll load the universe and show cousins in the same screen
+            CinematicUniverseScreen(
+                navController = recommendationNavController,
+                movieId = movieId, // Pass movieId to find cousins
+                viewModel = cinematicUniverseViewModel
             )
         }
         

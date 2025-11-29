@@ -503,3 +503,179 @@ data class DailyTrailer(
         get() = movieId
 }
 
+// MARK: - Cinematic Universe Explorer Models
+@Serializable
+data class ProductionCompany(
+    val id: Int,
+    val name: String,
+    @SerializedName("logoUrl")
+    val logoUrl: String? = null
+)
+
+@Serializable
+data class Writer(
+    val id: Int,
+    val name: String,
+    val job: String? = null
+)
+
+@Serializable
+data class MovieWithProduction(
+    val id: String,
+    val title: String,
+    val synopsis: String? = null,
+    val genre: List<String> = emptyList(),
+    val duration: Int = 120,
+    @SerializedName("releaseDate")
+    val releaseDate: String? = null,
+    @SerializedName("posterUrl")
+    val posterUrl: String? = null,
+    @SerializedName("backdropUrl")
+    val backdropUrl: String? = null,
+    val rating: Double = 0.0,
+    val actors: List<String>? = null,
+    val director: String? = null,
+    @SerializedName("tmdbId")
+    val tmdbId: Int? = null,
+    @SerializedName("productionCompanies")
+    val productionCompanies: List<ProductionCompany> = emptyList(),
+    val writers: List<Writer> = emptyList()
+) {
+    val overview: String
+        get() = synopsis ?: "Aucune description disponible."
+    
+    val genres: List<String>
+        get() = genre
+}
+
+@Serializable
+data class ConstellationNode(
+    val id: String,
+    val title: String,
+    val x: Double,
+    val y: Double,
+    val size: Double,
+    val rating: Double? = null,
+    @SerializedName("posterUrl")
+    val posterUrl: String? = null,
+    @SerializedName("releaseDate")
+    val releaseDate: String? = null,
+    @SerializedName("isCenter")
+    val isCenter: Boolean = false
+)
+
+@Serializable
+data class ConstellationLink(
+    val source: String,
+    val target: String,
+    val strength: Double = 0.5
+)
+
+@Serializable
+data class Constellation(
+    val nodes: List<ConstellationNode>,
+    val links: List<ConstellationLink>,
+    val type: String
+)
+
+@Serializable
+data class ProductionCompanyExploration(
+    val type: String,
+    val id: Int,
+    val name: String,
+    @SerializedName("logoUrl")
+    val logoUrl: String? = null,
+    val description: String? = null,
+    val headquarters: String? = null,
+    val movies: List<MovieWithProduction>,
+    val constellation: Constellation,
+    @SerializedName("totalMovies")
+    val totalMovies: Int
+)
+
+@Serializable
+data class WriterExploration(
+    val type: String,
+    val id: Int,
+    val name: String,
+    @SerializedName("profileUrl")
+    val profileUrl: String? = null,
+    val biography: String? = null,
+    val movies: List<MovieWithProduction>,
+    val constellation: Constellation,
+    @SerializedName("totalMovies")
+    val totalMovies: Int
+)
+
+@Serializable
+data class CinematicCousins(
+    @SerializedName("sourceMovie")
+    val sourceMovie: MovieWithProduction,
+    @SerializedName("primaryCompany")
+    val primaryCompany: ProductionCompany,
+    @SerializedName("primaryWriter")
+    val primaryWriter: Writer,
+    val cousins: List<MovieWithProduction>,
+    @SerializedName("connectionStrength")
+    val connectionStrength: String,
+    val message: String
+)
+
+@Serializable
+data class UniverseNode(
+    val id: String,
+    val title: String,
+    val x: Double,
+    val y: Double,
+    val size: Double,
+    val rating: Double? = null,
+    @SerializedName("posterUrl")
+    val posterUrl: String? = null,
+    @SerializedName("releaseDate")
+    val releaseDate: String? = null,
+    val genres: List<String> = emptyList(),
+    val year: Int? = null
+)
+
+@Serializable
+data class UniverseLink(
+    val source: String,
+    val target: String,
+    val type: String,
+    val strength: Double = 0.3,
+    @SerializedName("sharedGenres")
+    val sharedGenres: List<String>? = null
+)
+
+@Serializable
+data class UniverseCluster(
+    val genre: String,
+    @SerializedName("movieIds")
+    val movieIds: List<String>,
+    val size: Int
+)
+
+@Serializable
+data class UniverseStats(
+    @SerializedName("totalMovies")
+    val totalMovies: Int,
+    @SerializedName("averageRating")
+    val averageRating: Double,
+    @SerializedName("yearRange")
+    val yearRange: YearRange
+)
+
+@Serializable
+data class YearRange(
+    val min: Int,
+    val max: Int
+)
+
+@Serializable
+data class CinematicUniverse(
+    val nodes: List<UniverseNode>,
+    val links: List<UniverseLink>,
+    val clusters: List<UniverseCluster>,
+    val stats: UniverseStats
+)
+

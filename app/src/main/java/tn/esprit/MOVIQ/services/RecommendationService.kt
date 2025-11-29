@@ -134,6 +134,18 @@ class RecommendationService(private val httpClient: HttpClient) {
         }
     }
     
+    // MARK: - Get Upcoming Movies
+    suspend fun getUpcomingMovies(limit: Int = 20): List<Movie> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/movies/upcoming?limit=$limit")
+            
+            response.body<List<Movie>>()
+        } catch (e: Exception) {
+            println("❌ Error fetching upcoming movies: ${e.message}")
+            emptyList()
+        }
+    }
+    
     // MARK: - Get Movies by Actor
     suspend fun getMoviesByActor(actorName: String, limit: Int? = null): List<Movie> = withContext(Dispatchers.IO) {
         try {
@@ -689,6 +701,80 @@ class RecommendationService(private val httpClient: HttpClient) {
         
         fun getInstance(): RecommendationService {
             return instance ?: RecommendationService(KtorConfig.client).also { instance = it }
+        }
+    }
+    
+    // ============================================
+    // 🌌 CINEMATIC UNIVERSE EXPLORER
+    // ============================================
+    
+    // MARK: - Explore by Production Company
+    suspend fun exploreByProductionCompany(companyId: Int, limit: Int = 20): ProductionCompanyExploration? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/universe/production-company/$companyId") {
+                parameter("limit", limit)
+            }
+            
+            response.body<ProductionCompanyExploration>()
+        } catch (e: Exception) {
+            println("❌ Error exploring production company: ${e.message}")
+            e.printStackTrace()
+            null
+        }
+    }
+    
+    // MARK: - Explore by Writer
+    suspend fun exploreByWriter(writerId: Int, limit: Int = 20): WriterExploration? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/universe/writer/$writerId") {
+                parameter("limit", limit)
+            }
+            
+            response.body<WriterExploration>()
+        } catch (e: Exception) {
+            println("❌ Error exploring writer: ${e.message}")
+            e.printStackTrace()
+            null
+        }
+    }
+    
+    // MARK: - Find Cinematic Cousins
+    suspend fun findCinematicCousins(movieId: String, limit: Int = 10): CinematicCousins? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/universe/cousins/$movieId") {
+                parameter("limit", limit)
+            }
+            
+            response.body<CinematicCousins>()
+        } catch (e: Exception) {
+            println("❌ Error finding cinematic cousins: ${e.message}")
+            e.printStackTrace()
+            null
+        }
+    }
+    
+    // MARK: - Get Cinematic Universe Visualization
+    suspend fun getCinematicUniverse(
+        companyId: Int? = null,
+        writerId: Int? = null,
+        limit: Int = 30
+    ): CinematicUniverse? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/universe/visualization") {
+                if (companyId != null) {
+                    parameter("companyId", companyId)
+                }
+                if (writerId != null) {
+                    parameter("writerId", writerId)
+                }
+                parameter("limit", limit)
+            }
+            
+            response.body<CinematicUniverse>()
+        } catch (e: Exception) {
+            println("❌ Error getting cinematic universe: ${e.message}")
+            e.printStackTrace()
+            null
         }
     }
 }

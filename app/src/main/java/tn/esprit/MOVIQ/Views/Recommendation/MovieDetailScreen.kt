@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -57,11 +58,24 @@ fun MovieDetailScreen(
     httpClient: io.ktor.client.HttpClient = tn.esprit.MOVIQ.utils.KtorConfig.client,
     onChatClick: (String, String) -> Unit = { _, _ -> } // Default empty lambda
 ) {
+    android.util.Log.d("MovieDetailScreen", "🎬 MovieDetailScreen opened with movieId: $movieId")
+    
     var selectedTab by remember { mutableStateOf("synopsis") }
     var isFavorite by remember { mutableStateOf(false) }
     var showAddToWatchlistDialog by remember { mutableStateOf(false) }
-    val movieDetailsFlow = remember(movieId) { viewModel.getMovieDetails(movieId) }
+    val movieDetailsFlow = remember(movieId) { 
+        android.util.Log.d("MovieDetailScreen", "🔄 Getting movie details for ID: $movieId")
+        viewModel.getMovieDetails(movieId) 
+    }
     val movieDetails by movieDetailsFlow.collectAsState()
+    
+    LaunchedEffect(movieDetails) {
+        if (movieDetails != null) {
+            android.util.Log.d("MovieDetailScreen", "✅ Movie details loaded: ${movieDetails?.title}")
+        } else {
+            android.util.Log.d("MovieDetailScreen", "⏳ Movie details still loading...")
+        }
+    }
     val similarMoviesFlow = remember(movieId) { viewModel.getSimilarMovies(movieId) }
     val similarMovies by similarMoviesFlow.collectAsState()
     
@@ -142,6 +156,103 @@ fun MovieDetailScreen(
     val factory = tn.esprit.MOVIQ.utils.ViewModelFactory(httpClient, tokenManager)
     val watchlistViewModel: tn.esprit.MOVIQ.ModelViews.Recommendation.WatchlistViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = factory)
     
+    // Check if movie details are loading or failed
+    var isLoadingMovieDetails by remember { mutableStateOf(true) }
+    var movieDetailsError by remember { mutableStateOf<String?>(null) }
+    
+    // Update loading state when movieDetails changes
+    LaunchedEffect(movieDetails) {
+        if (movieDetails != null) {
+            isLoadingMovieDetails = false
+            movieDetailsError = null
+        }
+    }
+    
+    // Check for timeout after initial load
+    LaunchedEffect(movieId) {
+        isLoadingMovieDetails = true
+        movieDetailsError = null
+        // Wait a bit to see if details load
+        kotlinx.coroutines.delay(3000)
+        if (movieDetails == null) {
+            movieDetailsError = "Impossible de charger les détails du film"
+            isLoadingMovieDetails = false
+        }
+    }
+    
+    // Show loading state
+    if (isLoadingMovieDetails && movieDetails == null) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF1a1a2e)),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(48.dp),
+                    color = Color(0xFF6366F1),
+                    strokeWidth = 4.dp
+                )
+                Text(
+                    text = "Chargement des détails...",
+                    fontSize = 16.sp,
+                    color = Color.White.copy(alpha = 0.8f)
+                )
+            }
+        }
+        return
+    }
+    
+    // Show error state
+    if (movieDetailsError != null && movieDetails == null) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF1a1a2e)),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.padding(32.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ErrorOutline,
+                    contentDescription = "Error",
+                    modifier = Modifier.size(64.dp),
+                    tint = Color(0xFFFF6B6B)
+                )
+                Text(
+                    text = movieDetailsError ?: "Erreur",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "Impossible de charger les détails du film",
+                    fontSize = 14.sp,
+                    color = Color.White.copy(alpha = 0.7f),
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = { navController.popBackStack() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF6366F1)
+                    )
+                ) {
+                    Text("Retour", color = Color.White)
+                }
+            }
+        }
+        return
+    }
+    
     if (movieDetails != null) {
         val movie = movieDetails!!
         
@@ -196,6 +307,10 @@ fun MovieDetailScreen(
                         },
                         onChatClick = {
                             onChatClick(movie.id, movie.title)
+                        },
+                        onExploreUniverseClick = {
+                            // Navigate to cinematic universe to find cousins
+                            navController.navigate("cinematic_universe/cousins/${movie.id}")
                         }
                     )
                 }
@@ -556,7 +671,8 @@ private fun ActionButtons(
     isFavorite: Boolean,
     onFavoriteClick: () -> Unit,
     onWatchlistClick: () -> Unit,
-    onChatClick: () -> Unit
+    onChatClick: () -> Unit,
+    onExploreUniverseClick: () -> Unit = {}
 ) {
     Row(
         modifier = Modifier
@@ -631,6 +747,29 @@ private fun ActionButtons(
             )
             Text(
                 text = "Chat",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White.copy(alpha = 0.8f)
+            )
+        }
+        
+        // Explore Universe button
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clickable { onExploreUniverseClick() }
+                .padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Explore,
+                contentDescription = "Explore Universe",
+                modifier = Modifier.size(24.dp),
+                tint = Color(0xFF6B4CE5)
+            )
+            Text(
+                text = "Univers",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.8f)
