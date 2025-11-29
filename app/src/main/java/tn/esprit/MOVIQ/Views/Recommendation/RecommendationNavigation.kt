@@ -42,6 +42,7 @@ fun RecommendationNavigation(
         navController = recommendationNavController,
         startDestination = "recommendation_home"
     ) {
+        android.util.Log.d("RecommendationNavigation", "🔧 Building navigation graph...")
         composable("recommendation_home") {
             RecommendationHomeScreen(
                 navController = recommendationNavController,
@@ -232,6 +233,7 @@ fun RecommendationNavigation(
                 navArgument("companyId") { type = NavType.IntType }
             )
         ) { backStackEntry ->
+            android.util.Log.d("RecommendationNavigation", "✅ Route cinematic_universe/company registered")
             val companyId = backStackEntry.arguments?.getInt("companyId")
             val cinematicUniverseViewModel: CinematicUniverseViewModel = viewModel()
             CinematicUniverseScreen(
@@ -247,6 +249,7 @@ fun RecommendationNavigation(
                 navArgument("writerId") { type = NavType.IntType }
             )
         ) { backStackEntry ->
+            android.util.Log.d("RecommendationNavigation", "✅ Route cinematic_universe/writer registered")
             val writerId = backStackEntry.arguments?.getInt("writerId")
             val cinematicUniverseViewModel: CinematicUniverseViewModel = viewModel()
             CinematicUniverseScreen(
@@ -262,6 +265,7 @@ fun RecommendationNavigation(
                 navArgument("movieId") { type = NavType.StringType }
             )
         ) { backStackEntry ->
+            android.util.Log.d("RecommendationNavigation", "✅ Route cinematic_universe/cousins registered")
             val movieId = backStackEntry.arguments?.getString("movieId") ?: ""
             val cinematicUniverseViewModel: CinematicUniverseViewModel = viewModel()
             // Show cinematic universe with cousins for this movie

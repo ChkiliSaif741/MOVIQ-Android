@@ -310,7 +310,18 @@ fun MovieDetailScreen(
                         },
                         onExploreUniverseClick = {
                             // Navigate to cinematic universe to find cousins
-                            navController.navigate("cinematic_universe/cousins/${movie.id}")
+                            try {
+                                val route = "cinematic_universe/cousins/${movie.id}"
+                                android.util.Log.d("MovieDetailScreen", "🌌 Navigating to $route")
+                                
+                                navController.navigate(route) {
+                                    launchSingleTop = true
+                                }
+                            } catch (e: Exception) {
+                                android.util.Log.e("MovieDetailScreen", "❌ Navigation error: ${e.message}")
+                                android.util.Log.e("MovieDetailScreen", "❌ Stack trace: ${e.stackTraceToString()}")
+                                e.printStackTrace()
+                            }
                         }
                     )
                 }

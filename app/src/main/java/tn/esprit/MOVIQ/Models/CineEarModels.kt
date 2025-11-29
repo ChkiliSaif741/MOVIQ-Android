@@ -14,7 +14,8 @@ data class AudioAnalysisResult(
     @SerializedName("psychological_impact") val psychologicalImpact: String?,
     val recommendations: Recommendations?,
     @SerializedName("blind_mode_question") val blindModeQuestion: String?,
-    @SerializedName("social_message") val socialMessage: String?
+    @SerializedName("social_message") val socialMessage: String?,
+    val transcription: String?
 )
 
 data class AudioSignature(

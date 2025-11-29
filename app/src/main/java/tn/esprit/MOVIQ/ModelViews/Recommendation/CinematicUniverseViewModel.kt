@@ -39,7 +39,7 @@ class CinematicUniverseViewModel(
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
     
     // MARK: - View State (Zoom, Pan)
-    private val _zoomLevel = MutableStateFlow(1f)
+    private val _zoomLevel = MutableStateFlow(1.5f) // Zoom initial modéré pour voir tous les nœuds
     val zoomLevel: StateFlow<Float> = _zoomLevel.asStateFlow()
     
     private val _panOffset = MutableStateFlow(Offset.Zero)
@@ -109,12 +109,114 @@ class CinematicUniverseViewModel(
             try {
                 val cousins = recommendationService.findCinematicCousins(movieId, limit)
                 _cinematicCousins.value = cousins
+                
+                // Convert cousins to universe format for display
+                if (cousins != null) {
+                    val universe = convertCousinsToUniverse(cousins)
+                    _universe.value = universe
+                    _zoomLevel.value = 1.5f // Reset zoom to see all nodes
+                }
             } catch (e: Exception) {
                 _errorMessage.value = "Erreur lors de la recherche: ${e.message}"
             } finally {
                 _isLoading.value = false
             }
         }
+    }
+    
+    // MARK: - Convert Cousins to Universe
+    private fun convertCousinsToUniverse(cousins: CinematicCousins): CinematicUniverse {
+        val allMovies = listOf(cousins.sourceMovie) + cousins.cousins
+        val totalMovies = allMovies.size
+        
+        // Create nodes - source movie in center, cousins arranged in a circle
+        val nodes = mutableListOf<UniverseNode>()
+        
+        // Source movie at center (0, 0)
+        val sourceYear = cousins.sourceMovie.releaseDate?.substringBefore("-")?.toIntOrNull()
+        nodes.add(
+            UniverseNode(
+                id = cousins.sourceMovie.id,
+                title = cousins.sourceMovie.title,
+                x = 0.0,
+                y = 0.0,
+                size = 20.0, // Encore plus grand pour le film source
+                rating = cousins.sourceMovie.rating,
+                posterUrl = cousins.sourceMovie.posterUrl,
+                releaseDate = cousins.sourceMovie.releaseDate,
+                genres = cousins.sourceMovie.genre,
+                year = sourceYear
+            )
+        )
+        
+        // Cousins arranged in a circle around the source (rayon réduit pour rapprocher)
+        val radius = 200.0 // Augmenté pour mieux espacer les nœuds
+        val angleStep = 2 * Math.PI / cousins.cousins.size
+        
+        cousins.cousins.forEachIndexed { index, movie ->
+            val angle = index * angleStep
+            val x = radius * Math.cos(angle)
+            val y = radius * Math.sin(angle)
+            val year = movie.releaseDate?.substringBefore("-")?.toIntOrNull()
+            
+            nodes.add(
+                UniverseNode(
+                    id = movie.id,
+                    title = movie.title,
+                    x = x,
+                    y = y,
+                    size = 35.0, // Encore plus grand pour les cousins
+                    rating = movie.rating,
+                    posterUrl = movie.posterUrl,
+                    releaseDate = movie.releaseDate,
+                    genres = movie.genre,
+                    year = year
+                )
+            )
+        }
+        
+        // Create links from source to each cousin
+        val links = cousins.cousins.map { cousin ->
+            UniverseLink(
+                source = cousins.sourceMovie.id,
+                target = cousin.id,
+                type = "cousin",
+                strength = 0.8, // Strong connection
+                sharedGenres = cousins.sourceMovie.genre.intersect(cousin.genre.toSet()).toList()
+            )
+        }
+        
+        // Calculate stats
+        val ratings = allMovies.mapNotNull { it.rating }
+        val averageRating = if (ratings.isNotEmpty()) ratings.average() else 0.0
+        val years = allMovies.mapNotNull { it.releaseDate?.substringBefore("-")?.toIntOrNull() }
+        val minYear = years.minOrNull() ?: 2000
+        val maxYear = years.maxOrNull() ?: 2024
+        
+        val stats = UniverseStats(
+            totalMovies = totalMovies,
+            averageRating = averageRating,
+            yearRange = YearRange(min = minYear, max = maxYear)
+        )
+        
+        // Create clusters based on genres
+        val genreGroups = allMovies.flatMap { movie ->
+            movie.genre.map { genre -> genre to movie.id }
+        }.groupBy { it.first }
+            .map { (genre, pairs) ->
+                UniverseCluster(
+                    genre = genre,
+                    movieIds = pairs.map { it.second }.distinct(),
+                    size = pairs.size
+                )
+            }
+        
+        return CinematicUniverse(
+            nodes = nodes,
+            links = links,
+            clusters = genreGroups,
+            stats = stats
+        )
     }
     
     // MARK: - Node Selection
@@ -137,12 +239,12 @@ class CinematicUniverseViewModel(
     }
     
     fun resetZoom() {
-        _zoomLevel.value = 1f
+        _zoomLevel.value = 1.5f // Reset à un zoom modéré pour voir tous les nœuds
         _panOffset.value = Offset.Zero
     }
     
     fun setZoom(zoom: Float) {
-        _zoomLevel.value = zoom.coerceIn(0.5f, 5f)
+        _zoomLevel.value = zoom.coerceIn(0.5f, 8f) // Augmenté la limite max pour permettre plus de zoom
     }
     
     // MARK: - Pan Controls

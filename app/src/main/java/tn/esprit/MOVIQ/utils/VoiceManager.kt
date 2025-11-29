@@ -170,6 +170,9 @@ class VoiceManager(private val context: Context) : RecognitionListener {
         stopSpeaking()
         
         textToSpeech?.let { tts ->
+            // CRITICAL: Force stop and clear queue to ensure clean state
+            tts.stop()
+            
             // Select English locale based on gender preference
             val englishLocale = when {
                 gender == 1 -> {
@@ -186,7 +189,13 @@ class VoiceManager(private val context: Context) : RecognitionListener {
                 }
             }
             
-            // Set language to English (British preferred)
+            // FORCE language reset - check current language first
+            val currentLangBefore = tts.language
+            if (currentLangBefore?.language != "en") {
+                Log.w("VoiceManager", "⚠️ Language was not English before setting: ${currentLangBefore?.displayLanguage}")
+            }
+            
+            // Set language to English (British preferred) - FORCE it every time
             var result = tts.setLanguage(englishLocale)
             if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
                 Log.w("VoiceManager", "en-GB not available, trying en-US")
@@ -204,6 +213,14 @@ class VoiceManager(private val context: Context) : RecognitionListener {
                 errorMessage = "English language not available on device"
             } else {
                 Log.d("VoiceManager", "✅ Language set successfully: ${tts.language?.displayLanguage}")
+            }
+            
+            // Verify language was actually set (immediate check)
+            val langAfterSet = tts.language
+            if (langAfterSet?.language != "en") {
+                Log.e("VoiceManager", "❌ Language verification failed! Expected 'en', got: ${langAfterSet?.displayLanguage}")
+                // Force reset one more time
+                tts.setLanguage(Locale("en", "GB")) ?: tts.setLanguage(Locale("en", "US")) ?: tts.setLanguage(Locale.ENGLISH)
             }
             
             // Set voice based on gender (Android 6.0+)
@@ -232,6 +249,14 @@ class VoiceManager(private val context: Context) : RecognitionListener {
                             Log.d("VoiceManager", "✅ Voice set to: ${selectedVoice.name} (${selectedVoice.locale})")
                             voiceSetSuccessfully = true
                             
+                            // CRITICAL: Check if language changed after setting voice
+                            val langAfterVoice = tts.language
+                            if (langAfterVoice?.language != "en") {
+                                Log.w("VoiceManager", "⚠️ Language changed after setting voice! Resetting...")
+                                Log.w("VoiceManager", "   Language after voice: ${langAfterVoice?.displayLanguage}")
+                                tts.setLanguage(Locale("en", "GB")) ?: tts.setLanguage(Locale("en", "US")) ?: tts.setLanguage(Locale.ENGLISH)
+                            }
+                            
                             // Verify the voice was actually set
                             val currentVoice = tts.voice
                             if (currentVoice != null) {
@@ -249,6 +274,12 @@ class VoiceManager(private val context: Context) : RecognitionListener {
                             Log.w("VoiceManager", "⚠️ Failed to set voice: ${selectedVoice.name}, result: $setVoiceResult")
                             Log.w("VoiceManager", "   Will continue with default TTS voice")
                             // Continue anyway - TTS will use default voice
+                            // But still check language
+                            val langAfterFailedVoice = tts.language
+                            if (langAfterFailedVoice?.language != "en") {
+                                Log.w("VoiceManager", "⚠️ Language check after failed voice set: ${langAfterFailedVoice?.displayLanguage}")
+                                tts.setLanguage(Locale("en", "GB")) ?: tts.setLanguage(Locale("en", "US")) ?: tts.setLanguage(Locale.ENGLISH)
+                            }
                         }
                     } else {
                         Log.w("VoiceManager", "⚠️ No specific voice found for gender $gender, using default TTS voice")
@@ -258,6 +289,12 @@ class VoiceManager(private val context: Context) : RecognitionListener {
                             Log.d("VoiceManager", "   Default voice: ${defaultVoice.name} (${defaultVoice.locale})")
                         }
                         // Don't set voice - let TTS use default
+                        // But still verify language
+                        val langWithDefaultVoice = tts.language
+                        if (langWithDefaultVoice?.language != "en") {
+                            Log.w("VoiceManager", "⚠️ Language check with default voice: ${langWithDefaultVoice?.displayLanguage}")
+                            tts.setLanguage(Locale("en", "GB")) ?: tts.setLanguage(Locale("en", "US")) ?: tts.setLanguage(Locale.ENGLISH)
+                        }
                     }
                 } catch (e: Exception) {
                     Log.e("VoiceManager", "❌ Exception while setting voice: ${e.message}")
@@ -268,11 +305,24 @@ class VoiceManager(private val context: Context) : RecognitionListener {
                 Log.d("VoiceManager", "⚠️ Android version < 6.0, cannot set specific voice")
             }
             
-            // Verify language is still set correctly after voice selection
+            // CRITICAL: Verify language is still set correctly after voice selection
+            // This is important because setting a voice can sometimes change the language
             val currentLang = tts.language
             if (currentLang?.language != "en") {
                 Log.w("VoiceManager", "⚠️ Language changed after voice selection, resetting to English")
-                tts.setLanguage(Locale("en", "GB")) ?: tts.setLanguage(Locale("en", "US")) ?: tts.setLanguage(Locale.ENGLISH)
+                Log.w("VoiceManager", "   Was: ${currentLang?.displayLanguage}, forcing back to English")
+                var resetResult = tts.setLanguage(Locale("en", "GB"))
+                if (resetResult == TextToSpeech.LANG_MISSING_DATA || resetResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    resetResult = tts.setLanguage(Locale("en", "US"))
+                }
+                if (resetResult == TextToSpeech.LANG_MISSING_DATA || resetResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    resetResult = tts.setLanguage(Locale.ENGLISH)
+                }
+                if (resetResult == TextToSpeech.LANG_MISSING_DATA || resetResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    Log.e("VoiceManager", "❌ Failed to reset language after voice selection!")
+                } else {
+                    Log.d("VoiceManager", "✅ Language reset to: ${tts.language?.displayLanguage}")
+                }
             }
             
             // Set voice parameters based on gender
@@ -305,17 +355,36 @@ class VoiceManager(private val context: Context) : RecognitionListener {
             }
             Log.d("VoiceManager", "   Pitch: $pitch, Rate: 1.0")
             
-            // Final check: ensure language is set
+            // FINAL CHECK: Force language one last time before speaking
+            // This is critical because the language might have changed between checks
             val finalLang = tts.language
             if (finalLang == null || finalLang.language != "en") {
-                Log.w("VoiceManager", "⚠️ WARNING: Language is not English! Current: ${finalLang?.displayLanguage}")
-                // Try one more time to set English
-                val langResult = tts.setLanguage(Locale.ENGLISH) ?: tts.setLanguage(Locale.getDefault())
-                if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    Log.e("VoiceManager", "❌ CRITICAL: Cannot set any language!")
-                } else {
-                    Log.d("VoiceManager", "✅ Language reset to: ${tts.language?.displayLanguage}")
+                Log.e("VoiceManager", "❌ CRITICAL WARNING: Language is not English before speaking!")
+                Log.e("VoiceManager", "   Current: ${finalLang?.displayLanguage} (${finalLang})")
+                // Force reset one more time with all options
+                var finalResetResult = tts.setLanguage(Locale("en", "GB"))
+                if (finalResetResult == TextToSpeech.LANG_MISSING_DATA || finalResetResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    finalResetResult = tts.setLanguage(Locale("en", "US"))
                 }
+                if (finalResetResult == TextToSpeech.LANG_MISSING_DATA || finalResetResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    finalResetResult = tts.setLanguage(Locale.ENGLISH)
+                }
+                if (finalResetResult == TextToSpeech.LANG_MISSING_DATA || finalResetResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    Log.e("VoiceManager", "❌ CRITICAL: Cannot set any English language! Aborting speak.")
+                    errorMessage = "Cannot set English language for speech"
+                    return
+                } else {
+                    Log.d("VoiceManager", "✅ Language force-reset to: ${tts.language?.displayLanguage}")
+                }
+            }
+            
+            // One more verification after final reset
+            val verifiedLang = tts.language
+            if (verifiedLang?.language != "en") {
+                Log.e("VoiceManager", "❌ FATAL: Language verification failed even after reset!")
+                Log.e("VoiceManager", "   Current language: ${verifiedLang?.displayLanguage}")
+                errorMessage = "Language verification failed"
+                return
             }
             
             val speakResult = tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
@@ -454,7 +523,15 @@ class VoiceManager(private val context: Context) : RecognitionListener {
     }
     
     fun stopSpeaking() {
-        textToSpeech?.stop()
+        textToSpeech?.let { tts ->
+            // Force stop and clear queue
+            tts.stop()
+            // Small delay to ensure TTS is fully stopped before next operation
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                // Ensure it's still stopped
+                tts.stop()
+            }, 50)
+        }
         isSpeaking = false
         Log.d("VoiceManager", "🔇 Stopped speaking")
     }

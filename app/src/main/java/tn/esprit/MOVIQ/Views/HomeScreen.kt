@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import io.ktor.client.HttpClient
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
 import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
+import tn.esprit.MOVIQ.ModelViews.Recommendation.CinematicUniverseViewModel
 import tn.esprit.MOVIQ.services.RecommendationService
 import tn.esprit.MOVIQ.ui.theme.previewColor
 import tn.esprit.MOVIQ.utils.KtorConfig
@@ -244,6 +245,52 @@ fun HomeScreen(
             AdvancedSearchScreen(
                 navController = recommendationNavController,
                 viewModel = advancedSearchViewModel
+            )
+        }
+        
+        // 🌌 Cinematic Universe Explorer Routes
+        composable(
+            route = "cinematic_universe/company/{companyId}",
+            arguments = listOf(
+                navArgument("companyId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val companyId = backStackEntry.arguments?.getInt("companyId")
+            val cinematicUniverseViewModel: CinematicUniverseViewModel = viewModel()
+            CinematicUniverseScreen(
+                navController = recommendationNavController,
+                companyId = companyId,
+                viewModel = cinematicUniverseViewModel
+            )
+        }
+        
+        composable(
+            route = "cinematic_universe/writer/{writerId}",
+            arguments = listOf(
+                navArgument("writerId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val writerId = backStackEntry.arguments?.getInt("writerId")
+            val cinematicUniverseViewModel: CinematicUniverseViewModel = viewModel()
+            CinematicUniverseScreen(
+                navController = recommendationNavController,
+                writerId = writerId,
+                viewModel = cinematicUniverseViewModel
+            )
+        }
+        
+        composable(
+            route = "cinematic_universe/cousins/{movieId}",
+            arguments = listOf(
+                navArgument("movieId") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            val movieId = backStackEntry.arguments?.getString("movieId") ?: ""
+            val cinematicUniverseViewModel: CinematicUniverseViewModel = viewModel()
+            CinematicUniverseScreen(
+                navController = recommendationNavController,
+                movieId = movieId,
+                viewModel = cinematicUniverseViewModel
             )
         }
         
