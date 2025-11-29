@@ -9,23 +9,24 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.Models.AiCharacter
-import tn.esprit.MOVIQ.Models.Community.MovieSearchResult
 import tn.esprit.MOVIQ.Models.CreateAiCharacterRequest
+import tn.esprit.MOVIQ.Models.TvdbCharacterResult
+import tn.esprit.MOVIQ.Models.TvdbMediaResult
 import tn.esprit.MOVIQ.services.AiCharacterService
-import tn.esprit.MOVIQ.services.PostIntelligenceService
+import tn.esprit.MOVIQ.services.TvdbService
 
 class AiCreateCharacterViewModel(
     private val aiCharacterService: AiCharacterService = AiCharacterService.shared,
-    private val intelligenceService: PostIntelligenceService = PostIntelligenceService.shared
+    private val tvdbService: TvdbService = TvdbService.shared
 ) : ViewModel() {
 
     var movieSearchQuery by mutableStateOf("")
         private set
 
-    var movieSearchResults by mutableStateOf<List<MovieSearchResult>>(emptyList())
+    var movieSearchResults by mutableStateOf<List<TvdbMediaResult>>(emptyList())
         private set
 
-    var selectedMovie by mutableStateOf<MovieSearchResult?>(null)
+    var selectedMovie by mutableStateOf<TvdbMediaResult?>(null)
         private set
 
     var isSearchingMovies by mutableStateOf(false)
@@ -34,8 +35,16 @@ class AiCreateCharacterViewModel(
     var showMovieDropdown by mutableStateOf(false)
         private set
 
-    var characterName by mutableStateOf("")
+    var characters by mutableStateOf<List<TvdbCharacterResult>>(emptyList())
         private set
+
+    var selectedCharacter by mutableStateOf<TvdbCharacterResult?>(null)
+        private set
+
+    var isLoadingCharacters by mutableStateOf(false)
+        private set
+
+    var showCharacterDropdown by mutableStateOf(false)
 
     var isCreating by mutableStateOf(false)
         private set
@@ -63,8 +72,10 @@ class AiCreateCharacterViewModel(
 
     private suspend fun searchMovies(query: String) {
         isSearchingMovies = true
+        errorMessage = null
         try {
-            movieSearchResults = intelligenceService.searchMovies(query)
+            val results = tvdbService.search(query)
+            movieSearchResults = results.take(4)
             showMovieDropdown = movieSearchResults.isNotEmpty()
         } catch (e: Exception) {
             errorMessage = e.message
@@ -75,11 +86,18 @@ class AiCreateCharacterViewModel(
         }
     }
 
-    fun selectMovie(movie: MovieSearchResult) {
+    fun selectMovie(movie: TvdbMediaResult) {
         selectedMovie = movie
-        movieSearchQuery = movie.title
+        movieSearchQuery = movie.name
         showMovieDropdown = false
         movieSearchResults = emptyList()
+        characters = emptyList()
+        selectedCharacter = null
+        showCharacterDropdown = false
+        
+        viewModelScope.launch {
+            loadCharacters(movie)
+        }
     }
 
     fun clearMovieSelection() {
@@ -87,19 +105,44 @@ class AiCreateCharacterViewModel(
         movieSearchQuery = ""
         showMovieDropdown = false
         movieSearchResults = emptyList()
+        characters = emptyList()
+        selectedCharacter = null
+        showCharacterDropdown = false
     }
 
-    fun onCharacterNameChange(value: String) {
-        characterName = value
+    fun selectCharacter(character: TvdbCharacterResult) {
+        selectedCharacter = character
+        showCharacterDropdown = false
+    }
+
+    private suspend fun loadCharacters(media: TvdbMediaResult) {
+        isLoadingCharacters = true
+        try {
+            val typeParam = when (media.type?.lowercase()) {
+                "series", "show", "tv" -> "series"
+                else -> "movies"
+            }
+            characters = tvdbService.getCharacters(typeParam, media.id)
+            showCharacterDropdown = characters.isNotEmpty()
+        } catch (e: Exception) {
+            errorMessage = e.message
+            characters = emptyList()
+            showCharacterDropdown = false
+        } finally {
+            isLoadingCharacters = false
+        }
     }
 
     val canCreate: Boolean
-        get() = selectedMovie != null && characterName.trim().isNotEmpty() && !isCreating
+        get() = selectedMovie != null && selectedCharacter != null && !isCreating
+
+    val heroImageUrl: String?
+        get() = selectedCharacter?.image ?: selectedMovie?.poster
 
     fun createCharacter(onSuccess: (AiCharacter) -> Unit) {
         val movie = selectedMovie ?: return
-        val name = characterName.trim()
-        if (name.isEmpty()) return
+        val character = selectedCharacter ?: return
+        val name = character.name ?: "Unknown Character"
 
         viewModelScope.launch {
             try {
@@ -107,11 +150,14 @@ class AiCreateCharacterViewModel(
                 errorMessage = null
                 val request = CreateAiCharacterRequest(
                     name = name,
-                    sourceMedia = movie.title,
-                    tmdbId = movie.id
+                    sourceMedia = movie.name,
+                    tmdbId = 0,
+                    tvdbCharacterId = character.id,
+                    avatarSourceUrl = character.image,
+                    mediaType = movie.type
                 )
-                val character = aiCharacterService.createCharacter(request)
-                onSuccess(character)
+                val createdCharacter = aiCharacterService.createCharacter(request)
+                onSuccess(createdCharacter)
             } catch (e: Exception) {
                 errorMessage = e.message
             } finally {

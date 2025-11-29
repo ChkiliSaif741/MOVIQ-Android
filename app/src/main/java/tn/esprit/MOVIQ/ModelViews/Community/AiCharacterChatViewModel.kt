@@ -7,16 +7,26 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import tn.esprit.MOVIQ.Models.AiCharacter
 import tn.esprit.MOVIQ.Models.AiCharacterChatMessage
+import tn.esprit.MOVIQ.Models.UserProfile
 import tn.esprit.MOVIQ.services.AiCharacterService
 import tn.esprit.MOVIQ.services.AiCharacterSocketManager
+import tn.esprit.MOVIQ.services.UserService
 import tn.esprit.MOVIQ.utils.KtorConfig
 
 class AiCharacterChatViewModel(
-    private val service: AiCharacterService = AiCharacterService.shared
+    private val service: AiCharacterService = AiCharacterService.shared,
+    private val userService: UserService = UserService()
 ) : ViewModel() {
 
     var messages by mutableStateOf<List<AiCharacterChatMessage>>(emptyList())
+        private set
+
+    var character by mutableStateOf<AiCharacter?>(null)
+        private set
+
+    var currentUser by mutableStateOf<UserProfile?>(null)
         private set
 
     var isTyping by mutableStateOf(false)
@@ -35,61 +45,73 @@ class AiCharacterChatViewModel(
     fun initialize(characterId: String) {
         if (this.characterId == characterId && messages.isNotEmpty()) return
         this.characterId = characterId
-        loadHistory(characterId)
-        connectSocket(characterId)
-    }
-
-    private fun loadHistory(characterId: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                isLoadingHistory = true
-                errorMessage = null
-                val history = service.getChatWithCharacter(characterId)
-                messages = history.messages
-            } catch (e: Exception) {
-                errorMessage = e.message
-            } finally {
-                isLoadingHistory = false
-            }
+        
+        viewModelScope.launch {
+            fetchCurrentUser()
+            loadHistory(characterId)
+            connectSocket(characterId)
         }
     }
 
-    private fun connectSocket(characterId: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val token = KtorConfig.tokenManager?.getAccessToken()
-                if (token.isNullOrBlank()) {
-                    errorMessage = "Not authenticated"
-                    return@launch
-                }
-
-                AiCharacterSocketManager.connect(
-                    token = token,
-                    onMessageReceived = { incomingCharacterId, content ->
-                        if (incomingCharacterId != characterId) return@connect
-                        viewModelScope.launch(Dispatchers.Main) {
-                            val msg = AiCharacterChatMessage(
-                                id = "assistant-${System.currentTimeMillis()}",
-                                role = "assistant",
-                                content = content,
-                                createdAt = System.currentTimeMillis().toString()
-                            )
-                            isTyping = false
-                            messages = messages + msg
-                        }
-                    },
-                    onConnected = {
-                        // No-op for now
-                    },
-                    onError = { error ->
-                        viewModelScope.launch(Dispatchers.Main) {
-                            errorMessage = error
-                        }
-                    }
-                )
-            } catch (e: Exception) {
-                errorMessage = e.message
+    private suspend fun fetchCurrentUser() {
+        try {
+            val token = KtorConfig.tokenManager?.getAccessToken()
+            if (!token.isNullOrBlank()) {
+                currentUser = userService.getUserProfile(token)
             }
+        } catch (e: Exception) {
+            println("Failed to fetch user profile: ${e.message}")
+        }
+    }
+
+    private suspend fun loadHistory(characterId: String) {
+        isLoadingHistory = true
+        errorMessage = null
+        try {
+            val history = service.getChatWithCharacter(characterId)
+            messages = history.messages
+            character = history.character
+        } catch (e: Exception) {
+            errorMessage = e.message
+        } finally {
+            isLoadingHistory = false
+        }
+    }
+
+    private suspend fun connectSocket(characterId: String) {
+        try {
+            val token = KtorConfig.tokenManager?.getAccessToken()
+            if (token.isNullOrBlank()) {
+                errorMessage = "Not authenticated"
+                return
+            }
+
+            AiCharacterSocketManager.connect(
+                token = token,
+                onMessageReceived = { incomingCharacterId, content ->
+                    if (incomingCharacterId != characterId) return@connect
+                    viewModelScope.launch(Dispatchers.Main) {
+                        val msg = AiCharacterChatMessage(
+                            id = "assistant-${System.currentTimeMillis()}",
+                            role = "assistant",
+                            content = content,
+                            createdAt = System.currentTimeMillis().toString()
+                        )
+                        isTyping = false
+                        messages = messages + msg
+                    }
+                },
+                onConnected = {
+                    // No-op for now
+                },
+                onError = { error ->
+                    viewModelScope.launch(Dispatchers.Main) {
+                        errorMessage = error
+                    }
+                }
+            )
+        } catch (e: Exception) {
+            errorMessage = e.message
         }
     }
 
