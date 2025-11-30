@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
@@ -28,6 +29,7 @@ import tn.esprit.MOVIQ.Models.Watchlist
 import tn.esprit.MOVIQ.ModelViews.Recommendation.WatchlistViewModel
 import tn.esprit.MOVIQ.services.RecommendationService
 import tn.esprit.MOVIQ.utils.ViewModelFactory
+import tn.esprit.MOVIQ.utils.TokenManager
 import io.ktor.client.HttpClient
 import tn.esprit.MOVIQ.utils.KtorConfig
 
@@ -37,7 +39,9 @@ fun WatchlistScreen(
     navController: NavController,
     httpClient: HttpClient = KtorConfig.client
 ) {
-    val factory = ViewModelFactory(httpClient)
+    val context = LocalContext.current
+    val tokenManager = remember { TokenManager(context) }
+    val factory = ViewModelFactory(httpClient, tokenManager)
     val viewModel: WatchlistViewModel = viewModel(factory = factory)
     var showCreateDialog by remember { mutableStateOf(false) }
     
@@ -276,7 +280,7 @@ private fun WatchlistCard(
                         showDeleteAlert = false
                     }
                 ) {
-                    Text("Supprimer", color = Color.Red)
+                    Text("Delete", color = Color.Red)
                 }
             },
             dismissButton = {

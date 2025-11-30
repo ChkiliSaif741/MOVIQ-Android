@@ -37,8 +37,19 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.ModelViews.AppViewModel
 import tn.esprit.MOVIQ.ModelViews.handleGoogleAuthCallback
+import tn.esprit.MOVIQ.Views.Community.CommunityArticleDetailScreen
+import tn.esprit.MOVIQ.services.AuthService
+import tn.esprit.MOVIQ.services.UserService
+import tn.esprit.MOVIQ.utils.GoogleAuthHelper
 import tn.esprit.MOVIQ.Views.Community.CommunityFeedView
+import tn.esprit.MOVIQ.Views.Community.CommunityHubView
+import tn.esprit.MOVIQ.Views.Community.CommunityNewsScreen
 import tn.esprit.MOVIQ.Views.Community.PostDetailView
+import tn.esprit.MOVIQ.Views.Community.QuoteDetectorScreen
+import tn.esprit.MOVIQ.Views.Community.SeriesRecapScreen
+import tn.esprit.MOVIQ.Views.Community.AiCharacterHubScreen
+import tn.esprit.MOVIQ.Views.Community.AiCharacterChatScreen
+import tn.esprit.MOVIQ.Views.Community.AiCreateCharacterScreen
 import tn.esprit.MOVIQ.Views.DiscoverScreen
 import tn.esprit.MOVIQ.Views.EditProfileScreen
 import tn.esprit.MOVIQ.Views.ForgotPasswordScreen
@@ -179,7 +190,6 @@ class MainActivity : ComponentActivity() {
                                     }
                                 )
                             }
-
                             composable("improvedOnboarding") {
                                 showBottomBar = false
                                 showTopBar = false
@@ -194,21 +204,18 @@ class MainActivity : ComponentActivity() {
                                     }
                                 )
                             }
-
                             composable("register") {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
                                 SignUpScreen(navController)
                             }
-
                             composable("forgot-password") {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
                                 ForgotPasswordScreen(navController)
                             }
-
                             composable(
                                 route = "verify-code/{contact}/{isEmail}",
                                 arguments = listOf(
@@ -219,38 +226,32 @@ class MainActivity : ComponentActivity() {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = true
-
                                 val contact = entry.arguments?.getString("contact") ?: ""
                                 val isEmail = entry.arguments?.getBoolean("isEmail") ?: true
                                 VerifyCodeScreen(navController, contact, isEmail)
                             }
-
                             composable("reset-password") {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
                                 ResetPasswordScreen(navController)
                             }
-
                             composable("login") {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
                                 LoginScreen(navController, appViewModel)
                             }
-
                             composable("googleAuth") {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
                                 GoogleAuthWebView(
                                     navController = navController,
-                                    authUrl = GoogleAuthHelper.getGoogleAuthUrl(),
+                                    authUrl = tn.esprit.MOVIQ.utils.GoogleAuthHelper.getGoogleAuthUrl(),
                                     appViewModel = appViewModel
                                 )
                             }
-
-                            // ✅ Home
                             composable("home") {
                                 showBottomBar = true
                                 showTopBar = false
@@ -266,7 +267,6 @@ class MainActivity : ComponentActivity() {
                                 val username = entry.arguments?.getString("username") ?: ""
                                 OnboardingScreen(navController, username, appViewModel)
                             }
-
                             composable(
                                 route = "welcome/{username}/{gender}/{date}/{bio}",
                                 arguments = listOf(
@@ -279,7 +279,6 @@ class MainActivity : ComponentActivity() {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
-
                                 val username = entry.arguments?.getString("username") ?: ""
                                 val gender = entry.arguments?.getString("gender") ?: ""
                                 val date = entry.arguments?.getString("date") ?: ""
@@ -296,15 +295,12 @@ class MainActivity : ComponentActivity() {
                                 showAnimatedBack = false
                                 ProfileScreen(navController, appViewModel)
                             }
-
                             composable("edit-profile") {
                                 showBottomBar = true
                                 showTopBar = false
                                 showAnimatedBack = false
                                 EditProfileScreen(navController, appViewModel)
                             }
-
-                            // ✅ Discover
                             composable("Discover") {
                                 showBottomBar = true
                                 showTopBar = false
@@ -317,9 +313,65 @@ class MainActivity : ComponentActivity() {
                                 showBottomBar = true
                                 showTopBar = false
                                 showAnimatedBack = false
+                                CommunityHubView(navController)
+                            }
+                            composable("CommunityFeed") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
                                 CommunityFeedView(navController)
                             }
-
+                            composable("CommunityNews") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                CommunityNewsScreen(navController)
+                            }
+                            composable("SeriesRecaps") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                SeriesRecapScreen(navController)
+                            }
+                            composable("QuoteDetector") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                QuoteDetectorScreen(navController)
+                            }
+                            composable("AiCharacterHub") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                AiCharacterHubScreen(navController)
+                            }
+                            composable(
+                                route = "AiCharacterChat/{characterId}",
+                                arguments = listOf(navArgument("characterId") { type = NavType.StringType })
+                            ) { entry ->
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                val characterId = entry.arguments?.getString("characterId") ?: ""
+                                AiCharacterChatScreen(navController, characterId)
+                            }
+                            composable("CreateAiCharacter") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                AiCreateCharacterScreen(navController)
+                            }
+                            composable(
+                                route = "CommunityNewsDetail/{link}",
+                                arguments = listOf(navArgument("link") { type = NavType.StringType })
+                            ) { entry ->
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                val encodedLink = entry.arguments?.getString("link") ?: ""
+                                val articleLink = java.net.URLDecoder.decode(encodedLink, "UTF-8")
+                                CommunityArticleDetailScreen(navController, articleLink)
+                            }
                             composable(
                                 route = "post/{postId}",
                                 arguments = listOf(navArgument("postId") { type = NavType.StringType })
@@ -374,7 +426,6 @@ class MainActivity : ComponentActivity() {
                                     navArgument("category") { type = NavType.StringType }
                                 )
                             ) { backStackEntry ->
-
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false

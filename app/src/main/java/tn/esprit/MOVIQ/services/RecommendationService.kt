@@ -3,6 +3,7 @@ package tn.esprit.MOVIQ.services
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tn.esprit.MOVIQ.Models.*
+import tn.esprit.MOVIQ.Models.RottenTomatoesData
 import tn.esprit.MOVIQ.utils.KtorConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -107,7 +108,7 @@ class RecommendationService(private val httpClient: HttpClient) {
     }
     
     // MARK: - Get Personalized Recommendations Advanced
-    suspend fun getPersonalizedRecommendations(limit: Int = 5): List<Movie> = withContext(Dispatchers.IO) {
+    suspend fun getPersonalizedRecommendations(limit: Int = 20): List<Movie> = withContext(Dispatchers.IO) {
         try {
             val response = httpClient.get("$apiBaseURL/api/recommendations/personalized/advanced?limit=$limit")
             
@@ -144,6 +145,19 @@ class RecommendationService(private val httpClient: HttpClient) {
         }
     }
     
+    // MARK: - Get Movies by Country
+    suspend fun getMoviesByCountry(country: String, limit: Int = 10): List<Movie> = withContext(Dispatchers.IO) {
+        try {
+            val encodedCountry = java.net.URLEncoder.encode(country, "UTF-8")
+            val response = httpClient.get("$apiBaseURL/api/recommendations/movies/by-country?country=$encodedCountry&limit=$limit")
+            
+            response.body<List<Movie>>()
+        } catch (e: Exception) {
+            println("❌ Error fetching movies by country: ${e.message}")
+            emptyList()
+        }
+    }
+    
     // MARK: - Get Similar Movies
     suspend fun getSimilarMovies(movieId: String, limit: Int = 10): List<Movie> = withContext(Dispatchers.IO) {
         try {
@@ -165,6 +179,72 @@ class RecommendationService(private val httpClient: HttpClient) {
         } catch (e: Exception) {
             println("❌ Error fetching movie details: ${e.message}")
             null
+        }
+    }
+    
+    // MARK: - Get Watch Providers
+    suspend fun getWatchProviders(movieId: String): WatchProvidersResponse? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/watch-providers/$movieId")
+            val result = response.body<WatchProvidersResponse>()
+            android.util.Log.d("WatchProviders", "🎬 Watch providers for movie $movieId: rent=${result.rent.size}, buy=${result.buy.size}, flatrate=${result.flatrate.size}")
+            if (result.rent.isNotEmpty()) {
+                result.rent.forEach { provider ->
+                    android.util.Log.d("WatchProviders", "  Rent: ${provider.name} - price=${provider.price}, currency=${provider.currency}, formatted=${provider.formattedPrice}, displayPrice=${provider.displayPrice}")
+                }
+            }
+            if (result.buy.isNotEmpty()) {
+                result.buy.forEach { provider ->
+                    android.util.Log.d("WatchProviders", "  Buy: ${provider.name} - price=${provider.price}, currency=${provider.currency}, formatted=${provider.formattedPrice}, displayPrice=${provider.displayPrice}")
+                }
+            }
+            result
+        } catch (e: Exception) {
+            android.util.Log.e("WatchProviders", "❌ Error fetching watch providers: ${e.message}")
+            null
+        }
+    }
+    
+    // MARK: - Get Rotten Tomatoes Reviews
+    suspend fun getRottenTomatoesReviews(movieTitle: String, year: Int? = null): RottenTomatoesData? = withContext(Dispatchers.IO) {
+        try {
+            val encodedTitle = java.net.URLEncoder.encode(movieTitle, "UTF-8")
+            val yearParam = if (year != null) "&year=$year" else ""
+            val endpoint = "$apiBaseURL/api/recommendations/reviews/rotten-tomatoes?movieTitle=$encodedTitle$yearParam"
+            
+            val response = httpClient.get(endpoint)
+            val result = response.body<RottenTomatoesData>()
+            android.util.Log.d("RottenTomatoes", "✅ Loaded RT reviews for \"$movieTitle\": Critics=${result.rottenTomatoesScore}%, Audience=${result.audienceScore}%, Reviews=${result.reviews.size}")
+            result
+        } catch (e: Exception) {
+            android.util.Log.e("RottenTomatoes", "❌ Error fetching Rotten Tomatoes reviews: ${e.message}")
+            null
+        }
+    }
+    
+    // MARK: - Get Movie Videos/Trailers
+    suspend fun getMovieVideos(movieId: String): MovieVideosResponse? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/videos/$movieId")
+            val result = response.body<MovieVideosResponse>()
+            android.util.Log.d("MovieVideos", "✅ Loaded videos for movie $movieId: ${result.videos.size} videos, ${result.trailers.size} trailers")
+            result
+        } catch (e: Exception) {
+            android.util.Log.e("MovieVideos", "❌ Error fetching movie videos: ${e.message}")
+            null
+        }
+    }
+    
+    // MARK: - Get Daily Trailers
+    suspend fun getDailyTrailers(limit: Int = 10): List<DailyTrailer> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/trailers/daily?limit=$limit")
+            val result = response.body<List<DailyTrailer>>()
+            android.util.Log.d("DailyTrailers", "✅ Loaded ${result.size} daily trailers")
+            result
+        } catch (e: Exception) {
+            android.util.Log.e("DailyTrailers", "❌ Error fetching daily trailers: ${e.message}")
+            emptyList()
         }
     }
     
@@ -220,6 +300,78 @@ class RecommendationService(private val httpClient: HttpClient) {
         } catch (e: Exception) {
             println("❌ Error analyzing image: ${e.message}")
             throw e
+        }
+    }
+    
+    // MARK: - Detect Film Subjects with Gemini
+    suspend fun detectFilmSubjects(
+        imageData: String,
+        mimeType: String = "image/jpeg"
+    ): tn.esprit.MOVIQ.ModelViews.Recommendation.GeminiFilmDetectionResult = withContext(Dispatchers.IO) {
+        try {
+            val request = mapOf(
+                "imageData" to imageData,
+                "mimeType" to mimeType
+            )
+            
+            val response = httpClient.post("$apiBaseURL/api/vision/gemini/detect-film-subjects") {
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+            
+            response.body<tn.esprit.MOVIQ.ModelViews.Recommendation.GeminiFilmDetectionResult>()
+        } catch (e: Exception) {
+            println("❌ Error detecting film subjects: ${e.message}")
+            throw e
+        }
+    }
+    
+    // MARK: - Search Movies by Title
+    suspend fun searchMoviesByTitle(movieTitle: String, limit: Int = 50): List<Movie> = withContext(Dispatchers.IO) {
+        try {
+            // Get trending movies and filter by title similarity
+            val allMovies = getTrendingMovies(timeframe = "week", limit = limit)
+            
+            // Simple title matching
+            val searchTitleLower = movieTitle.lowercase()
+            val keyWords = searchTitleLower
+                .replace(Regex("[0-9]"), "")
+                .replace(Regex("[^a-z ]"), "")
+                .trim()
+                .split(" ")
+                .filter { it.length > 2 }
+            
+            val moviesWithScores = allMovies.mapNotNull { movie ->
+                val movieTitleLower = movie.title.lowercase()
+                var score = 0.0
+                
+                // Exact match
+                if (movieTitleLower.contains(searchTitleLower) || searchTitleLower.contains(movieTitleLower)) {
+                    score = 1.0
+                } else {
+                    // Keyword matching
+                    var matchingWords = 0
+                    for (keyword in keyWords) {
+                        if (movieTitleLower.contains(keyword)) {
+                            matchingWords++
+                        }
+                    }
+                    if (keyWords.isNotEmpty()) {
+                        score = matchingWords.toDouble() / keyWords.size
+                    }
+                }
+                
+                if (score > 0.5) {
+                    movie to score
+                } else {
+                    null
+                }
+            }.sortedByDescending { it.second }
+            
+            moviesWithScores.take(1).map { it.first }
+        } catch (e: Exception) {
+            println("❌ Error searching movies by title: ${e.message}")
+            emptyList()
         }
     }
     
@@ -372,9 +524,10 @@ class RecommendationService(private val httpClient: HttpClient) {
         }
     }
     
-    suspend fun addMovieToWatchlist(request: AddToWatchlistRequest): Watchlist = withContext(Dispatchers.IO) {
+    suspend fun addMovieToWatchlist(token: String, request: AddToWatchlistRequest): Watchlist = withContext(Dispatchers.IO) {
         try {
             val response = httpClient.post("$apiBaseURL/api/recommendations/watchlist/add") {
+                header("Authorization", "Bearer $token")
                 contentType(ContentType.Application.Json)
                 setBody(request)
             }

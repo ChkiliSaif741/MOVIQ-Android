@@ -2,17 +2,22 @@ package tn.esprit.MOVIQ.Models
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import com.google.gson.annotations.SerializedName
 
 @Serializable
 data class CastMember(
     val id: Int,
     val name: String,
     val character: String,
-    @SerialName("profile_path")
+    @SerialName("profilePath")
+    @SerializedName("profilePath")
     val profilePath: String? = null
 ) {
     val profileUrl: String?
-        get() = profilePath?.let { "https://image.tmdb.org/t/p/w185$it" }
+        get() = profilePath?.let { path ->
+            val cleanPath = if (path.startsWith("/")) path else "/$path"
+            "https://image.tmdb.org/t/p/w185$cleanPath"
+        }
     
     val initials: String
         get() {
@@ -42,21 +47,30 @@ data class Movie(
     val synopsis: String? = null,
     val genre: List<String> = emptyList(),
     val duration: Int = 120,
+    @SerializedName("releaseDate")
     val releaseDate: String? = null,
+    @SerializedName("posterUrl")
     val posterUrl: String? = null,
+    @SerializedName("backdropUrl")
     val backdropUrl: String? = null,
     val rating: Double = 0.0,
     val actors: List<String>? = null,
     val director: String? = null,
+    @SerializedName("tmdbId")
     val tmdbId: Int? = null,
+    @SerializedName("trailerUrl")
     val trailerUrl: String? = null,
     val cast: List<CastMember>? = null,
+    @SerializedName("originalLanguage")
     val originalLanguage: String = "en",
     val language: String? = null,
     val budget: String? = null,
     val revenue: Int? = null,
+    @SerializedName("dominantColor")
     val dominantColor: String? = null,
+    @SerializedName("recommendationReason")
     val recommendationReason: String? = null,
+    @SerializedName("relevanceScore")
     val relevanceScore: Int? = null
 ) {
     val overview: String
@@ -241,4 +255,231 @@ data class AddToWatchlistRequest(
 data class RemoveFromWatchlistRequest(
     val movieId: String,
     val watchlistId: String
+)
+
+@Serializable
+data class WatchProvider(
+    @SerialName("provider_id")
+    @SerializedName("provider_id")
+    val id: Int,
+    @SerialName("provider_name")
+    @SerializedName("provider_name")
+    val name: String,
+    @SerialName("logo_path")
+    @SerializedName("logo_path")
+    val logoPath: String? = null,
+    val link: String? = null,
+    @SerialName("display_priority")
+    @SerializedName("display_priority")
+    val displayPriority: Int? = null,
+    val price: String? = null,
+    val currency: String? = null,
+    @SerialName("formattedPrice")
+    @SerializedName("formattedPrice")
+    val formattedPrice: String? = null
+) {
+    val logoUrl: String?
+        get() = logoPath?.let { "https://image.tmdb.org/t/p/w300$it" }
+    
+    // Get platform-specific link (points to JustWatch which shows prices)
+    val platformLink: String?
+        get() = link
+    
+    // Display price if available
+    val displayPrice: String?
+        get() {
+            // Try formattedPrice first (should have $ symbol already)
+            if (!formattedPrice.isNullOrEmpty() && formattedPrice != "null") {
+                return formattedPrice
+            }
+            
+            // Build from price + currency if formattedPrice is empty
+            if (!price.isNullOrEmpty() && price != "null" && !currency.isNullOrEmpty() && currency != "null") {
+                val symbol = if (currency == "USD") "$" else currency
+                    return "$symbol$price"
+            }
+            
+            return null
+        }
+    
+    // Deep link URLs for popular platforms
+    fun getDeepLinkUrl(): String? {
+        val providerDeepLinks = mapOf(
+            "Netflix" to "nflx://",
+            "Disney Plus" to "disneyplus://",
+            "Amazon Prime Video" to "intent://play/",
+            "Hulu" to "hulu://",
+            "HBO Max" to "hbomax://",
+            "Apple TV Plus" to "tv.apple.com",
+            "Paramount Plus" to "paramountplus://",
+            "Peacock" to "peacocktv://"
+        )
+        
+        for ((providerName, deepLink) in providerDeepLinks) {
+            if (name.contains(providerName)) {
+                return deepLink
+            }
+        }
+        
+        return null
+    }
+}
+
+@Serializable
+data class WatchProvidersResponse(
+    val flatrate: List<WatchProvider> = emptyList(),
+    val rent: List<WatchProvider> = emptyList(),
+    val buy: List<WatchProvider> = emptyList(),
+    val link: String? = null,
+    @SerialName("allRegions")
+    @SerializedName("allRegions")
+    val allRegions: Map<String, WatchProviderRegion>? = null
+)
+
+@Serializable
+data class WatchProviderRegion(
+    val link: String? = null,
+    val flatrate: List<WatchProvider>? = null,
+    val rent: List<WatchProvider>? = null,
+    val buy: List<WatchProvider>? = null
+)
+
+@Serializable
+data class RottenTomatoesReview(
+    @SerialName("criticName")
+    @SerializedName("criticName")
+    val criticName: String,
+    @SerialName("criticSource")
+    @SerializedName("criticSource")
+    val criticSource: String,
+    @SerialName("rating")
+    @SerializedName("rating")
+    val rating: String = "",
+    @SerialName("reviewText")
+    @SerializedName("reviewText")
+    val reviewText: String,
+    @SerialName("url")
+    @SerializedName("url")
+    val url: String? = null,
+    @SerialName("date")
+    @SerializedName("date")
+    val date: String? = null,
+    @SerialName("isFresh")
+    @SerializedName("isFresh")
+    val isFresh: Boolean? = true
+)
+
+@Serializable
+data class RottenTomatoesData(
+    @SerialName("rottenTomatoesScore")
+    @SerializedName("rottenTomatoesScore")
+    val rottenTomatoesScore: Int = 0,
+    @SerialName("audienceScore")
+    @SerializedName("audienceScore")
+    val audienceScore: Int = 0,
+    @SerialName("reviews")
+    @SerializedName("reviews")
+    val reviews: List<RottenTomatoesReview> = emptyList(),
+    @SerialName("url")
+    @SerializedName("url")
+    val url: String = "",
+    @SerialName("consensus")
+    @SerializedName("consensus")
+    val consensus: String? = null,
+    @SerialName("totalReviewsCount")
+    @SerializedName("totalReviewsCount")
+    val totalReviewsCount: Int? = null
+)
+
+@Serializable
+data class MovieVideo(
+    @SerialName("id")
+    @SerializedName("id")
+    val id: String,
+    @SerialName("key")
+    @SerializedName("key")
+    val key: String,
+    @SerialName("name")
+    @SerializedName("name")
+    val name: String,
+    @SerialName("site")
+    @SerializedName("site")
+    val site: String = "YouTube",
+    @SerialName("type")
+    @SerializedName("type")
+    val type: String,
+    @SerialName("size")
+    @SerializedName("size")
+    val size: Int? = null,
+    @SerialName("official")
+    @SerializedName("official")
+    val official: Boolean = false,
+    @SerialName("publishedAt")
+    @SerializedName("publishedAt")
+    val publishedAt: String? = null,
+    @SerialName("youtubeUrl")
+    @SerializedName("youtubeUrl")
+    val youtubeUrl: String? = null,
+    @SerialName("thumbnailUrl")
+    @SerializedName("thumbnailUrl")
+    val thumbnailUrl: String? = null
+) {
+    val embedUrl: String
+        get() = "https://www.youtube.com/embed/$key"
+}
+
+@Serializable
+data class MovieVideosResponse(
+    @SerialName("videos")
+    @SerializedName("videos")
+    val videos: List<MovieVideo> = emptyList(),
+    @SerialName("trailers")
+    @SerializedName("trailers")
+    val trailers: List<MovieVideo> = emptyList(),
+    @SerialName("teasers")
+    @SerializedName("teasers")
+    val teasers: List<MovieVideo> = emptyList(),
+    @SerialName("mainTrailer")
+    @SerializedName("mainTrailer")
+    val mainTrailer: MovieVideo? = null
+)
+
+@Serializable
+data class DailyTrailer(
+    @SerialName("movieId")
+    @SerializedName("movieId")
+    val movieId: String,
+    @SerialName("movieTitle")
+    @SerializedName("movieTitle")
+    val movieTitle: String,
+    @SerialName("moviePoster")
+    @SerializedName("moviePoster")
+    val moviePoster: String? = null,
+    @SerialName("movieBackdrop")
+    @SerializedName("movieBackdrop")
+    val movieBackdrop: String? = null,
+    @SerialName("movieRating")
+    @SerializedName("movieRating")
+    val movieRating: Double = 0.0,
+    @SerialName("movieReleaseDate")
+    @SerializedName("movieReleaseDate")
+    val movieReleaseDate: String? = null,
+    @SerialName("trailerId")
+    @SerializedName("trailerId")
+    val trailerId: String,
+    @SerialName("trailerKey")
+    @SerializedName("trailerKey")
+    val trailerKey: String,
+    @SerialName("trailerName")
+    @SerializedName("trailerName")
+    val trailerName: String,
+    @SerialName("trailerThumbnail")
+    @SerializedName("trailerThumbnail")
+    val trailerThumbnail: String,
+    @SerialName("youtubeUrl")
+    @SerializedName("youtubeUrl")
+    val youtubeUrl: String,
+    @SerialName("publishedAt")
+    @SerializedName("publishedAt")
+    val publishedAt: String? = null
 )
