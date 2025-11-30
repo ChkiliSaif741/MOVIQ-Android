@@ -1,125 +1,150 @@
 package tn.esprit.MOVIQ.viewmodels.games
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-
-data class EmojiMovieQuestion(
-    val emojis: String,
-    val answer: String
-)
-
-data class EmojiMovieAnswerResult(
-    val question: EmojiMovieQuestion,
-    val userAnswer: String,
-    val isCorrect: Boolean
-)
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
+import tn.esprit.MOVIQ.services.games.EmojiMovieApi
+import tn.esprit.MOVIQ.services.games.EmojiPuzzleDto
+import tn.esprit.MOVIQ.services.games.ValidationResponseDto
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 class EmojiMovieGamePlayViewModel : ViewModel() {
 
-    // Questions & gameplay state
-    var questions by mutableStateOf<List<EmojiMovieQuestion>>(emptyList())
+    var selectedDifficulty: String = "Easy"
+    var selectedCategory: String = "All"
+
+    var questions = mutableListOf<EmojiPuzzleDto>()
         private set
 
     var currentIndex by mutableStateOf(0)
-        private set
-
     var userAnswer by mutableStateOf("")
-        private set
 
-    var score by mutableStateOf(0)
-        private set
+    var isLoading by mutableStateOf(false)
 
-    var isLoading by mutableStateOf(true)
-        private set
-
+    // NEW — avoids the “wrong answer flash”
+    var isCheckingAnswer by mutableStateOf(false)
     var isAnswerSubmitted by mutableStateOf(false)
-        private set
 
     var lastAnswerCorrect by mutableStateOf<Boolean?>(null)
-        private set
-
-    var showSummary by mutableStateOf(false)
-        private set
-
     var showConfetti by mutableStateOf(false)
-        private set
 
-    var results by mutableStateOf<List<EmojiMovieAnswerResult>>(emptyList())
-        private set
+    var score by mutableStateOf(0)
+    var showSummary by mutableStateOf(false)
 
-    init {
-        loadQuestions()
+    var results = mutableListOf<EmojiMovieAnswerResult>()
+
+
+    // ------------------------------------
+    // LOAD QUESTIONS FROM BACKEND
+    // ------------------------------------
+    fun loadQuestions(rounds: Int, difficulty: String, category: String) {
+        println("🔥 loadQuestions CALLED — rounds=$rounds, diff=$difficulty, cat=$category")
+
+        // Save for replay
+        selectedDifficulty = difficulty
+        selectedCategory = category
+
+        viewModelScope.launch {
+            isLoading = true
+            try {
+                val response = EmojiMovieApi.generateQuestions(
+                    rounds = rounds,
+                    difficulty = difficulty,
+                    category = category
+                )
+
+                println("🔥 API RESPONSE RECEIVED — size=${response.size}")
+                println("🔥 API RAW DATA = $response")
+
+                questions = response.toMutableList()
+
+                // ✅ FULL RESET OF GAME STATE
+                currentIndex = 0
+                userAnswer = ""
+                score = 0
+                results.clear()
+
+                showSummary = false
+                isAnswerSubmitted = false
+                lastAnswerCorrect = null
+                showConfetti = false
+                isCheckingAnswer = false
+
+            } catch (e: Exception) {
+                println("❌ ERROR in loadQuestions: ${e.message}")
+                e.printStackTrace()
+            }
+            isLoading = false
+        }
     }
 
-    fun loadQuestions() {
-        isLoading = true
 
-        val sample = listOf(
-            EmojiMovieQuestion("🦁👑", "The Lion King"),
-            EmojiMovieQuestion("🚢💔🌊", "Titanic"),
-            EmojiMovieQuestion("🧙‍♂️💍", "The Lord of the Rings"),
-            EmojiMovieQuestion("🕷️🧑‍⚕️", "Spider-Man"),
-            EmojiMovieQuestion("👽🚲🌕", "E.T."),
-            EmojiMovieQuestion("🤖🚀", "Wall-E"),
-            EmojiMovieQuestion("👦🐉", "How to Train Your Dragon"),
-            EmojiMovieQuestion("🧛‍♂️🩸", "Dracula")
-        )
 
-        questions = sample
-        currentIndex = 0
-        userAnswer = ""
-        score = 0
-        isAnswerSubmitted = false
-        lastAnswerCorrect = null
-        showSummary = false
-        showConfetti = false
-        results = emptyList()
-
-        isLoading = false
-    }
-
-    fun updateUserAnswer(input: String) {
-        userAnswer = input
-    }
-
+    // ------------------------------------
+    // VALIDATE USER ANSWER
+    // ------------------------------------
     fun submitAnswer() {
-        if (userAnswer.isBlank() || isAnswerSubmitted) return
+        println("🔥 SUBMIT CLICKED — userAnswer=$userAnswer, index=$currentIndex")
 
-        val question = questions[currentIndex]
-        val correct = normalize(userAnswer) == normalize(question.answer)
-
-        if (correct) {
-            score += 1
-            lastAnswerCorrect = true
-            triggerConfetti()
-        } else {
-            lastAnswerCorrect = false
+        if (userAnswer.isBlank()) {
+            println("⚠️ Blank answer ignored")
+            return
+        }
+        if (isCheckingAnswer || isAnswerSubmitted) {
+            println("⌛ Already checking / already submitted")
+            return
         }
 
-        // Save for summary
-        results = results + EmojiMovieAnswerResult(
-            question = question,
-            userAnswer = userAnswer,
-            isCorrect = correct
-        )
+        val current = questions.getOrNull(currentIndex) ?: run {
+            println("❌ No question for index $currentIndex")
+            return
+        }
 
-        isAnswerSubmitted = true
+        viewModelScope.launch {
+            isCheckingAnswer = true
+
+            try {
+                val response: ValidationResponseDto =
+                    EmojiMovieApi.validateAnswer(userAnswer, current.answer)
+
+                val isCorrect = response.similarity >= 0.8 || response.correct
+                lastAnswerCorrect = isCorrect
+
+                if (isCorrect) score++
+
+                results.add(
+                    EmojiMovieAnswerResult(
+                        question = current,
+                        userAnswer = userAnswer,
+                        isCorrect = isCorrect
+                    )
+                )
+
+                if (isCorrect) {
+                    showConfetti = true
+                    delay(1200)
+                    showConfetti = false
+                }
+
+                // ✅ feedback only after API finishes
+                isAnswerSubmitted = true
+
+            } catch (e: Exception) {
+                println("❌ API ERROR: ${e.message}")
+                e.printStackTrace()
+            } finally {
+                isCheckingAnswer = false
+            }
+        }
     }
 
-    private fun normalize(v: String) = v.trim().lowercase()
 
-    private fun triggerConfetti() {
-        showConfetti = true
-    }
 
-    fun clearConfetti() {
-        showConfetti = false
-    }
-
-    fun nextRound(totalRounds: Int) {
-        if (currentIndex + 1 >= totalRounds) {
+    fun nextRound(total: Int) {
+        if (currentIndex + 1 >= total) {
             showSummary = true
         } else {
             currentIndex++
@@ -129,8 +154,17 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
         }
     }
 
-    fun restart(totalRounds: Int) {
-        loadQuestions()
-        showSummary = false
+    fun updateUserAnswer(text: String) {
+        userAnswer = text
+    }
+
+    fun clearConfetti() {
+        showConfetti = false
     }
 }
+
+data class EmojiMovieAnswerResult(
+    val question: EmojiPuzzleDto,
+    val userAnswer: String,
+    val isCorrect: Boolean
+)

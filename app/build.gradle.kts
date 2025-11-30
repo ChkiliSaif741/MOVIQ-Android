@@ -63,6 +63,8 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.foundation)
     implementation(libs.androidx.compose.ui.text)
+    implementation(libs.androidx.animation.core)
+    implementation(libs.androidx.animation)
     ksp(libs.androidx.room.compiler)
 
     //KTOR Dependency
@@ -71,6 +73,11 @@ dependencies {
     implementation(libs.ktor.client.content.negotiation)
     implementation("io.ktor:ktor-client-auth:2.3.7")
     implementation(libs.ktor.serialization.gson)
+
+    // Socket.IO for real-time AI character chat
+    implementation("io.socket:socket.io-client:2.1.0") {
+        exclude(group = "org.json", module = "json")
+    }
 
     // Security
     implementation("androidx.security:security-crypto:1.1.0-alpha06")

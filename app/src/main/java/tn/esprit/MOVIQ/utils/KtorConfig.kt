@@ -19,9 +19,6 @@ import tn.esprit.MOVIQ.Models.SwipeAction
 import tn.esprit.MOVIQ.Models.EventStatus
 import tn.esprit.MOVIQ.Models.EventType
 import com.google.gson.GsonBuilder
-import com.google.gson.TypeAdapter
-import com.google.gson.stream.JsonReader
-import com.google.gson.stream.JsonWriter
 
 object KtorConfig {
     const val BASE_URL = "http://172.18.7.196:3000"
@@ -112,11 +109,11 @@ object KtorConfig {
                 loadTokens {
                     val accessToken = runBlocking { tokenManager?.getAccessToken() }
                     val refreshToken = runBlocking { tokenManager?.getRefreshToken() }
-
+                    
                     println("🔑 KtorConfig loadTokens called:")
                     println("   Access Token: ${accessToken?.take(30) ?: "NULL"}")
                     println("   Refresh Token: ${refreshToken?.take(30) ?: "NULL"}")
-
+                    
                     if (accessToken != null && refreshToken != null) {
                         BearerTokens(accessToken, refreshToken)
                     } else {
@@ -129,7 +126,7 @@ object KtorConfig {
                     try {
                         // Get the current refresh token
                         val currentRefreshToken = runBlocking { tokenManager?.getRefreshToken() }
-
+                        
                         if (currentRefreshToken == null) {
                             null
                         } else {
@@ -143,7 +140,7 @@ object KtorConfig {
                             // Parse the response and get new tokens
                             if (response.status.value in 200..299) {
                                 val tokenResponse: TokenResponse = response.body()
-
+                                
                                 // Save new tokens
                                 runBlocking {
                                     tokenManager?.saveTokens(
@@ -173,10 +170,10 @@ object KtorConfig {
                 }
 
                 // Only send auth headers for protected routes
-                sendWithoutRequest { request ->
+                sendWithoutRequest { request -> 
                     // Don't send auth headers for auth routes (login, signup, etc)
                     !request.url.pathSegments.contains("auth") ||
-                            request.url.encodedPath.endsWith("refresh")
+                    request.url.encodedPath.endsWith("refresh")
                 }
             }
         }
@@ -191,11 +188,11 @@ object KtorConfig {
             // Set default headers for all requests
             header(HttpHeaders.ContentType, ContentType.Application.Json)
             header(HttpHeaders.Accept, ContentType.Application.Json)
-
+            
             // Add base URL to all requests
             url {
                 protocol = URLProtocol.HTTP
-                host = "10.108.96.198"
+                host = "172.18.6.197"
                 port = 3000
             }
         }

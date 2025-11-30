@@ -26,9 +26,12 @@ import tn.esprit.MOVIQ.R
 @Composable
 fun EmojiMovieGameplayScreen(
     totalRounds: Int,
+    difficulty: String,
+    category: String,
     onExit: () -> Unit,
     vm: EmojiMovieGamePlayViewModel = viewModel()
-) {
+)
+ {
     var showQuitDialog by remember { mutableStateOf(false) }
 
     // Auto-clear confetti
@@ -55,16 +58,56 @@ fun EmojiMovieGameplayScreen(
 
         when {
             vm.isLoading -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Color.White)
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+
+                        val composition by rememberLottieComposition(
+                            LottieCompositionSpec.RawRes(R.raw.panda_popcorn)
+                        )
+
+                        val progress by animateLottieCompositionAsState(
+                            composition = composition,
+                            iterations = LottieConstants.IterateForever
+                        )
+
+                        LottieAnimation(
+                            composition = composition,
+                            progress = { progress },
+                            modifier = Modifier.size(300.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                            text = "Loading questions...",
+                            color = Color.White.copy(alpha = 0.8f),
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
             }
+
+
             vm.showSummary -> {
                 EmojiGameSummary(
                     totalRounds = totalRounds,
                     score = vm.score,
                     results = vm.results,
-                    onPlayAgain = { vm.restart(totalRounds) },
+                    onPlayAgain = {
+                        vm.loadQuestions(
+                            totalRounds,
+                            vm.selectedDifficulty,
+                            vm.selectedCategory
+                        )
+                    }
+                    ,
                     onBack = onExit
                 )
             }
@@ -151,25 +194,28 @@ private fun EmojiGamePlayContent(
 
         Spacer(modifier = Modifier.height(50.dp))
 
-        // EMOJI CARD (glassy)
+        // -----------------------------
+        // EMOJI CARD — auto-wrapping & resizing
+        // -----------------------------
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = 140.dp, max = 260.dp)
                 .clip(RoundedCornerShape(30.dp))
                 .background(Color.White.copy(alpha = 0.10f))
-                .blur(0.5.dp)
-                .padding(vertical = 45.dp),
+                .padding(vertical = 35.dp, horizontal = 12.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                question?.emojis ?: "🤔",
-                fontSize = 82.sp
+            AutoResizedEmojiText(
+                text = question?.emojis ?: "🤔"
             )
         }
 
         Spacer(modifier = Modifier.height(30.dp))
 
-        // TEXT FIELD (glass style)
+        // -----------------------------
+        // TEXT FIELD
+        // -----------------------------
         OutlinedTextField(
             value = vm.userAnswer,
             onValueChange = { vm.updateUserAnswer(it) },
@@ -180,6 +226,7 @@ private fun EmojiGamePlayContent(
                     fontSize = 16.sp
                 )
             },
+            enabled = !vm.isCheckingAnswer, // disable while validating
             singleLine = true,
             textStyle = LocalTextStyle.current.copy(
                 color = Color.White,
@@ -189,30 +236,24 @@ private fun EmojiGamePlayContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(22.dp))
-                .background(Color.White.copy(alpha = 0.10f))              // glass layer
-                .blur(0.3.dp)                                             // smoother glass
-                .padding(top = 4.dp),                                     // makes it look nicer
+                .background(Color.White.copy(alpha = 0.10f))
+                .padding(top = 4.dp),
             shape = RoundedCornerShape(22.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
                 focusedBorderColor = Color.White,
                 unfocusedBorderColor = Color.White.copy(alpha = 0.45f),
-                cursorColor = Color.White,
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                focusedPlaceholderColor = Color.White.copy(alpha = 0.6f),
-                unfocusedPlaceholderColor = Color.White.copy(alpha = 0.5f)
+                cursorColor = Color.White
             )
         )
 
-
         Spacer(modifier = Modifier.height(22.dp))
 
-        // SUBMIT BUTTON (iOS gradient)
+        // -----------------------------
+        // SUBMIT BUTTON
+        // -----------------------------
         Button(
             onClick = vm::submitAnswer,
-            enabled = vm.userAnswer.isNotBlank() && !vm.isAnswerSubmitted,
+            enabled = vm.userAnswer.isNotBlank() && !vm.isAnswerSubmitted && !vm.isCheckingAnswer,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(54.dp),
@@ -233,19 +274,30 @@ private fun EmojiGamePlayContent(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    "Submit",
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp
-                )
+
+                if (vm.isCheckingAnswer) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        strokeWidth = 2.5.dp,
+                        modifier = Modifier.size(26.dp)
+                    )
+                } else {
+                    Text(
+                        "Submit",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp
+                    )
+                }
             }
         }
 
+        // -----------------------------
+        // FEEDBACK SECTION
+        // -----------------------------
         if (vm.isAnswerSubmitted) {
             Spacer(modifier = Modifier.height(26.dp))
 
-            // FEEDBACK
             if (vm.lastAnswerCorrect == true) {
                 FeedbackCard("Correct! 🎉", Color(0xFF4CAF50))
             } else {
@@ -257,7 +309,6 @@ private fun EmojiGamePlayContent(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // NEXT BUTTON
             Button(
                 onClick = { vm.nextRound(totalRounds) },
                 modifier = Modifier
@@ -272,6 +323,32 @@ private fun EmojiGamePlayContent(
         }
     }
 }
+
+
+@Composable
+fun AutoResizedEmojiText(text: String) {
+    var fontSize by remember { mutableStateOf(70.sp) }
+
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        val maxWidth = maxWidth
+
+        Text(
+            text = text,
+            fontSize = fontSize,
+            maxLines = 2,
+            lineHeight = fontSize * 1.1,
+            onTextLayout = { layout ->
+                if (layout.didOverflowWidth) {
+                    fontSize *= 0.85f
+                }
+            }
+        )
+    }
+}
+
 
 @Composable
 private fun FeedbackCard(text: String, color: Color) {
