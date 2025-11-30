@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -54,13 +55,27 @@ fun MovieDetailScreen(
     navController: NavController,
     movieId: String,
     viewModel: RecommendationViewModel,
-    httpClient: io.ktor.client.HttpClient = tn.esprit.MOVIQ.utils.KtorConfig.client
+    httpClient: io.ktor.client.HttpClient = tn.esprit.MOVIQ.utils.KtorConfig.client,
+    onChatClick: (String, String) -> Unit = { _, _ -> } // Default empty lambda
 ) {
+    android.util.Log.d("MovieDetailScreen", "🎬 MovieDetailScreen opened with movieId: $movieId")
+    
     var selectedTab by remember { mutableStateOf("synopsis") }
     var isFavorite by remember { mutableStateOf(false) }
     var showAddToWatchlistDialog by remember { mutableStateOf(false) }
-    val movieDetailsFlow = remember(movieId) { viewModel.getMovieDetails(movieId) }
+    val movieDetailsFlow = remember(movieId) { 
+        android.util.Log.d("MovieDetailScreen", "🔄 Getting movie details for ID: $movieId")
+        viewModel.getMovieDetails(movieId) 
+    }
     val movieDetails by movieDetailsFlow.collectAsState()
+    
+    LaunchedEffect(movieDetails) {
+        if (movieDetails != null) {
+            android.util.Log.d("MovieDetailScreen", "✅ Movie details loaded: ${movieDetails?.title}")
+        } else {
+            android.util.Log.d("MovieDetailScreen", "⏳ Movie details still loading...")
+        }
+    }
     val similarMoviesFlow = remember(movieId) { viewModel.getSimilarMovies(movieId) }
     val similarMovies by similarMoviesFlow.collectAsState()
     
@@ -141,6 +156,103 @@ fun MovieDetailScreen(
     val factory = tn.esprit.MOVIQ.utils.ViewModelFactory(httpClient, tokenManager)
     val watchlistViewModel: tn.esprit.MOVIQ.ModelViews.Recommendation.WatchlistViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = factory)
     
+    // Check if movie details are loading or failed
+    var isLoadingMovieDetails by remember { mutableStateOf(true) }
+    var movieDetailsError by remember { mutableStateOf<String?>(null) }
+    
+    // Update loading state when movieDetails changes
+    LaunchedEffect(movieDetails) {
+        if (movieDetails != null) {
+            isLoadingMovieDetails = false
+            movieDetailsError = null
+        }
+    }
+    
+    // Check for timeout after initial load
+    LaunchedEffect(movieId) {
+        isLoadingMovieDetails = true
+        movieDetailsError = null
+        // Wait a bit to see if details load
+        kotlinx.coroutines.delay(3000)
+        if (movieDetails == null) {
+            movieDetailsError = "Unable to load movie details"
+            isLoadingMovieDetails = false
+        }
+    }
+    
+    // Show loading state
+    if (isLoadingMovieDetails && movieDetails == null) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF1a1a2e)),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(48.dp),
+                    color = Color(0xFF6366F1),
+                    strokeWidth = 4.dp
+                )
+                Text(
+                    text = "Loading details...",
+                    fontSize = 16.sp,
+                    color = Color.White.copy(alpha = 0.8f)
+                )
+            }
+        }
+        return
+    }
+    
+    // Show error state
+    if (movieDetailsError != null && movieDetails == null) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF1a1a2e)),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.padding(32.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ErrorOutline,
+                    contentDescription = "Error",
+                    modifier = Modifier.size(64.dp),
+                    tint = Color(0xFFFF6B6B)
+                )
+                Text(
+                    text = movieDetailsError ?: "Error",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "Unable to load movie details",
+                    fontSize = 14.sp,
+                    color = Color.White.copy(alpha = 0.7f),
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = { navController.popBackStack() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF6366F1)
+                    )
+                ) {
+                    Text("Back", color = Color.White)
+                }
+            }
+        }
+        return
+    }
+    
     if (movieDetails != null) {
         val movie = movieDetails!!
         
@@ -170,7 +282,6 @@ fun MovieDetailScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(bottom = 80.dp)
             ) {
                 // Header with backdrop
                 item {
@@ -193,6 +304,24 @@ fun MovieDetailScreen(
                         onWatchlistClick = {
                             watchlistViewModel.loadWatchlists()
                             showAddToWatchlistDialog = true
+                        },
+                        onChatClick = {
+                            onChatClick(movie.id, movie.title)
+                        },
+                        onExploreUniverseClick = {
+                            // Navigate to cinematic universe to find cousins
+                            try {
+                                val route = "cinematic_universe/cousins/${movie.id}"
+                                android.util.Log.d("MovieDetailScreen", "🌌 Navigating to $route")
+                                
+                                navController.navigate(route) {
+                                    launchSingleTop = true
+                                }
+                            } catch (e: Exception) {
+                                android.util.Log.e("MovieDetailScreen", "❌ Navigation error: ${e.message}")
+                                android.util.Log.e("MovieDetailScreen", "❌ Stack trace: ${e.stackTraceToString()}")
+                                e.printStackTrace()
+                            }
                         }
                     )
                 }
@@ -552,7 +681,9 @@ private fun MovieTitleSection(movie: Movie) {
 private fun ActionButtons(
     isFavorite: Boolean,
     onFavoriteClick: () -> Unit,
-    onWatchlistClick: () -> Unit
+    onWatchlistClick: () -> Unit,
+    onChatClick: () -> Unit,
+    onExploreUniverseClick: () -> Unit = {}
 ) {
     Row(
         modifier = Modifier
@@ -580,7 +711,7 @@ private fun ActionButtons(
                 tint = if (isFavorite) Color(0xFFFF1744) else Color.White
             )
             Text(
-                text = "Favori",
+                text = "Favorite",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.8f)
@@ -603,7 +734,53 @@ private fun ActionButtons(
                 tint = Color.White
             )
             Text(
-                text = "Ma liste",
+                text = "My List",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White.copy(alpha = 0.8f)
+            )
+        }
+
+        // Chat button
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clickable { onChatClick() }
+                .padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.ChatBubbleOutline,
+                contentDescription = "Chat",
+                modifier = Modifier.size(24.dp),
+                tint = Color.White
+            )
+            Text(
+                text = "Chat",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White.copy(alpha = 0.8f)
+            )
+        }
+        
+        // Explore Universe button
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clickable { onExploreUniverseClick() }
+                .padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.AutoAwesome,
+                contentDescription = "Explore Universe",
+                modifier = Modifier.size(24.dp),
+                tint = Color.White
+            )
+            Text(
+                text = "Universe",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.8f)
@@ -625,7 +802,7 @@ private fun ActionButtons(
                 tint = Color.White
             )
             Text(
-                text = "Partager",
+                text = "Share",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.8f)
@@ -832,7 +1009,7 @@ private fun DetailItem(label: String, value: String?) {
         )
         
         Text(
-            text = value ?: "Non disponible",
+            text = value ?: "Not available",
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
             color = Color.White
@@ -857,7 +1034,7 @@ private fun CastTab(
             }
         } else {
             Text(
-                text = "Aucune information de casting disponible",
+                text = "No casting information available",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.6f)
@@ -990,7 +1167,7 @@ private fun WatchTab(
                         tint = Color.White.copy(alpha = 0.5f)
                     )
                     Text(
-                        text = "Erreur lors du chargement",
+                        text = "Error loading",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = Color.White.copy(alpha = 0.7f)
@@ -1124,7 +1301,7 @@ private fun WatchTab(
                             tint = Color.White.copy(alpha = 0.5f)
                         )
                         Text(
-                            text = "Aucune plateforme disponible",
+                            text = "No platforms available",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             color = Color.White.copy(alpha = 0.7f)
@@ -1150,7 +1327,7 @@ private fun WatchTab(
                         tint = Color.White.copy(alpha = 0.5f)
                     )
                     Text(
-                        text = "Impossible de charger les plateformes",
+                        text = "Unable to load platforms",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = Color.White.copy(alpha = 0.7f)
@@ -1291,7 +1468,7 @@ private fun WatchProviderCard(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Voir prix",
+                            text = "View Price",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Medium,
                             color = Color(0xFFFF9800).copy(alpha = 0.9f),
@@ -1576,7 +1753,7 @@ private fun TrailerPlayer(
                                     if (hasAudio && !hasVideo) {
                                         android.util.Log.w("TrailerPlayer", "⚠️ Only audio available - likely DRM blocking video")
                                         isDrmProtected = true
-                                        errorMessage = "🔒 DRM protégé - Ouvrir dans YouTube?"
+                                        errorMessage = "🔒 DRM Protected - Open in YouTube?"
                                         isLoading = false
                                     } else if (hasVideo) {
                                         // Video track exists - let it play even if low quality
@@ -1626,7 +1803,7 @@ private fun TrailerPlayer(
                                                     // No video track at all - only audio
                                                     android.util.Log.w("TrailerPlayer", "⚠️ Only audio available - DRM blocking video")
                                                     isDrmProtected = true
-                                                    errorMessage = "🔒 DRM protégé - Ouvrir dans YouTube?"
+                                                    errorMessage = "🔒 DRM Protected - Open in YouTube?"
                                                 } else {
                                                     // Video is playing, just low quality - let it play
                                                     android.util.Log.d("TrailerPlayer", "✅ Video playing in low quality (acceptable)")
@@ -1651,9 +1828,9 @@ private fun TrailerPlayer(
                                     
                                     if (isDrmError) {
                                         isDrmProtected = true
-                                        errorMessage = "🔒 DRM protégé - Ouvrir dans YouTube?"
+                                        errorMessage = "🔒 DRM Protected - Open in YouTube?"
                                     } else {
-                                        errorMessage = "Erreur de lecture: ${error.message}"
+                                        errorMessage = "Playback error: ${error.message}"
                                     }
                                     isLoading = false
                                 }
@@ -1662,13 +1839,13 @@ private fun TrailerPlayer(
                             exoPlayer = player
                         } else {
                             val error = json.getString("error")
-                            errorMessage = "❌ Erreur: $error"
+                            errorMessage = "❌ Error: $error"
                             isLoading = false
                             android.util.Log.e("TrailerPlayer", "API Error: $error")
                         }
                     } catch (e: Exception) {
                         android.util.Log.e("TrailerPlayer", "❌ Error loading video: ${e.message}", e)
-                        errorMessage = "❌ Erreur: ${e.localizedMessage}"
+                        errorMessage = "❌ Error: ${e.localizedMessage}"
                         isLoading = false
                     }
                 }
@@ -1714,7 +1891,7 @@ private fun TrailerPlayer(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = "⏳ Chargement vidéo...",
+                                text = "⏳ Loading video...",
                                 color = Color.White,
                                 fontSize = 14.sp
                             )
@@ -1736,7 +1913,7 @@ private fun TrailerPlayer(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = errorMessage ?: "Erreur",
+                                text = errorMessage ?: "Error",
                                 color = if (isDrmProtected) Color(0xFFFFA000) else Color(0xFFFF6B6B),
                                 fontSize = 13.sp,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -1768,7 +1945,7 @@ private fun TrailerPlayer(
                                             .size(20.dp)
                                             .padding(end = 8.dp)
                                     )
-                                    Text("Ouvrir dans YouTube")
+                                    Text("Open in YouTube")
                                 }
                             } else {
                                 // Other error - Show retry button

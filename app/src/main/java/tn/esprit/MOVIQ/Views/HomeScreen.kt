@@ -20,12 +20,15 @@ import androidx.compose.runtime.mutableStateOf
 import io.ktor.client.HttpClient
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
 import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
+import tn.esprit.MOVIQ.ModelViews.Recommendation.CinematicUniverseViewModel
 import tn.esprit.MOVIQ.services.RecommendationService
 import tn.esprit.MOVIQ.ui.theme.previewColor
 import tn.esprit.MOVIQ.utils.KtorConfig
 import tn.esprit.MOVIQ.utils.ViewModelFactory
 import androidx.compose.ui.tooling.preview.Preview
 import tn.esprit.MOVIQ.Views.Recommendation.*
+import tn.esprit.MOVIQ.Views.Recommendation.FollowedActorsAndRumorsScreen
+import tn.esprit.MOVIQ.Views.Recommendation.FollowedTab
 import tn.esprit.MOVIQ.Views.Roulette.MovieRouletteScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -45,9 +48,15 @@ fun HomeScreen(
     
     // Listen to navigation changes to show/hide bottom bar
     LaunchedEffect(Unit) {
+        // Set initial state
+        onShowBottomBar(true)
+        
         recommendationNavController.addOnDestinationChangedListener { _, destination, _ ->
-            // Hide bottom bar for all screens except home
-            val shouldShowBottomBar = destination.route == "recommendation_home"
+            val route = destination.route ?: ""
+            // Hide bottom bar for chat screens, movie detail screens and all screens except home
+            val isChatScreen = route == "chatbot" || route.startsWith("cine_talk")
+            val isMovieDetailScreen = route.startsWith("movieDetail")
+            val shouldShowBottomBar = !isChatScreen && !isMovieDetailScreen && route == "recommendation_home"
             onShowBottomBar(shouldShowBottomBar)
         }
     }
@@ -78,11 +87,55 @@ fun HomeScreen(
             )
         }
         
+        composable(
+            route = "cine_talk?movieId={movieId}&movieTitle={movieTitle}",
+            arguments = listOf(
+                navArgument("movieId") { 
+                    type = NavType.StringType 
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument("movieTitle") { 
+                    type = NavType.StringType 
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) { backStackEntry ->
+            val movieId = backStackEntry.arguments?.getString("movieId")
+            val movieTitle = backStackEntry.arguments?.getString("movieTitle")
+            
+            val context = LocalContext.current
+            val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
+            // Create a unique key for the factory based on movieId to ensure ViewModel is recreated when movie changes
+            val factoryKey = movieId ?: "default"
+            val factory = remember(factoryKey) { 
+                ViewModelFactory(KtorConfig.client, tokenManager, movieId, movieTitle) 
+            }
+            val cineTalkViewModel: tn.esprit.MOVIQ.ViewModel.CineTalkViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                factory = factory,
+                key = factoryKey // Use key to force recreation if needed
+            )
+            
+            tn.esprit.MOVIQ.Views.CineTalk.CineTalkScreen(
+                viewModel = cineTalkViewModel,
+                onNavigateBack = { recommendationNavController.popBackStack() }
+            )
+        }
+        
         composable("vision") {
             val visionViewModel: VisionViewModel = viewModel()
             VisionScreen(
                 navController = recommendationNavController,
                 viewModel = visionViewModel
+            )
+        }
+        
+        composable("cine_ear") {
+            val cineEarViewModel: tn.esprit.MOVIQ.ViewModel.CineEarViewModel = viewModel(factory = factory)
+            tn.esprit.MOVIQ.Views.CineEar.CineEarScreen(
+                viewModel = cineEarViewModel,
+                onNavigateBack = { recommendationNavController.popBackStack() }
             )
         }
         
@@ -98,7 +151,11 @@ fun HomeScreen(
             MovieDetailScreen(
                 navController = recommendationNavController,
                 movieId = movieId,
-                viewModel = viewModel
+                viewModel = viewModel,
+                onChatClick = { mId, mTitle ->
+                    val encodedTitle = java.net.URLEncoder.encode(mTitle, "UTF-8")
+                    recommendationNavController.navigate("cine_talk?movieId=$mId&movieTitle=$encodedTitle")
+                }
             )
         }
         
@@ -143,6 +200,97 @@ fun HomeScreen(
             WatchlistScreen(
                 navController = recommendationNavController,
                 httpClient = KtorConfig.client
+            )
+        }
+        
+        composable("followedActors") {
+            FollowedActorsAndRumorsScreen(
+                navController = recommendationNavController
+            )
+        }
+        
+        composable("actorRumors") {
+            // Redirect to unified screen with rumors tab selected
+            FollowedActorsAndRumorsScreen(
+                navController = recommendationNavController,
+                initialTab = FollowedTab.RUMORS
+            )
+        }
+        
+        composable("rumorDetail/{rumorJson}") { backStackEntry ->
+            val rumorJson = backStackEntry.arguments?.getString("rumorJson") ?: ""
+            val rumor = try {
+                val decodedJson = java.net.URLDecoder.decode(rumorJson, "UTF-8")
+                com.google.gson.Gson().fromJson(decodedJson, tn.esprit.MOVIQ.Models.ActorRumor::class.java)
+            } catch (e: Exception) {
+                null
+            }
+            
+            if (rumor != null) {
+                ActorRumorDetailScreen(
+                    navController = recommendationNavController,
+                    rumor = rumor
+                )
+            }
+        }
+        
+        composable("savedRumors") {
+            SavedRumorsScreen(
+                navController = recommendationNavController
+            )
+        }
+        
+        composable("advanced_search") {
+            val advancedSearchViewModel: tn.esprit.MOVIQ.ModelViews.Recommendation.AdvancedSearchViewModel = viewModel(factory = factory)
+            AdvancedSearchScreen(
+                navController = recommendationNavController,
+                viewModel = advancedSearchViewModel
+            )
+        }
+        
+        // 🌌 Cinematic Universe Explorer Routes
+        composable(
+            route = "cinematic_universe/company/{companyId}",
+            arguments = listOf(
+                navArgument("companyId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val companyId = backStackEntry.arguments?.getInt("companyId")
+            val cinematicUniverseViewModel: CinematicUniverseViewModel = viewModel()
+            CinematicUniverseScreen(
+                navController = recommendationNavController,
+                companyId = companyId,
+                viewModel = cinematicUniverseViewModel
+            )
+        }
+        
+        composable(
+            route = "cinematic_universe/writer/{writerId}",
+            arguments = listOf(
+                navArgument("writerId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val writerId = backStackEntry.arguments?.getInt("writerId")
+            val cinematicUniverseViewModel: CinematicUniverseViewModel = viewModel()
+            CinematicUniverseScreen(
+                navController = recommendationNavController,
+                writerId = writerId,
+                viewModel = cinematicUniverseViewModel
+            )
+        }
+        
+        composable(
+            route = "cinematic_universe/cousins/{movieId}",
+            arguments = listOf(
+                navArgument("movieId") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            val movieId = backStackEntry.arguments?.getString("movieId") ?: ""
+            val cinematicUniverseViewModel: CinematicUniverseViewModel = viewModel()
+            CinematicUniverseScreen(
+                navController = recommendationNavController,
+                movieId = movieId,
+                viewModel = cinematicUniverseViewModel
             )
         }
         
