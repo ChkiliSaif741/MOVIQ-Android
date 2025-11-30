@@ -8,9 +8,11 @@ import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
 import tn.esprit.MOVIQ.ModelViews.Recommendation.WatchlistViewModel
 import tn.esprit.MOVIQ.ModelViews.Recommendation.AdvancedSearchViewModel
 import tn.esprit.MOVIQ.ModelViews.Roulette.RouletteViewModel
+import tn.esprit.MOVIQ.ModelViews.Events.EventsViewModel
 import tn.esprit.MOVIQ.services.RecommendationService
 import tn.esprit.MOVIQ.services.RouletteService
 import tn.esprit.MOVIQ.services.CineEarService
+import tn.esprit.MOVIQ.services.EventsService
 import tn.esprit.MOVIQ.ViewModel.CineEarViewModel
 import tn.esprit.MOVIQ.utils.TokenManager
 
@@ -45,6 +47,10 @@ class ViewModelFactory(
         }
         if (modelClass.isAssignableFrom(AdvancedSearchViewModel::class.java)) {
             return AdvancedSearchViewModel(RecommendationService(client)) as T
+        }
+        if (modelClass.isAssignableFrom(EventsViewModel::class.java)) {
+            val tm = tokenManager
+            return EventsViewModel(EventsService.getInstance(client), tm) as T
         }
 
         throw IllegalArgumentException("Unknown ViewModel class")

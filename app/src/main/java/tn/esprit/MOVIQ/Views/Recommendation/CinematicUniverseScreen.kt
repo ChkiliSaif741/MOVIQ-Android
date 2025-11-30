@@ -78,7 +78,17 @@ fun CinematicUniverseScreen(
     val panOffset by viewModel.panOffset.collectAsState()
     val showFilters by viewModel.showFilters.collectAsState()
     val cinematicCousins by viewModel.cinematicCousins.collectAsState()
-    val filteredNodes by remember { derivedStateOf { viewModel.getFilteredNodes() } }
+    
+    val selectedGenres by viewModel.selectedGenres.collectAsState()
+    val minRating by viewModel.minRating.collectAsState()
+    val yearRange by viewModel.yearRange.collectAsState()
+    val universeType by viewModel.universeType.collectAsState()
+    val productionCompanyExploration by viewModel.productionCompanyExploration.collectAsState()
+    val writerExploration by viewModel.writerExploration.collectAsState()
+    
+    val filteredNodes = remember(universe, selectedGenres, minRating, yearRange) {
+        viewModel.getFilteredNodes()
+    }
     
     // Load universe on first composition
     LaunchedEffect(companyId, writerId, movieId) {
@@ -115,14 +125,14 @@ fun CinematicUniverseScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Erreur",
+                    text = "Error",
                     color = Color.White,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = errorMessage ?: "Une erreur est survenue",
+                    text = errorMessage ?: "An error occurred",
                     color = Color.White.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center
                 )
@@ -141,7 +151,21 @@ fun CinematicUniverseScreen(
                 modifier = Modifier.fillMaxSize()
             )
             
-            // Info header for cousins view with animation
+            // Universe Type Footer - Showing what universe we're viewing (moved to bottom)
+            UniverseInfoHeader(
+                universeType = universeType,
+                productionCompanyExploration = productionCompanyExploration,
+                writerExploration = writerExploration,
+                cinematicCousins = cinematicCousins,
+                onNavigateToCompany = { companyId -> viewModel.loadUniverseByCompany(companyId) },
+                onNavigateToWriter = { writerId -> viewModel.loadUniverseByWriter(writerId) },
+                onNavigateToCousins = { viewModel.loadCousinsUniverse() },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 16.dp, start = 16.dp, end = 16.dp)
+            )
+            
+            // Info header for cousins view with animation and quick navigation
             if (movieId != null && cinematicCousins != null) {
                 val headerAlpha by animateFloatAsState(
                     targetValue = if (universe != null) 1f else 0f,
@@ -159,12 +183,14 @@ fun CinematicUniverseScreen(
                 
                 CousinsInfoHeader(
                     cousins = cinematicCousins!!,
+                    onCompanyClick = { viewModel.loadUniverseByCompany(cinematicCousins!!.primaryCompany.id) },
+                    onWriterClick = { viewModel.loadUniverseByWriter(cinematicCousins!!.primaryWriter.id) },
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(start = 12.dp, top = 72.dp, end = 12.dp, bottom = 12.dp)
+                        .padding(start = 16.dp, top = 64.dp, end = 16.dp)
                         .alpha(headerAlpha)
                         .scale(headerScale)
-                        .widthIn(max = 300.dp)
+                        .widthIn(max = 380.dp)
                         .wrapContentSize()
                 )
             }
@@ -932,7 +958,7 @@ fun NodeDetailsSheet(
                     containerColor = Color(0xFF6B4CE5)
                 )
             ) {
-                Text("Voir les détails", color = Color.White)
+                Text("View Details", color = Color.White)
             }
         }
     }
@@ -965,7 +991,7 @@ fun FiltersSheet(
         ) {
             item {
                 Text(
-                    text = "Filtres",
+                    text = "Filters",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
@@ -1004,7 +1030,7 @@ fun FiltersSheet(
             
             item {
                 Text(
-                    text = "Note minimale: ${minRating?.let { String.format("%.1f", it) } ?: "Aucune"}",
+                    text = "Minimum Rating: ${minRating?.let { String.format("%.1f", it) } ?: "None"}",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White
@@ -1033,7 +1059,7 @@ fun FiltersSheet(
                             containerColor = Color.White.copy(alpha = 0.2f)
                         )
                     ) {
-                        Text("Réinitialiser")
+                        Text("Reset")
                     }
                     
                     Button(
@@ -1042,7 +1068,7 @@ fun FiltersSheet(
                             containerColor = Color(0xFF6B4CE5)
                         )
                     ) {
-                        Text("Appliquer")
+                        Text("Apply")
                     }
                 }
             }
@@ -1130,7 +1156,7 @@ fun AnimatedBackButton(
     ) {
         Icon(
             imageVector = Icons.Filled.ArrowBack,
-            contentDescription = "Retour",
+            contentDescription = "Back",
             tint = Color.White,
             modifier = Modifier.size(24.dp)
         )
@@ -1223,7 +1249,7 @@ fun AnimatedLoadingScreen(
         
         // Loading text with pulse
         Text(
-            text = "Exploration de l'univers...",
+            text = "Exploring the universe...",
             fontSize = 16.sp,
             fontWeight = FontWeight.Medium,
             color = Color.White.copy(alpha = alpha),
@@ -1260,8 +1286,289 @@ fun AnimatedLoadingScreen(
 }
 
 @Composable
+fun UniverseInfoHeader(
+    universeType: String?,
+    productionCompanyExploration: ProductionCompanyExploration?,
+    writerExploration: WriterExploration?,
+    cinematicCousins: CinematicCousins?,
+    onNavigateToCompany: (Int) -> Unit = {},
+    onNavigateToWriter: (Int) -> Unit = {},
+    onNavigateToCousins: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "universeHeader")
+    
+    val shimmerOffset by infiniteTransition.animateFloat(
+        initialValue = -200f,
+        targetValue = 200f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shimmer"
+    )
+    
+    val borderGlow by infiniteTransition.animateFloat(
+        initialValue = 0.5f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "borderGlow"
+    )
+    
+    val pulseScale by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.03f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulseScale"
+    )
+    
+    if (universeType != null) {
+        Box(
+            modifier = modifier
+                .scale(pulseScale)
+                .shadow(
+                    elevation = (8f + borderGlow * 6f).dp,
+                    shape = RoundedCornerShape(16.dp),
+                    spotColor = when (universeType) {
+                        "company" -> Color(0xFF6B4CE5).copy(alpha = borderGlow * 0.7f)
+                        "writer" -> Color(0xFF4DABF7).copy(alpha = borderGlow * 0.7f)
+                        else -> Color(0xFFFFD700).copy(alpha = borderGlow * 0.7f)
+                    }
+                )
+                .background(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.Black.copy(alpha = 0.9f),
+                            Color(0xFF1a1a2e).copy(alpha = 0.85f)
+                        )
+                    ),
+                    shape = RoundedCornerShape(16.dp)
+                )
+                .border(
+                    width = (1.5f + borderGlow * 0.5f).dp,
+                    brush = Brush.linearGradient(
+                        colors = when (universeType) {
+                            "company" -> listOf(
+                                Color(0xFF6B4CE5).copy(alpha = borderGlow),
+                                Color(0xFF8B6CE5).copy(alpha = borderGlow * 0.7f)
+                            )
+                            "writer" -> listOf(
+                                Color(0xFF4DABF7).copy(alpha = borderGlow),
+                                Color(0xFF6DCBF7).copy(alpha = borderGlow * 0.7f)
+                            )
+                            else -> listOf(
+                                Color(0xFFFFD700).copy(alpha = borderGlow),
+                                Color(0xFFFFA500).copy(alpha = borderGlow * 0.7f)
+                            )
+                        }
+                    ),
+                    shape = RoundedCornerShape(16.dp)
+                )
+                .clip(RoundedCornerShape(16.dp))
+        ) {
+            // Shimmer effect overlay
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = 0.15f * borderGlow),
+                                Color.Transparent
+                            ),
+                            start = Offset(shimmerOffset, 0f),
+                            end = Offset(shimmerOffset + 150f, 0f)
+                        )
+                    )
+            )
+            
+            Row(
+                modifier = Modifier
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // Icon based on universe type
+                val (icon, iconColor, label, subtitle) = when (universeType) {
+                    "company" -> {
+                        val name = productionCompanyExploration?.name ?: "Production Company"
+                        Quadruple(
+                            "🏢",
+                            Color(0xFF6B4CE5),
+                            "Production Universe",
+                            name
+                        )
+                    }
+                    "writer" -> {
+                        val name = writerExploration?.name ?: "Screenwriter"
+                        Quadruple(
+                            "✍️",
+                            Color(0xFF4DABF7),
+                            "Writer Universe",
+                            name
+                        )
+                    }
+                    else -> {
+                        Quadruple(
+                            "🌌",
+                            Color(0xFFFFD700),
+                            "Cinematic Cousins",
+                            "Related Films"
+                        )
+                    }
+                }
+                
+                // Animated icon
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .background(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    iconColor.copy(alpha = borderGlow * 0.8f),
+                                    iconColor.copy(alpha = borderGlow * 0.4f)
+                                )
+                            ),
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = icon,
+                        fontSize = 16.sp
+                    )
+                }
+                
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = label,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        modifier = Modifier.alpha(0.95f)
+                    )
+                    
+                    Text(
+                        text = subtitle,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White.copy(alpha = 0.7f),
+                        maxLines = 1
+                    )
+                }
+                
+                Spacer(modifier = Modifier.weight(1f))
+                
+                // Navigation buttons
+                val companyId = cinematicCousins?.primaryCompany?.id
+                val writerId = cinematicCousins?.primaryWriter?.id
+                
+                // Cousins Button
+                if (cinematicCousins != null && universeType != "cousins") {
+                    Surface(
+                        color = Color(0xFFFFD700).copy(alpha = 0.15f),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.clickable { onNavigateToCousins() }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(8.dp, 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.Star, // Using Star as generic icon for cousins/related
+                                contentDescription = null,
+                                modifier = Modifier.size(12.dp),
+                                tint = Color(0xFFFFD700)
+                            )
+                            Text(
+                                text = "Cousins",
+                                fontSize = 9.sp,
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+
+                if (companyId != null && universeType != "company") {
+                    Surface(
+                        color = Color(0xFF6B4CE5).copy(alpha = 0.15f),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.clickable { onNavigateToCompany(companyId) }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(8.dp, 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.Business, // Assuming Business is available or use generic
+                                contentDescription = null,
+                                modifier = Modifier.size(12.dp),
+                                tint = Color(0xFF6B4CE5)
+                            )
+                            Text(
+                                text = "Company",  
+                                fontSize = 9.sp,
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+                
+                if (writerId != null && universeType != "writer") {
+                    Surface(
+                        color = Color(0xFF4DABF7).copy(alpha = 0.15f),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.clickable { onNavigateToWriter(writerId) }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(8.dp, 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.Edit,
+                                contentDescription = null,
+                                modifier = Modifier.size(12.dp),
+                                tint = Color(0xFF4DABF7)
+                            )
+                            Text(
+                                text = "Writer",
+                                fontSize = 9.sp,
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Helper data class for quadruple values
+data class Quadruple<A, B, C, D>(
+    val first: A,
+    val second: B,
+    val third: C,
+    val fourth: D
+)
+
+@Composable
 fun CousinsInfoHeader(
     cousins: CinematicCousins,
+    onCompanyClick: () -> Unit,
+    onWriterClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "header")
@@ -1379,7 +1686,7 @@ fun CousinsInfoHeader(
                     )
                 }
                 Text(
-                    text = "Cousins Cinématographiques",
+                    text = "Cinematic Universe",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
@@ -1412,18 +1719,30 @@ fun CousinsInfoHeader(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Company info (compact)
-                Icon(
-                    Icons.Filled.Business,
-                    contentDescription = "Company",
-                    modifier = Modifier.size(12.dp),
-                    tint = Color(0xFF6B4CE5).copy(alpha = borderGlow)
-                )
-                Text(
-                    text = cousins.primaryCompany.name,
-                    fontSize = 9.sp,
-                    color = Color.White.copy(alpha = 0.85f),
-                    maxLines = 1
-                )
+                Surface(
+                    color = Color.White.copy(alpha = 0.05f),
+                    shape = RoundedCornerShape(4.dp),
+                    modifier = Modifier.clickable(onClick = onCompanyClick)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            Icons.Filled.Business,
+                            contentDescription = "Production Company",
+                            modifier = Modifier.size(12.dp),
+                            tint = Color(0xFF6B4CE5).copy(alpha = borderGlow)
+                        )
+                        Text(
+                            text = cousins.primaryCompany.name,
+                            fontSize = 9.sp,
+                            color = Color.White.copy(alpha = 0.85f),
+                            maxLines = 1
+                        )
+                    }
+                }
                 
                 Text(
                     text = "•",
@@ -1432,18 +1751,30 @@ fun CousinsInfoHeader(
                 )
                 
                 // Writer info (compact)
-                Icon(
-                    Icons.Filled.Edit,
-                    contentDescription = "Writer",
-                    modifier = Modifier.size(12.dp),
-                    tint = Color(0xFF4DABF7).copy(alpha = borderGlow)
-                )
-                Text(
-                    text = cousins.primaryWriter.name,
-                    fontSize = 9.sp,
-                    color = Color.White.copy(alpha = 0.85f),
-                    maxLines = 1
-                )
+                Surface(
+                    color = Color.White.copy(alpha = 0.05f),
+                    shape = RoundedCornerShape(4.dp),
+                    modifier = Modifier.clickable(onClick = onWriterClick)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            Icons.Filled.Edit,
+                            contentDescription = "Screenwriter",
+                            modifier = Modifier.size(12.dp),
+                            tint = Color(0xFF4DABF7).copy(alpha = borderGlow)
+                        )
+                        Text(
+                            text = cousins.primaryWriter.name,
+                            fontSize = 9.sp,
+                            color = Color.White.copy(alpha = 0.85f),
+                            maxLines = 1
+                        )
+                    }
+                }
                 
                 Spacer(modifier = Modifier.width(4.dp))
                 
@@ -1469,7 +1800,16 @@ fun CousinsInfoHeader(
                     color = Color.White.copy(alpha = 0.8f)
                 )
             }
+            
+            // Hint text for navigation
+            Text(
+                text = "💡 Tap company or writer to explore their universe",
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Normal,
+                color = Color(0xFF4DABF7).copy(alpha = messageAlpha * 0.7f),
+                lineHeight = 10.sp,
+                modifier = Modifier.padding(top = 4.dp)
+            )
         }
     }
 }
-

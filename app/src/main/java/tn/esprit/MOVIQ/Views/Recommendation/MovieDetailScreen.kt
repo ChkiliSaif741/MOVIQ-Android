@@ -175,7 +175,7 @@ fun MovieDetailScreen(
         // Wait a bit to see if details load
         kotlinx.coroutines.delay(3000)
         if (movieDetails == null) {
-            movieDetailsError = "Impossible de charger les détails du film"
+            movieDetailsError = "Unable to load movie details"
             isLoadingMovieDetails = false
         }
     }
@@ -198,7 +198,7 @@ fun MovieDetailScreen(
                     strokeWidth = 4.dp
                 )
                 Text(
-                    text = "Chargement des détails...",
+                    text = "Loading details...",
                     fontSize = 16.sp,
                     color = Color.White.copy(alpha = 0.8f)
                 )
@@ -227,14 +227,14 @@ fun MovieDetailScreen(
                     tint = Color(0xFFFF6B6B)
                 )
                 Text(
-                    text = movieDetailsError ?: "Erreur",
+                    text = movieDetailsError ?: "Error",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = "Impossible de charger les détails du film",
+                    text = "Unable to load movie details",
                     fontSize = 14.sp,
                     color = Color.White.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center
@@ -246,7 +246,7 @@ fun MovieDetailScreen(
                         containerColor = Color(0xFF6366F1)
                     )
                 ) {
-                    Text("Retour", color = Color.White)
+                    Text("Back", color = Color.White)
                 }
             }
         }
@@ -711,7 +711,7 @@ private fun ActionButtons(
                 tint = if (isFavorite) Color(0xFFFF1744) else Color.White
             )
             Text(
-                text = "Favori",
+                text = "Favorite",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.8f)
@@ -734,7 +734,7 @@ private fun ActionButtons(
                 tint = Color.White
             )
             Text(
-                text = "Ma liste",
+                text = "My List",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.8f)
@@ -774,13 +774,13 @@ private fun ActionButtons(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.Explore,
+                imageVector = Icons.Default.AutoAwesome,
                 contentDescription = "Explore Universe",
                 modifier = Modifier.size(24.dp),
-                tint = Color(0xFF6B4CE5)
+                tint = Color.White
             )
             Text(
-                text = "Univers",
+                text = "Universe",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.8f)
@@ -802,7 +802,7 @@ private fun ActionButtons(
                 tint = Color.White
             )
             Text(
-                text = "Partager",
+                text = "Share",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.8f)
@@ -1009,7 +1009,7 @@ private fun DetailItem(label: String, value: String?) {
         )
         
         Text(
-            text = value ?: "Non disponible",
+            text = value ?: "Not available",
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
             color = Color.White
@@ -1034,7 +1034,7 @@ private fun CastTab(
             }
         } else {
             Text(
-                text = "Aucune information de casting disponible",
+                text = "No casting information available",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.6f)
@@ -1167,7 +1167,7 @@ private fun WatchTab(
                         tint = Color.White.copy(alpha = 0.5f)
                     )
                     Text(
-                        text = "Erreur lors du chargement",
+                        text = "Error loading",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = Color.White.copy(alpha = 0.7f)
@@ -1301,7 +1301,7 @@ private fun WatchTab(
                             tint = Color.White.copy(alpha = 0.5f)
                         )
                         Text(
-                            text = "Aucune plateforme disponible",
+                            text = "No platforms available",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             color = Color.White.copy(alpha = 0.7f)
@@ -1327,7 +1327,7 @@ private fun WatchTab(
                         tint = Color.White.copy(alpha = 0.5f)
                     )
                     Text(
-                        text = "Impossible de charger les plateformes",
+                        text = "Unable to load platforms",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = Color.White.copy(alpha = 0.7f)
@@ -1468,7 +1468,7 @@ private fun WatchProviderCard(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Voir prix",
+                            text = "View Price",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Medium,
                             color = Color(0xFFFF9800).copy(alpha = 0.9f),
@@ -1753,7 +1753,7 @@ private fun TrailerPlayer(
                                     if (hasAudio && !hasVideo) {
                                         android.util.Log.w("TrailerPlayer", "⚠️ Only audio available - likely DRM blocking video")
                                         isDrmProtected = true
-                                        errorMessage = "🔒 DRM protégé - Ouvrir dans YouTube?"
+                                        errorMessage = "🔒 DRM Protected - Open in YouTube?"
                                         isLoading = false
                                     } else if (hasVideo) {
                                         // Video track exists - let it play even if low quality
@@ -1803,7 +1803,7 @@ private fun TrailerPlayer(
                                                     // No video track at all - only audio
                                                     android.util.Log.w("TrailerPlayer", "⚠️ Only audio available - DRM blocking video")
                                                     isDrmProtected = true
-                                                    errorMessage = "🔒 DRM protégé - Ouvrir dans YouTube?"
+                                                    errorMessage = "🔒 DRM Protected - Open in YouTube?"
                                                 } else {
                                                     // Video is playing, just low quality - let it play
                                                     android.util.Log.d("TrailerPlayer", "✅ Video playing in low quality (acceptable)")
@@ -1828,9 +1828,9 @@ private fun TrailerPlayer(
                                     
                                     if (isDrmError) {
                                         isDrmProtected = true
-                                        errorMessage = "🔒 DRM protégé - Ouvrir dans YouTube?"
+                                        errorMessage = "🔒 DRM Protected - Open in YouTube?"
                                     } else {
-                                        errorMessage = "Erreur de lecture: ${error.message}"
+                                        errorMessage = "Playback error: ${error.message}"
                                     }
                                     isLoading = false
                                 }
@@ -1839,13 +1839,13 @@ private fun TrailerPlayer(
                             exoPlayer = player
                         } else {
                             val error = json.getString("error")
-                            errorMessage = "❌ Erreur: $error"
+                            errorMessage = "❌ Error: $error"
                             isLoading = false
                             android.util.Log.e("TrailerPlayer", "API Error: $error")
                         }
                     } catch (e: Exception) {
                         android.util.Log.e("TrailerPlayer", "❌ Error loading video: ${e.message}", e)
-                        errorMessage = "❌ Erreur: ${e.localizedMessage}"
+                        errorMessage = "❌ Error: ${e.localizedMessage}"
                         isLoading = false
                     }
                 }
@@ -1891,7 +1891,7 @@ private fun TrailerPlayer(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = "⏳ Chargement vidéo...",
+                                text = "⏳ Loading video...",
                                 color = Color.White,
                                 fontSize = 14.sp
                             )
@@ -1913,7 +1913,7 @@ private fun TrailerPlayer(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = errorMessage ?: "Erreur",
+                                text = errorMessage ?: "Error",
                                 color = if (isDrmProtected) Color(0xFFFFA000) else Color(0xFFFF6B6B),
                                 fontSize = 13.sp,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -1945,7 +1945,7 @@ private fun TrailerPlayer(
                                             .size(20.dp)
                                             .padding(end = 8.dp)
                                     )
-                                    Text("Ouvrir dans YouTube")
+                                    Text("Open in YouTube")
                                 }
                             } else {
                                 // Other error - Show retry button

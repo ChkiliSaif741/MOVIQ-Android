@@ -16,13 +16,15 @@ import io.ktor.serialization.gson.*
 import kotlinx.coroutines.runBlocking
 import tn.esprit.MOVIQ.Models.TokenResponse
 import tn.esprit.MOVIQ.Models.SwipeAction
+import tn.esprit.MOVIQ.Models.EventStatus
+import tn.esprit.MOVIQ.Models.EventType
 import com.google.gson.GsonBuilder
 import com.google.gson.TypeAdapter
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonWriter
 
 object KtorConfig {
-    const val BASE_URL = "http://172.18.6.177:3000"
+    const val BASE_URL = "http://172.18.7.196:3000"
     var tokenManager: TokenManager? = null
 
     fun initialize(context: Context) {
@@ -47,6 +49,58 @@ object KtorConfig {
                     override fun read(`in`: JsonReader): SwipeAction? {
                         val value = `in`.nextString()
                         return SwipeAction.values().find { it.value == value }
+                    }
+                })
+                
+                // TypeAdapter pour EventStatus - mapper les valeurs françaises
+                registerTypeAdapter(EventStatus::class.java, object : TypeAdapter<EventStatus>() {
+                    override fun write(out: JsonWriter, value: EventStatus?) {
+                        if (value == null) {
+                            out.nullValue()
+                        } else {
+                            val frenchValue = when (value) {
+                                EventStatus.UPCOMING -> "À venir"
+                                EventStatus.ONGOING -> "En cours"
+                                EventStatus.FINISHED -> "Terminé"
+                            }
+                            out.value(frenchValue)
+                        }
+                    }
+                    
+                    override fun read(`in`: JsonReader): EventStatus? {
+                        val value = `in`.nextString()
+                        return when (value) {
+                            "À venir" -> EventStatus.UPCOMING
+                            "En cours" -> EventStatus.ONGOING
+                            "Terminé" -> EventStatus.FINISHED
+                            else -> null
+                        }
+                    }
+                })
+                
+                // TypeAdapter pour EventType - mapper les valeurs françaises
+                registerTypeAdapter(EventType::class.java, object : TypeAdapter<EventType>() {
+                    override fun write(out: JsonWriter, value: EventType?) {
+                        if (value == null) {
+                            out.nullValue()
+                        } else {
+                            val frenchValue = when (value) {
+                                EventType.OSCARS -> "Oscars"
+                                EventType.GOLDEN_GLOBES -> "Golden Globes"
+                                EventType.CESAR -> "César"
+                            }
+                            out.value(frenchValue)
+                        }
+                    }
+                    
+                    override fun read(`in`: JsonReader): EventType? {
+                        val value = `in`.nextString()
+                        return when (value) {
+                            "Oscars" -> EventType.OSCARS
+                            "Golden Globes" -> EventType.GOLDEN_GLOBES
+                            "César" -> EventType.CESAR
+                            else -> null
+                        }
                     }
                 })
             }

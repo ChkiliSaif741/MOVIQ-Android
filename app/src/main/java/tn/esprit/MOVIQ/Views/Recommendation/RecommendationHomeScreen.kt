@@ -171,12 +171,7 @@ fun RecommendationHomeScreen(
                     )
                 }
 
-                item { 
-                    AnimatedSection(
-                        delayMillis = 200,
-                        content = { QuickActionGrid(navController, isAppeared) }
-                    )
-                }
+
 
                 item {
                     AnimatedSection(
@@ -570,15 +565,15 @@ private fun QuickActionGrid(
             QuickActionCard(
                 icon = Icons.Default.Psychology,
                 title = "Suggestion",
-                subtitle = "Film personnalisé",
+                subtitle = "Personalized movie",
                 gradient = gradients[0],
                 onClick = { navController.navigate("suggestion") },
                 modifier = Modifier.weight(1f)
             )
             QuickActionCard(
                 icon = Icons.Default.Chat,
-                title = "Assistant IA",
-                subtitle = "Conseils personnalisés",
+                title = "AI Assistant",
+                subtitle = "Personalized advice",
                 gradient = gradients[1],
                 onClick = { navController.navigate("chatbot") },
                 modifier = Modifier.weight(1f)
@@ -592,16 +587,16 @@ private fun QuickActionGrid(
         ) {
             QuickActionCard(
                 icon = Icons.Default.PhotoCamera,
-                title = "Analyse",
-                subtitle = "Reconnaissance d'images",
+                title = "Analysis",
+                subtitle = "Image recognition",
                 gradient = gradients[2],
                 onClick = { navController.navigate("vision") },
                 modifier = Modifier.weight(1f)
             )
             QuickActionCard(
                 icon = Icons.Default.BarChart,
-                title = "Statistiques",
-                subtitle = "Vos tendances",
+                title = "Statistics",
+                subtitle = "Your trends",
                 gradient = gradients[3],
                 onClick = { navController.navigate("stats") },
                 modifier = Modifier.weight(1f)
@@ -616,7 +611,7 @@ private fun QuickActionGrid(
             QuickActionCard(
                 icon = Icons.Default.PlaylistPlay,
                 title = "Watchlist",
-                subtitle = "Mes playlists",
+                subtitle = "My playlists",
                 gradient = listOf(Color(0xFF9C27B0), Color(0xFF673AB7)),
                 onClick = { navController.navigate("watchlist") },
                 modifier = Modifier.weight(1f)
@@ -624,7 +619,7 @@ private fun QuickActionGrid(
             QuickActionCard(
                 icon = Icons.Default.Circle,
                 title = "AI Roulette",
-                subtitle = "Roue holographique",
+                subtitle = "Holographic wheel",
                 gradient = listOf(Color(0xFF00FFFF), Color(0xFFCC00FF)),
                 onClick = { navController.navigate("ai_roulette") },
                 modifier = Modifier.weight(1f)
@@ -639,7 +634,7 @@ private fun QuickActionGrid(
             QuickActionCard(
                 icon = Icons.Default.Public,
                 title = "Globe",
-                subtitle = "Explore par pays",
+                subtitle = "Explore by country",
                 gradient = listOf(Color(0xFF00CED1), Color(0xFF1E90FF)),
                 onClick = { navController.navigate("globe") },
                 modifier = Modifier.weight(1f)
@@ -647,7 +642,7 @@ private fun QuickActionGrid(
             QuickActionCard(
                 icon = Icons.Default.Star,
                 title = "Roulette",
-                subtitle = "Swipe & découvre",
+                subtitle = "Swipe & discover",
                 gradient = listOf(Color(0xFF6B4CE5), Color(0xFF1a1a2e)),
                 onClick = { navController.navigate("roulette_entry") },
                 modifier = Modifier.weight(1f)
@@ -662,15 +657,15 @@ private fun QuickActionGrid(
             QuickActionCard(
                 icon = Icons.Default.GraphicEq,
                 title = "CineEar",
-                subtitle = "Analyse Audio",
+                subtitle = "Audio Analysis",
                 gradient = listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0)),
                 onClick = { navController.navigate("cine_ear") },
                 modifier = Modifier.weight(1f)
             )
             QuickActionCard(
                 icon = Icons.Default.Search,
-                title = "Recherche",
-                subtitle = "Recherche avancée",
+                title = "Search",
+                subtitle = "Advanced search",
                 gradient = listOf(Color(0xFF6B4CE5), Color(0xFF9C27B0)),
                 onClick = { navController.navigate("advanced_search") },
                 modifier = Modifier.weight(1f)
@@ -685,7 +680,7 @@ private fun QuickActionGrid(
             QuickActionCard(
                 icon = Icons.Default.Person,
                 title = "Followed Actors",
-                subtitle = "Mes acteurs suivis",
+                subtitle = "My followed actors",
                 gradient = listOf(Color(0xFF4DABF7), Color(0xFF2196F3)),
                 onClick = { navController.navigate("followedActors") },
                 modifier = Modifier.weight(1f)
@@ -813,7 +808,7 @@ private fun StatisticsSection(stats: ViewingStatistics, isAppeared: Boolean) {
             )
 
             Text(
-                text = "Vos statistiques",
+                text = "Your Statistics",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
@@ -836,7 +831,7 @@ private fun StatisticsSection(stats: ViewingStatistics, isAppeared: Boolean) {
 
             EnhancedStatCard(
                 icon = Icons.Default.Star,
-                label = "Moyenne",
+                label = "Average",
                 value = String.format("%.1f", stats.averageRating),
                 color = Color(0xFFFFD700),
                 accentColor = Color(0xFFFF9800),
@@ -878,7 +873,7 @@ private fun StatisticsPlaceholder(isAppeared: Boolean) {
             )
 
             Text(
-                text = "Vos statistiques",
+                text = "Your Statistics",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
@@ -900,7 +895,7 @@ private fun StatisticsPlaceholder(isAppeared: Boolean) {
 
             EnhancedStatCard(
                 icon = Icons.Default.Star,
-                label = "Moyenne",
+                label = "Average",
                 value = "0.0",
                 color = Color(0xFFFFD700),
                 accentColor = Color(0xFFFF9800),
@@ -1064,7 +1059,7 @@ private fun CategoriesSection(isAppeared: Boolean) {
             )
 
             Text(
-                text = "Catégories populaires",
+                text = "Popular Categories",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
@@ -1076,7 +1071,7 @@ private fun CategoriesSection(isAppeared: Boolean) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(end = 20.dp)
         ) {
-            items(listOf("Action", "Comédie", "Drame", "Science-fiction", "Horreur", "Animation")) {
+            items(listOf("Action", "Comedy", "Drama", "Science Fiction", "Horror", "Animation")) {
                 category -> EnhancedCategoryButton(category)
             }
         }
@@ -1151,10 +1146,10 @@ private fun EnhancedCategoryButton(category: String) {
 private fun getCategoryIcon(category: String): androidx.compose.ui.graphics.vector.ImageVector {
     return when (category.lowercase()) {
         "action" -> Icons.Default.FlashOn
-        "comédie" -> Icons.Default.SentimentSatisfied
-        "drame" -> Icons.Default.Favorite
-        "science-fiction" -> Icons.Default.Star
-        "horreur" -> Icons.Default.Dangerous
+        "comedy" -> Icons.Default.SentimentSatisfied
+        "drama" -> Icons.Default.Favorite
+        "science fiction" -> Icons.Default.Star
+        "horror" -> Icons.Default.Dangerous
         "animation" -> Icons.Default.Star
         else -> Icons.Default.Movie
     }
@@ -1501,7 +1496,7 @@ private fun DailyTrailersSection(
                     tint = Color.White
                 )
                 Text(
-                    text = "Bande-annonces du jour",
+                    text = "Today's Trailers",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White

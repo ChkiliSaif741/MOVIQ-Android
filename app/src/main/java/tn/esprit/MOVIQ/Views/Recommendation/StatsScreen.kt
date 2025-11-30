@@ -96,13 +96,13 @@ private fun StatsHeader(navController: NavController) {
         
         Column {
             Text(
-                text = "Statistiques",
+                text = "Statistics",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             Text(
-                text = "Vos tendances de visionnage",
+                text = "Your viewing trends",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.7f)
@@ -127,7 +127,7 @@ private fun StatsContent(stats: ViewingStatistics) {
             ) {
                 StatCardLarge(
                     icon = Icons.Default.Movie,
-                    label = "Films regardés",
+                    label = "Movies Watched",
                     value = "${stats.totalMoviesWatched}",
                     color = Color(0xFF2196F3),
                     modifier = Modifier.weight(1f)
@@ -135,7 +135,7 @@ private fun StatsContent(stats: ViewingStatistics) {
                 
                 StatCardLarge(
                     icon = Icons.Default.Schedule,
-                    label = "Heures regardées",
+                    label = "Hours Watched",
                     value = String.format("%.1f", stats.totalHoursWatched),
                     color = Color(0xFF4CAF50),
                     modifier = Modifier.weight(1f)
@@ -148,7 +148,7 @@ private fun StatsContent(stats: ViewingStatistics) {
             ) {
                 StatCardLarge(
                     icon = Icons.Default.Star,
-                    label = "Note moyenne",
+                    label = "Average Rating",
                     value = String.format("%.1f", stats.averageRating),
                     color = Color(0xFFFFD700),
                     modifier = Modifier.weight(1f)
@@ -282,7 +282,7 @@ private fun FavoriteGenreCard(genre: String) {
             
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Genre préféré",
+                    text = "Favorite Genre",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = Color.White.copy(alpha = 0.6f)
@@ -339,7 +339,7 @@ private fun DominantMoodCard(mood: String) {
             
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Humeur dominante",
+                    text = "Dominant Mood",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = Color.White.copy(alpha = 0.6f)
@@ -367,7 +367,7 @@ private fun GenreBreakdownCard(genres: Map<String, Int>) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "Répartition par genre",
+            text = "Genre Breakdown",
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White

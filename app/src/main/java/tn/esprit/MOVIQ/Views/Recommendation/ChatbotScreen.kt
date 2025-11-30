@@ -115,7 +115,7 @@ fun ChatbotScreen(
                         
                         // Simulate bot response
                         messages = messages + ChatMessage(
-                            content = "Merci pour votre message! Je suis en train de traiter votre demande...",
+                            content = "Thank you for your message! I'm processing your request...",
                             isFromUser = false,
                             timestamp = System.currentTimeMillis()
                         )
@@ -153,13 +153,13 @@ private fun ChatbotHeader(navController: NavController) {
         
         Column {
             Text(
-                text = "Assistant IA",
+                text = "AI Assistant",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             Text(
-                text = "Conseils personnalisés",
+                text = "Personalized advice",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.7f)
@@ -331,7 +331,7 @@ private fun ChatInput(
                     .background(Color.White.copy(alpha = 0.1f)),
                 placeholder = {
                     Text(
-                        text = "Votre message...",
+                        text = "Your message...",
                         color = Color.White.copy(alpha = 0.5f),
                         fontSize = 14.sp
                     )

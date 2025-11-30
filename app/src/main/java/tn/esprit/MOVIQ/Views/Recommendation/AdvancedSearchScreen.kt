@@ -245,7 +245,7 @@ fun AdvancedSearchScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Utilisez la barre de recherche ou les filtres pour trouver des films",
+                            text = "Use the search bar or filters to find movies",
                             color = Color.White.copy(alpha = 0.6f),
                             fontSize = 14.sp,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -261,7 +261,7 @@ fun AdvancedSearchScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (isSearching) "Recherche..." else "$totalResults résultats",
+                        text = if (isSearching) "Searching..." else "$totalResults results",
                         color = Color.White,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Medium
@@ -269,7 +269,7 @@ fun AdvancedSearchScreen(
                     Spacer(modifier = Modifier.weight(1f))
                     if (activeFiltersCount > 0) {
                         TextButton(onClick = { viewModel.clearFilters() }) {
-                            Text("Réinitialiser", color = Color(0xFF6B4CE5))
+                            Text("Reset", color = Color(0xFF6B4CE5))
                         }
                     }
                 }
@@ -284,7 +284,7 @@ fun AdvancedSearchScreen(
                         )
                     ) {
                         Text(
-                            text = errorMessage ?: "Erreur",
+                            text = errorMessage ?: "Error",
                             color = Color.White,
                             modifier = Modifier.padding(16.dp)
                         )
@@ -439,7 +439,7 @@ fun FiltersBottomSheet(
         ) {
             item {
                 Text(
-                    text = "Filtres de recherche",
+                    text = "Search Filters",
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White

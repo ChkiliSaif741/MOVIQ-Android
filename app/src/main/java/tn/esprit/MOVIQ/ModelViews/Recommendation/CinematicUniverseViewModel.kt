@@ -38,8 +38,15 @@ class CinematicUniverseViewModel(
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
     
+    // MARK: - Universe Type Tracking
+    private val _universeType = MutableStateFlow<String?>(null) // "company", "writer", or "cousins"
+    val universeType: StateFlow<String?> = _universeType.asStateFlow()
+    
+    private val _universeEntityId = MutableStateFlow<Int?>(null)
+    val universeEntityId: StateFlow<Int?> = _universeEntityId.asStateFlow()
+    
     // MARK: - View State (Zoom, Pan)
-    private val _zoomLevel = MutableStateFlow(1.5f) // Zoom initial modéré pour voir tous les nœuds
+    private val _zoomLevel = MutableStateFlow(2.0f) // Consistent zoom for all universe types
     val zoomLevel: StateFlow<Float> = _zoomLevel.asStateFlow()
     
     private val _panOffset = MutableStateFlow(Offset.Zero)
@@ -63,6 +70,9 @@ class CinematicUniverseViewModel(
         viewModelScope.launch {
             _isLoading.value = true
             _errorMessage.value = null
+            // Don't clear cousins so we can navigate back
+            _universeType.value = "company"
+            _universeEntityId.value = companyId
             
             try {
                 val exploration = recommendationService.exploreByProductionCompany(companyId, limit)
@@ -71,8 +81,10 @@ class CinematicUniverseViewModel(
                 // Also load the full universe visualization
                 val universe = recommendationService.getCinematicUniverse(companyId = companyId, limit = limit)
                 _universe.value = universe
+                _zoomLevel.value = 2.0f // Consistent zoom level
+                _panOffset.value = Offset.Zero
             } catch (e: Exception) {
-                _errorMessage.value = "Erreur lors du chargement: ${e.message}"
+                _errorMessage.value = "Error loading universe: ${e.message}"
             } finally {
                 _isLoading.value = false
             }
@@ -84,6 +96,9 @@ class CinematicUniverseViewModel(
         viewModelScope.launch {
             _isLoading.value = true
             _errorMessage.value = null
+            // Don't clear cousins so we can navigate back
+            _universeType.value = "writer"
+            _universeEntityId.value = writerId
             
             try {
                 val exploration = recommendationService.exploreByWriter(writerId, limit)
@@ -92,8 +107,34 @@ class CinematicUniverseViewModel(
                 // Also load the full universe visualization
                 val universe = recommendationService.getCinematicUniverse(writerId = writerId, limit = limit)
                 _universe.value = universe
+                _zoomLevel.value = 2.0f // Consistent zoom level
+                _panOffset.value = Offset.Zero
             } catch (e: Exception) {
-                _errorMessage.value = "Erreur lors du chargement: ${e.message}"
+                _errorMessage.value = "Error loading universe: ${e.message}"
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    // MARK: - Load Cousins Universe (Navigation)
+    fun loadCousinsUniverse() {
+        val cousins = _cinematicCousins.value ?: return
+        
+        viewModelScope.launch {
+            _isLoading.value = true
+            _errorMessage.value = null
+            _universeType.value = "cousins"
+            _universeEntityId.value = null
+            
+            try {
+                // Use existing data
+                val universe = convertCousinsToUniverse(cousins)
+                _universe.value = universe
+                _zoomLevel.value = 2.0f
+                _panOffset.value = Offset.Zero
+            } catch (e: Exception) {
+                _errorMessage.value = "Error loading cousins: ${e.message}"
             } finally {
                 _isLoading.value = false
             }
@@ -105,6 +146,8 @@ class CinematicUniverseViewModel(
         viewModelScope.launch {
             _isLoading.value = true
             _errorMessage.value = null
+            _universeType.value = "cousins"
+            _universeEntityId.value = null
             
             try {
                 val cousins = recommendationService.findCinematicCousins(movieId, limit)
@@ -114,10 +157,11 @@ class CinematicUniverseViewModel(
                 if (cousins != null) {
                     val universe = convertCousinsToUniverse(cousins)
                     _universe.value = universe
-                    _zoomLevel.value = 1.5f // Reset zoom to see all nodes
+                    _zoomLevel.value = 2.0f // Consistent zoom level
+                    _panOffset.value = Offset.Zero
                 }
             } catch (e: Exception) {
-                _errorMessage.value = "Erreur lors de la recherche: ${e.message}"
+                _errorMessage.value = "Error finding cousins: ${e.message}"
             } finally {
                 _isLoading.value = false
             }
@@ -239,7 +283,7 @@ class CinematicUniverseViewModel(
     }
     
     fun resetZoom() {
-        _zoomLevel.value = 1.5f // Reset à un zoom modéré pour voir tous les nœuds
+        _zoomLevel.value = 2.0f // Consistent reset zoom level
         _panOffset.value = Offset.Zero
     }
     
