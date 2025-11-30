@@ -320,6 +320,37 @@ class MainActivity : ComponentActivity() {
                                 showAnimatedBack = false
                                 ProfileScreen(navController, appViewModel)
                             }
+                            composable("followedActors") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                tn.esprit.MOVIQ.Views.Recommendation.FollowedActorsAndRumorsScreen(navController)
+                            }
+                            composable("savedRumors") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = true
+                                tn.esprit.MOVIQ.Views.Recommendation.SavedRumorsScreen(navController)
+                            }
+                            composable("rumorDetail/{rumorJson}") { backStackEntry ->
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = true
+                                val rumorJson = backStackEntry.arguments?.getString("rumorJson") ?: ""
+                                val rumor = try {
+                                    val decodedJson = java.net.URLDecoder.decode(rumorJson, "UTF-8")
+                                    com.google.gson.Gson().fromJson(decodedJson, tn.esprit.MOVIQ.Models.ActorRumor::class.java)
+                                } catch (e: Exception) {
+                                    null
+                                }
+
+                                if (rumor != null) {
+                                    tn.esprit.MOVIQ.Views.Recommendation.ActorRumorDetailScreen(
+                                        navController = navController,
+                                        rumor = rumor
+                                    )
+                                }
+                            }
                             composable("edit-profile") {
                                 showBottomBar = true
                                 showTopBar = false
