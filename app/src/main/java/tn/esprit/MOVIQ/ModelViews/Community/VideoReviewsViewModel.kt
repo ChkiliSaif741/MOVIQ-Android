@@ -18,6 +18,12 @@ class VideoReviewsViewModel(
     var movieName by mutableStateOf("")
         private set
 
+    var movieSearchResults by mutableStateOf<List<tn.esprit.MOVIQ.Models.TvdbMediaResult>>(emptyList())
+        private set
+
+    var selectedMovie by mutableStateOf<tn.esprit.MOVIQ.Models.TvdbMediaResult?>(null)
+        private set
+
     var videos by mutableStateOf<List<YouTubeVideoResult>>(emptyList())
         private set
 
@@ -27,24 +33,40 @@ class VideoReviewsViewModel(
     var errorMessage by mutableStateOf<String?>(null)
         private set
 
-    private var pendingSearch: Job? = null
+    private var searchJob: Job? = null
 
     fun updateMovieName(value: String) {
         movieName = value
-        // Optionally trigger a delayed search for live suggestions
-        pendingSearch?.cancel()
-        if (value.length >= 3) {
-            pendingSearch = viewModelScope.launch {
-                delay(400)
-                search()
-            }
+        if (value.length >= 2) {
+            searchMovies(value)
         } else {
-            clearResults()
+            movieSearchResults = emptyList()
         }
     }
 
+    private fun searchMovies(query: String) {
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            delay(400) // Debounce
+            try {
+                val results = tn.esprit.MOVIQ.services.TvdbService.shared.search(query)
+                movieSearchResults = results.filter { it.type == "movie" }
+            } catch (e: Exception) {
+                println("Movie search error: ${e.message}")
+            }
+        }
+    }
+
+    fun selectMovie(movie: tn.esprit.MOVIQ.Models.TvdbMediaResult) {
+        selectedMovie = movie
+        movieName = movie.name
+        movieSearchResults = emptyList()
+    }
+
     fun search() {
-        if (movieName.isBlank()) {
+        val searchQuery = selectedMovie?.name ?: movieName
+        
+        if (searchQuery.isBlank()) {
             errorMessage = "Enter a movie name to search reviews."
             return
         }
@@ -53,7 +75,7 @@ class VideoReviewsViewModel(
             try {
                 isLoading = true
                 errorMessage = null
-                videos = youtubeService.fetchMovieReviews(movieName.trim())
+                videos = youtubeService.fetchMovieReviews(searchQuery.trim())
                 if (videos.isEmpty()) {
                     errorMessage = "No reviews found for this movie."
                 }

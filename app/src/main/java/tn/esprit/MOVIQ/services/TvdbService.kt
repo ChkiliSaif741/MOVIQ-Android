@@ -5,6 +5,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import tn.esprit.MOVIQ.Models.TvdbCharacterResult
 import tn.esprit.MOVIQ.Models.TvdbMediaResult
+import tn.esprit.MOVIQ.Models.TvdbSeriesDetails
 import tn.esprit.MOVIQ.utils.KtorConfig
 
 class TvdbService {
@@ -21,6 +22,10 @@ class TvdbService {
         val results: List<TvdbCharacterResult> = client.get("$baseUrl/tvdb/$type/$mediaId/characters").body()
         // Filter out characters with no name
         return results.filter { !it.name.isNullOrBlank() }
+    }
+
+    suspend fun getSeriesDetails(seriesId: String): TvdbSeriesDetails {
+        return client.get("$baseUrl/tvdb/series/$seriesId/details").body()
     }
 
     companion object {

@@ -2,13 +2,24 @@ package tn.esprit.MOVIQ.Views.Community
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.Composable
@@ -19,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -281,23 +293,95 @@ private fun VideoReviewsContent(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        OutlinedTextField(
-            value = viewModel.movieName,
-            onValueChange = { viewModel.updateMovieName(it) },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Search movie title…") },
-            singleLine = true,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MoviqColors.PurpleGradientStart,
-                unfocusedBorderColor = Color.White.copy(alpha = 0.4f),
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                cursorColor = MoviqColors.PurpleGradientStart,
-                focusedContainerColor = Color.White.copy(alpha = 0.08f),
-                unfocusedContainerColor = Color.White.copy(alpha = 0.08f)
+        Box(modifier = Modifier.zIndex(1f)) {
+            OutlinedTextField(
+                value = viewModel.movieName,
+                onValueChange = { viewModel.updateMovieName(it) },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Search movie title…") },
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MoviqColors.PurpleGradientStart,
+                    unfocusedBorderColor = Color.White.copy(alpha = 0.4f),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    cursorColor = MoviqColors.PurpleGradientStart,
+                    focusedContainerColor = Color.White.copy(alpha = 0.08f),
+                    unfocusedContainerColor = Color.White.copy(alpha = 0.08f)
+                ),
+                trailingIcon = {
+                    if (viewModel.movieName.isNotEmpty()) {
+                        IconButton(onClick = { viewModel.updateMovieName("") }) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Clear",
+                                tint = Color.White.copy(alpha = 0.5f)
+                            )
+                        }
+                    }
+                }
             )
-        )
 
+            if (viewModel.movieSearchResults.isNotEmpty()) {
+                androidx.compose.material3.Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 56.dp)
+                        .heightIn(max = 250.dp),
+                    shape = RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp),
+                    color = Color(0xFF2A2A2A),
+                    shadowElevation = 8.dp
+                ) {
+                    LazyColumn {
+                        items(viewModel.movieSearchResults) { movie ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { viewModel.selectMovie(movie) }
+                                    .padding(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (!movie.poster.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = movie.poster,
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .width(40.dp)
+                                            .height(60.dp)
+                                            .clip(RoundedCornerShape(4.dp)),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(40.dp)
+                                            .height(60.dp)
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(Color.Gray.copy(alpha = 0.3f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("🎬", fontSize = 20.sp)
+                                    }
+                                }
+                                
+                                Column {
+                                    Text(
+                                        text = movie.name,
+                                        color = Color.White,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
+                            if (movie != viewModel.movieSearchResults.last()) {
+                                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         Button(
             onClick = { viewModel.search() },

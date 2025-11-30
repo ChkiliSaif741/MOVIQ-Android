@@ -15,3 +15,12 @@ data class TvdbCharacterResult(
     val image: String?,
     val role: String?
 )
+
+data class TvdbSeason(
+    val seasonNumber: Int,
+    val episodeCount: Int
+)
+
+data class TvdbSeriesDetails(
+    val seasons: List<TvdbSeason>
+)
