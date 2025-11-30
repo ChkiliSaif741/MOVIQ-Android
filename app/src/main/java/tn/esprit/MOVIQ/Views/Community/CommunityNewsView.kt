@@ -20,6 +20,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.Composable
@@ -229,15 +233,33 @@ private fun ArticleCard(
             )
             .padding(16.dp)
     ) {
-        AsyncImage(
-            model = article.image,
-            contentDescription = article.title,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp)
-                .clip(RoundedCornerShape(18.dp)),
-            contentScale = ContentScale.Crop
-        )
+        if (article.image != null) {
+            AsyncImage(
+                model = article.image,
+                contentDescription = article.title,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
+                    .clip(RoundedCornerShape(18.dp)),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color.White.copy(alpha = 0.1f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Movie,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.5f),
+                    modifier = Modifier.size(48.dp)
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -527,61 +549,119 @@ private fun ArticleDetailContent(detail: tn.esprit.MOVIQ.services.CommunityArtic
     val paragraphs = remember(detail.content) {
         detail.content.split("\n\n").filter { it.isNotBlank() }
     }
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        item {
-            Text(
-                text = detail.title,
-                color = Color.White,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
+    
+    // Use first content image as header if available
+    val headerImage = detail.contentImages.firstOrNull()
 
-        if (!detail.subheadline.isNullOrBlank()) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 24.dp)
+    ) {
+        // Header Image
+        if (headerImage != null) {
             item {
-                Text(
-                    text = detail.subheadline,
-                    color = Color.White.copy(alpha = 0.8f),
-                    fontSize = 16.sp
+                AsyncImage(
+                    model = headerImage,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(280.dp),
+                    contentScale = ContentScale.Crop
                 )
             }
         }
 
-        if (!detail.author.isNullOrBlank() || !detail.publishDate.isNullOrBlank()) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    detail.author?.let { author ->
-                        Text(
-                            text = "By $author",
-                            color = Color.White.copy(alpha = 0.8f),
-                            fontSize = 14.sp
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = if (headerImage != null) 20.dp else 20.dp)
+            ) {
+                Text(
+                    text = detail.title,
+                    color = Color.White,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 34.sp
+                )
+
+                if (!detail.subheadline.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = detail.subheadline,
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 18.sp,
+                        lineHeight = 24.sp
+                    )
+                }
+                
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Author Row
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (!detail.authorAvatar.isNullOrBlank()) {
+                        AsyncImage(
+                            model = detail.authorAvatar,
+                            contentDescription = detail.author,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape),
+                            contentScale = ContentScale.Crop
                         )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(Color.White.copy(alpha = 0.2f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Person,
+                                contentDescription = null,
+                                tint = Color.White.copy(alpha = 0.7f)
+                            )
+                        }
                     }
-                    detail.publishDate?.let { date ->
-                        Text(
-                            text = date,
-                            color = Color.White.copy(alpha = 0.6f),
-                            fontSize = 12.sp
-                        )
+                    
+                    Spacer(modifier = Modifier.width(12.dp))
+                    
+                    Column {
+                        if (!detail.author.isNullOrBlank()) {
+                            Text(
+                                text = detail.author,
+                                color = Color.White,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        val date = detail.publishDateFormatted ?: detail.publishDate
+                        if (!date.isNullOrBlank()) {
+                            Text(
+                                text = date,
+                                color = Color.White.copy(alpha = 0.6f),
+                                fontSize = 12.sp
+                            )
+                        }
                     }
                 }
+                
+                Spacer(modifier = Modifier.height(24.dp))
+                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+                Spacer(modifier = Modifier.height(24.dp))
             }
         }
 
+        // Content - just paragraphs, no interspersed images
         items(paragraphs) { paragraph ->
             Text(
                 text = paragraph.trim(),
-                color = Color.White,
-                fontSize = 15.sp,
-                lineHeight = 20.sp
+                color = Color.White.copy(alpha = 0.9f),
+                fontSize = 17.sp,
+                lineHeight = 26.sp,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
             )
         }
-
-        item { Spacer(modifier = Modifier.height(24.dp)) }
     }
 }
