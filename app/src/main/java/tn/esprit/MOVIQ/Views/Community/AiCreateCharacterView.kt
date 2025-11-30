@@ -414,7 +414,7 @@ private fun CharacterSelectionField(viewModel: AiCreateCharacterViewModel) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
-                                viewModel.showCharacterDropdown = !viewModel.showCharacterDropdown
+                                viewModel.toggleCharacterDropdown()
                             },
                         shape = RoundedCornerShape(12.dp),
                         color = Color.White.copy(alpha = 0.1f)

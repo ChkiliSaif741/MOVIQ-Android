@@ -115,42 +115,37 @@ fun AiCharacterChatScreen(
                     )
                 )
             },
-            containerColor = Color.Transparent
-        ) { paddingValues ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-            ) {
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    state = listState,
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
-                ) {
-                    items(viewModel.messages) { message ->
-                        AiCharacterMessageBubble(
-                            message = message,
-                            character = viewModel.character,
-                            user = viewModel.currentUser
-                        )
-                    }
-
-                    if (viewModel.isTyping) {
-                        item {
-                            TypingIndicatorRow(character = viewModel.character)
-                        }
-                    }
-                }
-
+            bottomBar = {
                 AiCharacterChatInput(
                     messageText = viewModel.inputText,
                     onMessageChange = { viewModel.inputText = it },
                     onSendMessage = { viewModel.sendMessage() },
                     enabled = viewModel.inputText.trim().isNotEmpty()
                 )
+            },
+            containerColor = Color.Transparent
+        ) { paddingValues ->
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                state = listState,
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                items(viewModel.messages) { message ->
+                    AiCharacterMessageBubble(
+                        message = message,
+                        character = viewModel.character,
+                        user = viewModel.currentUser
+                    )
+                }
+
+                if (viewModel.isTyping) {
+                    item {
+                        TypingIndicatorRow(character = viewModel.character)
+                    }
+                }
             }
         }
     }

@@ -45,6 +45,7 @@ class AiCreateCharacterViewModel(
         private set
 
     var showCharacterDropdown by mutableStateOf(false)
+        private set
 
     var isCreating by mutableStateOf(false)
         private set
@@ -75,7 +76,7 @@ class AiCreateCharacterViewModel(
         errorMessage = null
         try {
             val results = tvdbService.search(query)
-            movieSearchResults = results.take(4)
+            movieSearchResults = results
             showMovieDropdown = movieSearchResults.isNotEmpty()
         } catch (e: Exception) {
             errorMessage = e.message
@@ -113,6 +114,10 @@ class AiCreateCharacterViewModel(
     fun selectCharacter(character: TvdbCharacterResult) {
         selectedCharacter = character
         showCharacterDropdown = false
+    }
+    
+    fun toggleCharacterDropdown() {
+        showCharacterDropdown = !showCharacterDropdown
     }
 
     private suspend fun loadCharacters(media: TvdbMediaResult) {
