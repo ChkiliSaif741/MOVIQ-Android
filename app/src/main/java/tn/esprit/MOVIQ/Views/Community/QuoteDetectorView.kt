@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +54,8 @@ import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.with
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import java.io.File
@@ -334,18 +338,49 @@ private fun RecordingIndicator() {
     }
 }
 
+@OptIn(ExperimentalAnimationApi::class)
 @Composable
 private fun QuoteLoadingView() {
     val transition = rememberInfiniteTransition(label = "loading")
-    val progress by transition.animateFloat(
+    
+    // Rotating circle animation
+    val rotationAngle by transition.animateFloat(
         initialValue = 0f,
-        targetValue = 1f,
+        targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = androidx.compose.animation.core.tween(durationMillis = 1400, easing = LinearEasing),
+            animation = androidx.compose.animation.core.tween(durationMillis = 1500, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
-        label = "filmProgress"
+        label = "rotation"
     )
+    
+    // Text and progress state
+    var currentTextIndex by remember { mutableStateOf(0) }
+    var progress by remember { mutableStateOf(0f) }
+    
+    val loadingTexts = listOf(
+        "Analyzing cinematic dialogues...",
+        "Scanning movie databases...",
+        "Matching iconic quotes...",
+        "Exploring scene contexts...",
+        "Processing audio patterns...",
+        "Searching through classics...",
+        "Finding the perfect match..."
+    )
+    
+    // Timer effect for text changes
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        // Initial progress
+        kotlinx.coroutines.delay(100)
+        progress = 0.15f
+        
+        while (true) {
+            kotlinx.coroutines.delay(3000) // 3 seconds between changes
+            currentTextIndex = (currentTextIndex + 1) % loadingTexts.size
+            val progressIncrement = 1.0f / loadingTexts.size
+            progress = (progress + progressIncrement).coerceAtMost(0.95f)
+        }
+    }
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -353,62 +388,116 @@ private fun QuoteLoadingView() {
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(32.dp),
+            modifier = Modifier.padding(horizontal = 40.dp)
         ) {
+            // Circular Loading Animation with Icon Inside
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(100.dp)
+            ) {
+                // Background circle
+                androidx.compose.foundation.Canvas(
+                    modifier = Modifier.size(100.dp)
+                ) {
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.2f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4.dp.toPx())
+                    )
+                }
+                
+                // Animated arc
+                androidx.compose.foundation.Canvas(
+                    modifier = Modifier
+                        .size(100.dp)
+                        .graphicsLayer { rotationZ = rotationAngle }
+                ) {
+                    drawArc(
+                        brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                            colors = listOf(
+                                MoviqColors.PurpleGradientStart,
+                                MoviqColors.PurpleGradientEnd
+                            )
+                        ),
+                        startAngle = 0f,
+                        sweepAngle = 252f, // 70% of circle
+                        useCenter = false,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                            width = 4.dp.toPx(),
+                            cap = androidx.compose.ui.graphics.StrokeCap.Round
+                        )
+                    )
+                }
+                
+                // Cinema/Movie icon in the center
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Filled.Movie,
+                    contentDescription = "Loading",
+                    tint = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier.size(40.dp)
+                )
+            }
+            
+            // Dynamic text
+            androidx.compose.animation.AnimatedContent(
+                targetState = loadingTexts[currentTextIndex],
+                transitionSpec = {
+                    androidx.compose.animation.fadeIn(
+                        animationSpec = androidx.compose.animation.core.tween(500)
+                    ) with androidx.compose.animation.fadeOut(
+                        animationSpec = androidx.compose.animation.core.tween(500)
+                    )
+                },
+                label = "textAnimation"
+            ) { text ->
+                Text(
+                    text = text,
+                    color = Color.White,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.height(40.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+            }
+            
+            // Progress bar
             Box(
                 modifier = Modifier
-                    .size(width = 220.dp, height = 130.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(MoviqColors.CardBackground.copy(alpha = 0.9f))
-                    .padding(16.dp)
+                    .width(280.dp)
+                    .height(8.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    repeat(3) { index ->
-                        val alphaFactor = ((progress + index * 0.3f) % 1f)
-                        val cardAlpha = 0.35f + 0.4f * alphaFactor
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            verticalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .height(70.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(Color.White.copy(alpha = cardAlpha))
+                // Background
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.White.copy(alpha = 0.2f))
+                )
+                
+                // Progress fill with animation
+                androidx.compose.animation.AnimatedContent(
+                    targetState = progress,
+                    transitionSpec = {
+                        androidx.compose.animation.fadeIn() with androidx.compose.animation.fadeOut()
+                    },
+                    label = "progressAnimation"
+                ) { targetProgress ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(targetProgress)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(
+                                brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                    colors = listOf(
+                                        MoviqColors.PurpleGradientStart,
+                                        MoviqColors.PurpleGradientEnd
+                                    )
+                                )
                             )
-                            Box(
-                                modifier = Modifier
-                                    .height(10.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(Color.White.copy(alpha = cardAlpha * 0.9f))
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .height(6.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(Color.White.copy(alpha = cardAlpha * 0.8f))
-                            )
-                        }
-                    }
+                    )
                 }
             }
-
-            Text(
-                text = "Finding the perfect scene…",
-                color = Color.White,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = "Rolling through movies, series and iconic quotes",
-                color = Color.White.copy(alpha = 0.75f),
-                fontSize = 13.sp
-            )
         }
     }
 }

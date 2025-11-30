@@ -71,6 +71,11 @@ dependencies {
     implementation("io.ktor:ktor-client-auth:2.3.7")
     implementation(libs.ktor.serialization.gson)
 
+    // Socket.IO for real-time AI character chat
+    implementation("io.socket:socket.io-client:2.1.0") {
+        exclude(group = "org.json", module = "json")
+    }
+
     // Security
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")

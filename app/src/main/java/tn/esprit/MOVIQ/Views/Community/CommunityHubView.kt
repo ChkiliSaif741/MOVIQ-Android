@@ -130,8 +130,8 @@ fun CommunityHubView(navController: NavController) {
             ) {
                 CommunityHubCard(
                     icon = Icons.Outlined.AutoAwesome,
-                    title = "AI Assistant",
-                    subtitle = "Get recommendations",
+                    title = "AI Characters",
+                    subtitle = "Chat with your heroes",
                     gradient = Brush.linearGradient(
                         colors = listOf(
                             Color(0xFF8B5CF6),
@@ -140,7 +140,7 @@ fun CommunityHubView(navController: NavController) {
                     ),
                     modifier = Modifier.weight(1f)
                 ) {
-                    // TODO: Navigate to AI assistant when available
+                    navController.navigate("AiCharacterHub")
                 }
 
                 CommunityHubCard(

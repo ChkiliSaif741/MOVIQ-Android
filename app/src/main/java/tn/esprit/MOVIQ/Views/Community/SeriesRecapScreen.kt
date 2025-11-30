@@ -1,6 +1,7 @@
 package tn.esprit.MOVIQ.Views.Community
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,12 +11,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -23,6 +27,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -39,6 +44,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -133,30 +140,102 @@ fun SeriesRecapScreen(
 
 @Composable
 private fun SearchSection(viewModel: SeriesRecapViewModel) {
-    val seasonOptions = remember { (1..20).toList() }
-    val episodeOptions = remember { (1..25).toList() }
     var seasonExpanded by remember { mutableStateOf(false) }
     var episodeExpanded by remember { mutableStateOf(false) }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        OutlinedTextField(
-            value = viewModel.seriesName,
-            onValueChange = { viewModel.updateSeriesName(it) },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Search series title…", color = Color.White.copy(alpha = 0.6f)) },
-            singleLine = true,
-            colors = TextFieldDefaults.colors(
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                focusedContainerColor = Color.White.copy(alpha = 0.08f),
-                unfocusedContainerColor = Color.White.copy(alpha = 0.08f),
-                focusedIndicatorColor = MoviqColors.PurpleGradientStart,
-                unfocusedIndicatorColor = Color.White.copy(alpha = 0.4f),
-                cursorColor = MoviqColors.PurpleGradientStart
+        // Series Search Field with Suggestions
+        Box(modifier = Modifier.zIndex(1f)) {
+            OutlinedTextField(
+                value = viewModel.seriesName,
+                onValueChange = { viewModel.updateSeriesName(it) },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Search series title…", color = Color.White.copy(alpha = 0.6f)) },
+                singleLine = true,
+                colors = TextFieldDefaults.colors(
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    focusedContainerColor = Color.White.copy(alpha = 0.08f),
+                    unfocusedContainerColor = Color.White.copy(alpha = 0.08f),
+                    focusedIndicatorColor = MoviqColors.PurpleGradientStart,
+                    unfocusedIndicatorColor = Color.White.copy(alpha = 0.4f),
+                    cursorColor = MoviqColors.PurpleGradientStart
+                ),
+                trailingIcon = {
+                    if (viewModel.seriesName.isNotEmpty()) {
+                        IconButton(onClick = { viewModel.updateSeriesName("") }) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Clear",
+                                tint = Color.White.copy(alpha = 0.5f)
+                            )
+                        }
+                    }
+                }
             )
-        )
+
+            if (viewModel.seriesSearchResults.isNotEmpty()) {
+                androidx.compose.material3.Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 56.dp)
+                        .heightIn(max = 250.dp),
+                    shape = RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp),
+                    color = Color(0xFF2A2A2A),
+                    shadowElevation = 8.dp
+                ) {
+                    LazyColumn {
+                        items(viewModel.seriesSearchResults) { series ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { viewModel.selectSeries(series) }
+                                    .padding(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (!series.poster.isNullOrBlank()) {
+                                    coil.compose.AsyncImage(
+                                        model = series.poster,
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .width(40.dp)
+                                            .height(60.dp)
+                                            .clip(RoundedCornerShape(4.dp)),
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                    )
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(40.dp)
+                                            .height(60.dp)
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(Color.Gray.copy(alpha = 0.3f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("📺", fontSize = 20.sp)
+                                    }
+                                }
+                                
+                                Column {
+                                    Text(
+                                        text = series.name,
+                                        color = Color.White,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
+                            if (series != viewModel.seriesSearchResults.last()) {
+                                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -164,7 +243,7 @@ private fun SearchSection(viewModel: SeriesRecapViewModel) {
         ) {
             DropdownField(
                 label = "Season",
-                options = seasonOptions.map { it.toString() },
+                options = viewModel.availableSeasons.map { it.toString() },
                 selected = viewModel.season.toString(),
                 expanded = seasonExpanded,
                 onExpandedChange = { seasonExpanded = it },
@@ -172,12 +251,13 @@ private fun SearchSection(viewModel: SeriesRecapViewModel) {
                     viewModel.updateSeason(it.toInt())
                     seasonExpanded = false
                 },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                enabled = viewModel.availableSeasons.isNotEmpty()
             )
 
             DropdownField(
                 label = "Episode (optional)",
-                options = listOf("All episodes") + episodeOptions.map { it.toString() },
+                options = listOf("All episodes") + viewModel.availableEpisodes.map { it.toString() },
                 selected = viewModel.episode?.toString() ?: "All episodes",
                 expanded = episodeExpanded,
                 onExpandedChange = { episodeExpanded = it },
@@ -189,7 +269,8 @@ private fun SearchSection(viewModel: SeriesRecapViewModel) {
                     }
                     episodeExpanded = false
                 },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                enabled = viewModel.availableEpisodes.isNotEmpty()
             )
         }
 
@@ -217,24 +298,26 @@ private fun DropdownField(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onSelected: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     Column(modifier = modifier) {
         Text(
             text = label,
-            color = Color.White.copy(alpha = 0.8f),
+            color = Color.White.copy(alpha = if (enabled) 0.8f else 0.4f),
             fontSize = 12.sp
         )
         Spacer(modifier = Modifier.height(4.dp))
 
         ExposedDropdownMenuBox(
-            expanded = expanded,
-            onExpandedChange = onExpandedChange
+            expanded = expanded && enabled,
+            onExpandedChange = { if (enabled) onExpandedChange(it) }
         ) {
             OutlinedTextField(
                 value = selected,
                 onValueChange = {},
                 readOnly = true,
+                enabled = enabled,
                 modifier = Modifier
                     .menuAnchor()
                     .fillMaxWidth(),
@@ -244,17 +327,18 @@ private fun DropdownField(
                 colors = TextFieldDefaults.colors(
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White,
-                    disabledTextColor = Color.White,
+                    disabledTextColor = Color.White.copy(alpha = 0.5f),
                     focusedContainerColor = Color.White.copy(alpha = 0.08f),
                     unfocusedContainerColor = Color.White.copy(alpha = 0.08f),
-                    disabledContainerColor = Color.White.copy(alpha = 0.08f),
+                    disabledContainerColor = Color.White.copy(alpha = 0.04f),
                     focusedIndicatorColor = MoviqColors.PurpleGradientStart,
                     unfocusedIndicatorColor = Color.White.copy(alpha = 0.4f),
+                    disabledIndicatorColor = Color.White.copy(alpha = 0.2f),
                     cursorColor = MoviqColors.PurpleGradientStart
                 )
             )
             ExposedDropdownMenu(
-                expanded = expanded,
+                expanded = expanded && enabled,
                 onDismissRequest = { onExpandedChange(false) }
             ) {
                 options.forEach { option ->

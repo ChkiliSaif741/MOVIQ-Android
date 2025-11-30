@@ -42,6 +42,9 @@ import tn.esprit.MOVIQ.Views.Community.CommunityNewsScreen
 import tn.esprit.MOVIQ.Views.Community.PostDetailView
 import tn.esprit.MOVIQ.Views.Community.QuoteDetectorScreen
 import tn.esprit.MOVIQ.Views.Community.SeriesRecapScreen
+import tn.esprit.MOVIQ.Views.Community.AiCharacterHubScreen
+import tn.esprit.MOVIQ.Views.Community.AiCharacterChatScreen
+import tn.esprit.MOVIQ.Views.Community.AiCreateCharacterScreen
 import tn.esprit.MOVIQ.Views.DiscoverScreen
 import tn.esprit.MOVIQ.Views.EditProfileScreen
 import tn.esprit.MOVIQ.Views.ForgotPasswordScreen
@@ -320,6 +323,28 @@ class MainActivity : ComponentActivity() {
                                 showTopBar = false
                                 showAnimatedBack = false
                                 QuoteDetectorScreen(navController)
+                            }
+                            composable("AiCharacterHub") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                AiCharacterHubScreen(navController)
+                            }
+                            composable(
+                                route = "AiCharacterChat/{characterId}",
+                                arguments = listOf(navArgument("characterId") { type = NavType.StringType })
+                            ) { entry ->
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                val characterId = entry.arguments?.getString("characterId") ?: ""
+                                AiCharacterChatScreen(navController, characterId)
+                            }
+                            composable("CreateAiCharacter") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                AiCreateCharacterScreen(navController)
                             }
                             composable(
                                 route = "CommunityNewsDetail/{link}",
