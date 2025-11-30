@@ -11,6 +11,7 @@ import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import tn.esprit.MOVIQ.Models.games.ScoreRequest
+import tn.esprit.MOVIQ.utils.KtorConfig.BASE_URL
 
 class ScoreService {
 
@@ -23,7 +24,7 @@ class ScoreService {
         }
     }
 
-    private val baseUrl = "http://172.18.6.197:3000"
+    private val baseUrl = BASE_URL
 
     suspend fun submitScore(score: ScoreRequest): Boolean {
         return try {
