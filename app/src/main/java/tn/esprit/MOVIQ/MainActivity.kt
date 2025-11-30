@@ -78,12 +78,9 @@ import tn.esprit.MOVIQ.Views.solo.SoloDifficultyScreen
 import tn.esprit.MOVIQ.Views.solo.SoloQuizScreen
 import tn.esprit.MOVIQ.Views.solo.SoloQuizSummaryScreen
 import tn.esprit.MOVIQ.Views.visual.VisualQuizScreen
-import tn.esprit.MOVIQ.services.AuthService
-import tn.esprit.MOVIQ.services.UserService
 import tn.esprit.MOVIQ.ui.theme.PlanoraTheme
 import tn.esprit.MOVIQ.utils.CustomBottomNavigationBar
 import tn.esprit.MOVIQ.utils.CustomTopAppBar
-import tn.esprit.MOVIQ.utils.GoogleAuthHelper
 import tn.esprit.MOVIQ.utils.KtorConfig
 import tn.esprit.MOVIQ.utils.TokenManager
 import tn.esprit.MOVIQ.viewmodels.games.EmojiMovieGamePlayViewModel
