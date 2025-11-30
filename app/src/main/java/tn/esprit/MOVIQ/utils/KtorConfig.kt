@@ -19,9 +19,12 @@ import tn.esprit.MOVIQ.Models.SwipeAction
 import tn.esprit.MOVIQ.Models.EventStatus
 import tn.esprit.MOVIQ.Models.EventType
 import com.google.gson.GsonBuilder
+import com.google.gson.TypeAdapter
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonWriter
 
 object KtorConfig {
-    const val BASE_URL = "http://172.18.7.196:3000"
+    const val BASE_URL = "http://172.18.13.91:3000"
     var tokenManager: TokenManager? = null
 
     fun initialize(context: Context) {
