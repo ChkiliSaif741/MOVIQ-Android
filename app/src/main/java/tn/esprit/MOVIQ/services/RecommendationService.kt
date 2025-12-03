@@ -650,6 +650,25 @@ class RecommendationService(private val httpClient: HttpClient) {
         }
     }
     
+    // MARK: - Search Person (Actors/Directors)
+    suspend fun searchPerson(query: String, limit: Int = 10): List<PersonSuggestion> = withContext(Dispatchers.IO) {
+        try {
+            if (query.trim().length < 2) {
+                return@withContext emptyList()
+            }
+            
+            val response = httpClient.get("$apiBaseURL/api/recommendations/search/person") {
+                parameter("query", query)
+                parameter("limit", limit)
+            }
+            
+            response.body<List<PersonSuggestion>>()
+        } catch (e: Exception) {
+            println("❌ Error searching person: ${e.message}")
+            emptyList()
+        }
+    }
+    
     // MARK: - Saved Rumors
     suspend fun saveRumor(rumor: tn.esprit.MOVIQ.Models.ActorRumor): Boolean = withContext(Dispatchers.IO) {
         try {

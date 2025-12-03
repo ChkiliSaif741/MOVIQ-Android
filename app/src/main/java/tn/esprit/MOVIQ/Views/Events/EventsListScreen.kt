@@ -118,24 +118,47 @@ fun EventsListScreen(
                     }
                 }
                 
-                // Trophy Icon
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(Color(0xFF9C27B0), Color(0xFFE91E63))
-                            )
-                        ),
-                    contentAlignment = Alignment.Center
+                // Refresh Button + Trophy Icon
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.EmojiEvents,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
+                    // Refresh Button
+                    IconButton(
+                        onClick = { viewModel.refreshEvents() },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.15f))
+                            .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Refresh",
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    
+                    // Trophy Icon
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(Color(0xFF9C27B0), Color(0xFFE91E63))
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.EmojiEvents,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
 
@@ -198,15 +221,9 @@ fun EventsListScreen(
                         modifier = Modifier.weight(1f)
                     )
                     TabButton(
-                        text = "Ongoing",
+                        text = "Finished",
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
-                        modifier = Modifier.weight(1f)
-                    )
-                    TabButton(
-                        text = "Finished",
-                        selected = selectedTab == 2,
-                        onClick = { selectedTab = 2 },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -259,8 +276,7 @@ fun EventsListScreen(
                     else -> {
                         val eventsToShow = when (selectedTab) {
                             0 -> upcomingEvents
-                            1 -> ongoingEvents
-                            2 -> finishedEvents
+                            1 -> finishedEvents
                             else -> emptyList()
                         }
 
@@ -276,10 +292,13 @@ fun EventsListScreen(
                                     PremiumEventCard(
                                         event = event,
                                         onClick = {
+                                            android.util.Log.d("EventsListScreen", "Clicked event: ${event.name}, ID: ${event.id}")
                                             val eventId = event.id
                                             if (eventId != null && eventId.isNotBlank()) {
                                                 viewModel.selectEvent(event)
                                                 navController.navigate("event_detail/$eventId")
+                                            } else {
+                                                android.util.Log.e("EventsListScreen", "Event ID is null or blank")
                                             }
                                         }
                                     )
@@ -458,9 +477,11 @@ private fun PremiumEventCard(
                 
                 Spacer(modifier = Modifier.height(8.dp))
                 
+                // Date and Edition Row
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Edition
                     Icon(
-                        imageVector = Icons.Default.CalendarToday,
+                        imageVector = Icons.Default.EmojiEvents,
                         contentDescription = null,
                         tint = Color(0xFF9C27B0),
                         modifier = Modifier.size(16.dp)
@@ -472,61 +493,121 @@ private fun PremiumEventCard(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium
                     )
+                    
+                    Spacer(modifier = Modifier.width(16.dp))
+                    
+                    // Date
+                    Icon(
+                        imageVector = Icons.Default.CalendarToday,
+                        contentDescription = null,
+                        tint = Color(0xFFE91E63),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = formatDate(event.startDate),
+                        color = Color.White.copy(alpha = 0.8f),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
-
+                
                 Text(
                     text = event.description,
-                    color = Color.White.copy(alpha = 0.6f),
+                    color = Color.Gray,
                     fontSize = 14.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     lineHeight = 20.sp
                 )
-
+                
                 Spacer(modifier = Modifier.height(20.dp))
-
+                
                 // 📊 Stats Row
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White.copy(alpha = 0.05f))
+                        .background(
+                            Color(0xFF2D2D3A).copy(alpha = 0.5f),
+                            RoundedCornerShape(12.dp)
+                        )
                         .padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceAround
+                    horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    PremiumStatItem(
-                        icon = Icons.Default.People,
-                        value = event.totalParticipants.toString(),
-                        label = "Participants"
-                    )
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(30.dp)
-                            .background(Color.White.copy(alpha = 0.1f))
-                    )
-                    PremiumStatItem(
-                        icon = Icons.Default.Psychology,
-                        value = event.totalPredictions.toString(),
-                        label = "Predictions"
-                    )
+                    if (event.totalParticipants > 0) {
+                        StatItem(
+                            icon = Icons.Default.People,
+                            value = event.totalParticipants.toString(),
+                            label = "Participants",
+                            color = Color(0xFF9C27B0)
+                        )
+                        
+                        VerticalDivider(
+                            modifier = Modifier.height(24.dp),
+                            color = Color.Gray.copy(alpha = 0.3f)
+                        )
+                        
+                        StatItem(
+                            icon = Icons.Default.Psychology,
+                            value = event.totalPredictions.toString(),
+                            label = "Predictions",
+                            color = Color(0xFFE91E63)
+                        )
+                    } else {
+                        // Show "Open for Predictions" if no participants yet
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PlayArrow,
+                                contentDescription = null,
+                                tint = Color(0xFF4CAF50),
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Ouvert aux prédictions",
+                                color = Color(0xFF4CAF50),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 }
 
+private fun formatDate(dateString: String): String {
+    return try {
+        val inputFormat = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US)
+        val outputFormat = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.FRENCH)
+        val date = inputFormat.parse(dateString)
+        date?.let { outputFormat.format(it) } ?: dateString
+    } catch (e: Exception) {
+        dateString.split("T")[0]
+    }
+}
+
 @Composable
-private fun PremiumStatItem(icon: ImageVector, value: String, label: String) {
+private fun StatItem(
+    icon: ImageVector,
+    value: String,
+    label: String,
+    color: Color
+) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Color(0xFF9C27B0),
-                modifier = Modifier.size(16.dp)
+                tint = color,
+                modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
@@ -538,7 +619,7 @@ private fun PremiumStatItem(icon: ImageVector, value: String, label: String) {
         }
         Text(
             text = label,
-            color = Color.White.copy(alpha = 0.5f),
+            color = Color.White.copy(alpha = 0.6f),
             fontSize = 12.sp
         )
     }

@@ -384,6 +384,18 @@ data class SearchSuggestion(
     val posterUrl: String? = null
 )
 
+@Serializable
+data class PersonSuggestion(
+    val id: Int,
+    val name: String,
+    val knownFor: String? = null, // "Acting" or "Directing"
+    val profilePath: String? = null,
+    val popularity: Double = 0.0
+) {
+    val profileUrl: String?
+        get() = profilePath?.let { "https://image.tmdb.org/t/p/w185$it" }
+}
+
 // MARK: - Watch Providers
 @Serializable
 data class WatchProvider(

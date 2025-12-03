@@ -281,7 +281,12 @@ class MainActivity : ComponentActivity() {
                                 showBottomBar = true
                                 showTopBar = false
                                 showAnimatedBack = false
-                                HomeScreen(navController = navController)
+                                HomeScreen(
+                                    navController = navController,
+                                    onShowBottomBar = { shouldShow -> 
+                                        showBottomBar = shouldShow
+                                    }
+                                )
                             }
 
                             // ✅ Onboarding pages

@@ -53,10 +53,9 @@ fun HomeScreen(
         
         recommendationNavController.addOnDestinationChangedListener { _, destination, _ ->
             val route = destination.route ?: ""
-            // Hide bottom bar for chat screens, movie detail screens and all screens except home
+            // Hide bottom bar for chat screens (chatbot and cine_talk)
             val isChatScreen = route == "chatbot" || route.startsWith("cine_talk")
-            val isMovieDetailScreen = route.startsWith("movieDetail")
-            val shouldShowBottomBar = !isChatScreen && !isMovieDetailScreen && route == "recommendation_home"
+            val shouldShowBottomBar = route == "recommendation_home" && !isChatScreen
             onShowBottomBar(shouldShowBottomBar)
         }
     }
