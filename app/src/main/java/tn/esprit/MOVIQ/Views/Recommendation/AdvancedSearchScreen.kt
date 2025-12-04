@@ -108,7 +108,7 @@ fun AdvancedSearchScreen(
                     modifier = Modifier
                         .weight(1f)
                         .height(56.dp),
-                    placeholder = { Text("Rechercher un film...") },
+                    placeholder = { Text("Search for a movie...") },
                     leadingIcon = {
                         Icon(Icons.Default.Search, contentDescription = "Search")
                     },
@@ -238,7 +238,7 @@ fun AdvancedSearchScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "Recherchez un film",
+                            text = "Search for a movie",
                             color = Color.White,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold
@@ -315,7 +315,7 @@ fun AdvancedSearchScreen(
                                     CircularProgressIndicator(color = Color(0xFF6B4CE5))
                                 } else {
                                     TextButton(onClick = { viewModel.loadMoreResults() }) {
-                                        Text("Charger plus", color = Color(0xFF6B4CE5))
+                                        Text("Load more", color = Color(0xFF6B4CE5))
                                     }
                                 }
                             }
@@ -345,7 +345,8 @@ fun AdvancedSearchScreen(
                 onApply = {
                     showFiltersSheet = false
                     viewModel.performSearch()
-                }
+                },
+                viewModel = viewModel
             )
         }
     }
@@ -357,7 +358,7 @@ fun MovieCard(movie: Movie, navController: NavController) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable {
-                navController.navigate("movie_detail/${movie.id}")
+                navController.navigate("movieDetail/${movie.id}")
             },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
@@ -413,7 +414,8 @@ fun FiltersBottomSheet(
     filters: tn.esprit.MOVIQ.Models.AdvancedSearchRequest,
     onDismiss: () -> Unit,
     onFiltersChange: (tn.esprit.MOVIQ.Models.AdvancedSearchRequest) -> Unit,
-    onApply: () -> Unit
+    onApply: () -> Unit,
+    viewModel: AdvancedSearchViewModel
 ) {
     var selectedGenres by remember { mutableStateOf(filters.genres?.toSet() ?: emptySet()) }
     var directorQuery by remember { mutableStateOf(filters.director ?: "") }
@@ -425,6 +427,16 @@ fun FiltersBottomSheet(
     var maxDuration by remember { mutableStateOf(filters.maxDuration?.toFloat() ?: 300f) }
     var sortBy by remember { mutableStateOf(filters.sortBy ?: "popularity") }
     var sortOrder by remember { mutableStateOf(filters.sortOrder ?: "desc") }
+    
+    // Collect person suggestions states at the top level for proper recomposition
+    val personSuggestions by viewModel.personSuggestions.collectAsState()
+    val showPersonSuggestions by viewModel.showPersonSuggestions.collectAsState()
+    
+    // Collect actor and director suggestions separately
+    val actorSuggestions by viewModel.actorSuggestions.collectAsState()
+    val showActorSuggestions by viewModel.showActorSuggestions.collectAsState()
+    val directorSuggestions by viewModel.directorSuggestions.collectAsState()
+    val showDirectorSuggestions by viewModel.showDirectorSuggestions.collectAsState()
     
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -477,59 +489,131 @@ fun FiltersBottomSheet(
             // Actors Section
             item {
                 FilterSection(
-                    title = "Acteurs",
+                    title = "Actors",
                     icon = Icons.Default.Person
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = actorQuery,
-                            onValueChange = { actorQuery = it },
-                            placeholder = { Text("Rechercher un acteur...", color = Color.White.copy(alpha = 0.5f)) },
-                            modifier = Modifier.weight(1f),
-                            leadingIcon = {
-                                Icon(Icons.Default.Search, contentDescription = null, tint = Color.White.copy(alpha = 0.7f))
-                            },
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                focusedBorderColor = Color(0xFF6B4CE5),
-                                unfocusedBorderColor = Color.White.copy(alpha = 0.3f)
-                            ),
-                            singleLine = true,
-                            keyboardActions = KeyboardActions(
-                                onDone = {
+                    Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = actorQuery,
+                                onValueChange = { 
+                                    actorQuery = it
+                                    viewModel.searchActor(it)
+                                },
+                                placeholder = { Text("Search for an actor...", color = Color.White.copy(alpha = 0.5f)) },
+                                modifier = Modifier.weight(1f),
+                                leadingIcon = {
+                                    Icon(Icons.Default.Search, contentDescription = null, tint = Color.White.copy(alpha = 0.7f))
+                                },
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = Color.White,
+                                    unfocusedTextColor = Color.White,
+                                    focusedBorderColor = Color(0xFF6B4CE5),
+                                    unfocusedBorderColor = Color.White.copy(alpha = 0.3f)
+                                ),
+                                singleLine = true,
+                                keyboardActions = KeyboardActions(
+                                    onDone = {
+                                        if (actorQuery.isNotBlank() && !selectedActors.contains(actorQuery.trim())) {
+                                            selectedActors = selectedActors + actorQuery.trim()
+                                            actorQuery = ""
+                                            viewModel.hideActorSuggestions()
+                                            onFiltersChange(filters.copy(actors = selectedActors.toList()))
+                                        }
+                                    }
+                                ),
+                                keyboardOptions = KeyboardOptions(
+                                    imeAction = ImeAction.Done
+                                )
+                            )
+                            
+                            Button(
+                                onClick = {
                                     if (actorQuery.isNotBlank() && !selectedActors.contains(actorQuery.trim())) {
                                         selectedActors = selectedActors + actorQuery.trim()
                                         actorQuery = ""
+                                        viewModel.hideActorSuggestions()
                                         onFiltersChange(filters.copy(actors = selectedActors.toList()))
                                     }
-                                }
-                            ),
-                            keyboardOptions = KeyboardOptions(
-                                imeAction = ImeAction.Done
-                            )
-                        )
+                                },
+                                enabled = actorQuery.isNotBlank() && !selectedActors.contains(actorQuery.trim()),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF6B4CE5),
+                                    disabledContainerColor = Color.White.copy(alpha = 0.2f)
+                                ),
+                                modifier = Modifier.height(56.dp)
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = "Add", tint = Color.White)
+                            }
+                        }
                         
-                        Button(
-                            onClick = {
-                                if (actorQuery.isNotBlank() && !selectedActors.contains(actorQuery.trim())) {
-                                    selectedActors = selectedActors + actorQuery.trim()
-                                    actorQuery = ""
-                                    onFiltersChange(filters.copy(actors = selectedActors.toList()))
-                                }
-                            },
-                            enabled = actorQuery.isNotBlank() && !selectedActors.contains(actorQuery.trim()),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF6B4CE5),
-                                disabledContainerColor = Color.White.copy(alpha = 0.2f)
-                            ),
-                            modifier = Modifier.height(56.dp)
+                        // Actor Suggestions Dropdown
+                        AnimatedVisibility(
+                            visible = showActorSuggestions && actorSuggestions.isNotEmpty(),
+                            enter = expandVertically() + fadeIn(),
+                            exit = shrinkVertically() + fadeOut()
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = "Ajouter", tint = Color.White)
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 200.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = Color(0xFF2D2D3A)
+                                ),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                LazyColumn {
+                                    items(actorSuggestions) { person ->
+                                        Column {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        if (!selectedActors.contains(person.name)) {
+                                                            selectedActors = selectedActors + person.name
+                                                            actorQuery = ""
+                                                            viewModel.hideActorSuggestions()
+                                                            onFiltersChange(filters.copy(actors = selectedActors.toList()))
+                                                        }
+                                                    }
+                                                    .padding(12.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                if (person.profileUrl != null) {
+                                                    AsyncImage(
+                                                        model = person.profileUrl,
+                                                        contentDescription = null,
+                                                        modifier = Modifier
+                                                            .size(40.dp)
+                                                            .clip(RoundedCornerShape(20.dp))
+                                                    )
+                                                    Spacer(modifier = Modifier.width(12.dp))
+                                                }
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = person.name,
+                                                        color = Color.White,
+                                                        fontSize = 14.sp,
+                                                        fontWeight = FontWeight.Medium
+                                                    )
+                                                    person.knownFor?.let { known ->
+                                                        Text(
+                                                            text = known,
+                                                            color = Color.White.copy(alpha = 0.6f),
+                                                            fontSize = 12.sp
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            Divider(color = Color.White.copy(alpha = 0.1f))
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                     
@@ -555,28 +639,167 @@ fun FiltersBottomSheet(
             // Director Section
             item {
                 FilterSection(
-                    title = "Réalisateur",
+                    title = "Director",
                     icon = Icons.Default.Person
                 ) {
-                    OutlinedTextField(
-                        value = directorQuery,
-                        onValueChange = { 
-                            directorQuery = it
-                            onFiltersChange(filters.copy(director = it.takeIf { it.isNotBlank() }))
-                        },
-                        placeholder = { Text("Nom du réalisateur...", color = Color.White.copy(alpha = 0.5f)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        leadingIcon = {
-                            Icon(Icons.Default.Person, contentDescription = null, tint = Color.White.copy(alpha = 0.7f))
-                        },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedBorderColor = Color(0xFF6B4CE5),
-                            unfocusedBorderColor = Color.White.copy(alpha = 0.3f)
-                        ),
-                        singleLine = true
-                    )
+                    Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = directorQuery,
+                                onValueChange = { 
+                                    directorQuery = it
+                                    viewModel.searchDirector(it)
+                                },
+                                placeholder = { Text("Director name...", color = Color.White.copy(alpha = 0.5f)) },
+                                modifier = Modifier.weight(1f),
+                                leadingIcon = {
+                                    Icon(Icons.Default.Person, contentDescription = null, tint = Color.White.copy(alpha = 0.7f))
+                                },
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = Color.White,
+                                    unfocusedTextColor = Color.White,
+                                    focusedBorderColor = Color(0xFF6B4CE5),
+                                    unfocusedBorderColor = Color.White.copy(alpha = 0.3f)
+                                ),
+                                singleLine = true,
+                                keyboardActions = KeyboardActions(
+                                    onDone = {
+                                        if (directorQuery.isNotBlank()) {
+                                            viewModel.hideDirectorSuggestions()
+                                            onFiltersChange(filters.copy(director = directorQuery.trim()))
+                                        }
+                                    }
+                                ),
+                                keyboardOptions = KeyboardOptions(
+                                    imeAction = ImeAction.Done
+                                )
+                            )
+                            
+                            Button(
+                                onClick = {
+                                    if (directorQuery.isNotBlank()) {
+                                        viewModel.hideDirectorSuggestions()
+                                        onFiltersChange(filters.copy(director = directorQuery.trim()))
+                                    }
+                                },
+                                enabled = directorQuery.isNotBlank(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF6B4CE5),
+                                    disabledContainerColor = Color.White.copy(alpha = 0.2f)
+                                ),
+                                modifier = Modifier.height(56.dp)
+                            ) {
+                                Icon(Icons.Default.Check, contentDescription = "Validate", tint = Color.White)
+                            }
+                        }
+                        
+                        // Director Suggestions Dropdown
+                        AnimatedVisibility(
+                            visible = showDirectorSuggestions && directorSuggestions.isNotEmpty() && directorQuery.isNotBlank(),
+                            enter = expandVertically() + fadeIn(),
+                            exit = shrinkVertically() + fadeOut()
+                        ) {
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 200.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = Color(0xFF2D2D3A)
+                                ),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                LazyColumn {
+                                    items(directorSuggestions) { person ->
+                                        Column {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        directorQuery = person.name
+                                                        viewModel.hideDirectorSuggestions()
+                                                        onFiltersChange(filters.copy(director = person.name))
+                                                    }
+                                                    .padding(12.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                if (person.profileUrl != null) {
+                                                    AsyncImage(
+                                                        model = person.profileUrl,
+                                                        contentDescription = null,
+                                                        modifier = Modifier
+                                                            .size(40.dp)
+                                                            .clip(RoundedCornerShape(20.dp))
+                                                    )
+                                                    Spacer(modifier = Modifier.width(12.dp))
+                                                }
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = person.name,
+                                                        color = Color.White,
+                                                        fontSize = 14.sp,
+                                                        fontWeight = FontWeight.Medium
+                                                    )
+                                                    person.knownFor?.let { known ->
+                                                        Text(
+                                                            text = known,
+                                                            color = Color.White.copy(alpha = 0.6f),
+                                                            fontSize = 12.sp
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            Divider(color = Color.White.copy(alpha = 0.1f))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        
+                        // Display selected director
+                        if (directorQuery.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier
+                                    .background(
+                                        color = Color(0xFF6B4CE5),
+                                        shape = RoundedCornerShape(16.dp)
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Default.Person,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = directorQuery,
+                                    color = Color.White,
+                                    fontSize = 12.sp
+                                )
+                                IconButton(
+                                    onClick = {
+                                        directorQuery = ""
+                                        onFiltersChange(filters.copy(director = null))
+                                    },
+                                    modifier = Modifier.size(20.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.Close,
+                                        contentDescription = "Remove",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
             
@@ -597,7 +820,7 @@ fun FiltersBottomSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("De", fontSize = 14.sp, color = Color.White.copy(alpha = 0.7f))
+                            Text("From", fontSize = 14.sp, color = Color.White.copy(alpha = 0.7f))
                             Text(
                                 "${yearFrom.toInt()}",
                                 fontSize = 20.sp,
@@ -634,7 +857,7 @@ fun FiltersBottomSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("À", fontSize = 14.sp, color = Color.White.copy(alpha = 0.7f))
+                            Text("To", fontSize = 14.sp, color = Color.White.copy(alpha = 0.7f))
                             Text(
                                 "${yearTo.toInt()}",
                                 fontSize = 20.sp,
@@ -688,7 +911,7 @@ fun FiltersBottomSheet(
             // Rating Section
             item {
                 FilterSection(
-                    title = "Note minimale",
+                    title = "Minimum Rating",
                     icon = Icons.Default.Star
                 ) {
                     Row(
@@ -730,7 +953,7 @@ fun FiltersBottomSheet(
             // Duration Section
             item {
                 FilterSection(
-                    title = "Durée (minutes)",
+                    title = "Duration (minutes)",
                     icon = Icons.Default.AccessTime
                 ) {
                     Row(
@@ -801,15 +1024,15 @@ fun FiltersBottomSheet(
             // Sort Options
             item {
                 FilterSection(
-                    title = "Trier par",
+                    title = "Sort by",
                     icon = Icons.Default.Sort
                 ) {
                     val sortOptions = listOf(
-                        "popularity" to "Popularité",
-                        "rating" to "Note",
-                        "releaseDate" to "Date de sortie",
-                        "title" to "Titre",
-                        "duration" to "Durée"
+                        "popularity" to "Popularity",
+                        "rating" to "Rating",
+                        "releaseDate" to "Release Date",
+                        "title" to "Title",
+                        "duration" to "Duration"
                     )
                     
                     LazyRow(
@@ -835,7 +1058,7 @@ fun FiltersBottomSheet(
                     ) {
                         CustomFilterChip(
                             selected = sortOrder == "desc",
-                            label = "Décroissant",
+                            label = "Descending",
                             icon = "arrow_downward",
                             onClick = {
                                 sortOrder = "desc"
@@ -845,7 +1068,7 @@ fun FiltersBottomSheet(
                         )
                         CustomFilterChip(
                             selected = sortOrder == "asc",
-                            label = "Croissant",
+                            label = "Ascending",
                             icon = "arrow_upward",
                             onClick = {
                                 sortOrder = "asc"
@@ -889,7 +1112,7 @@ fun FiltersBottomSheet(
                             )
                         )
                     ) {
-                        Text("Réinitialiser")
+                        Text("Reset")
                     }
                     
                     Button(
@@ -899,7 +1122,7 @@ fun FiltersBottomSheet(
                             containerColor = Color(0xFF6B4CE5)
                         )
                     ) {
-                        Text("Appliquer")
+                        Text("Apply")
                     }
                 }
             }

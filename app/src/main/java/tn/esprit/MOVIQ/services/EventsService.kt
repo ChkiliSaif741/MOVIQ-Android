@@ -226,6 +226,23 @@ class EventsService(private val httpClient: HttpClient) {
         }
     }
     
+    // MARK: - Refresh Events (Scraping)
+    suspend fun refreshEvents(
+        token: String? = null
+    ): List<RefreshResult> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.post("$apiBaseURL/api/events/refresh") {
+                if (token != null) {
+                    header(HttpHeaders.Authorization, "Bearer $token")
+                }
+            }
+            response.body<List<RefreshResult>>()
+        } catch (e: Exception) {
+            println("❌ Error refreshing events: ${e.message}")
+            emptyList()
+        }
+    }
+    
     companion object {
         @Volatile
         private var INSTANCE: EventsService? = null

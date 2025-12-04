@@ -73,20 +73,20 @@ data class Event(
     val edition: Int,
     val description: String,
     val history: String? = null,
-    @SerializedName("officialLink")
+    @SerialName("officialLink")
     val officialLink: String? = null,
-    @SerializedName("startDate")
+    @SerialName("startDate")
     val startDate: String,
-    @SerializedName("endDate")
+    @SerialName("endDate")
     val endDate: String,
     val status: EventStatus? = EventStatus.UPCOMING,
-    @SerializedName("logoUrl")
+    @SerialName("logoUrl")
     val logoUrl: String? = null,
-    @SerializedName("bannerUrl")
+    @SerialName("bannerUrl")
     val bannerUrl: String? = null,
-    @SerializedName("totalParticipants")
+    @SerialName("totalParticipants")
     val totalParticipants: Int = 0,
-    @SerializedName("totalPredictions")
+    @SerialName("totalPredictions")
     val totalPredictions: Int = 0
 )
 
@@ -94,12 +94,12 @@ data class Event(
 data class AwardCategory(
     @SerialName("_id")
     val id: String,
-    @SerializedName("eventId")
+    @SerialName("eventId")
     val eventId: String,
     val type: CategoryType,
     val name: String,
     val description: String? = null,
-    @SerializedName("pointsValue")
+    @SerialName("pointsValue")
     val pointsValue: Int = 10
 )
 
@@ -107,9 +107,9 @@ data class AwardCategory(
 data class MovieData(
     val id: String,
     val title: String,
-    @SerializedName("posterUrl")
+    @SerialName("posterUrl")
     val posterUrl: String? = null,
-    @SerializedName("tmdbId")
+    @SerialName("tmdbId")
     val tmdbId: Int? = null
 )
 
@@ -117,19 +117,19 @@ data class MovieData(
 data class AwardNomination(
     @SerialName("_id")
     val id: String,
-    @SerializedName("eventId")
+    @SerialName("eventId")
     val eventId: String,
-    @SerializedName("categoryId")
+    @SerialName("categoryId")
     val categoryId: String,
-    @SerializedName("nomineeName")
+    @SerialName("nomineeName")
     val nomineeName: String,
-    @SerializedName("movieId")
+    @SerialName("movieId")
     val movieId: String? = null,
-    @SerializedName("movieData")
+    @SerialName("movieData")
     val movieData: MovieData? = null,
-    @SerializedName("isWinner")
+    @SerialName("isWinner")
     val isWinner: Boolean = false,
-    @SerializedName("predictionCount")
+    @SerialName("predictionCount")
     val predictionCount: Int = 0
 )
 
@@ -143,38 +143,38 @@ data class CategoryWithNominations(
 data class EventDetails(
     val event: Event,
     val categories: List<CategoryWithNominations>,
-    @SerializedName("totalCategories")
+    @SerialName("totalCategories")
     val totalCategories: Int,
-    @SerializedName("totalNominations")
+    @SerialName("totalNominations")
     val totalNominations: Int
 )
 
 @Serializable
 data class Prediction(
-    @SerializedName("categoryId")
+    @SerialName("categoryId")
     val categoryId: String,
-    @SerializedName("categoryName")
+    @SerialName("categoryName")
     val categoryName: String,
-    @SerializedName("nominationId")
+    @SerialName("nominationId")
     val nominationId: String,
-    @SerializedName("nomineeName")
+    @SerialName("nomineeName")
     val nomineeName: String?,
-    @SerializedName("predictedAt")
+    @SerialName("predictedAt")
     val predictedAt: String,
-    @SerializedName("isCorrect")
+    @SerialName("isCorrect")
     val isCorrect: Boolean? = null,
-    @SerializedName("pointsEarned")
+    @SerialName("pointsEarned")
     val pointsEarned: Int = 0
 )
 
 @Serializable
 data class UserPredictions(
     val predictions: List<Prediction>,
-    @SerializedName("totalPoints")
+    @SerialName("totalPoints")
     val totalPoints: Int,
-    @SerializedName("correctPredictions")
+    @SerialName("correctPredictions")
     val correctPredictions: Int,
-    @SerializedName("totalPredictions")
+    @SerialName("totalPredictions")
     val totalPredictions: Int,
     val rank: Int = 0
 )
@@ -183,45 +183,51 @@ data class UserPredictions(
 data class UserEventParticipation(
     @SerialName("_id")
     val id: String? = null,
-    @SerializedName("userId")
+    @SerialName("userId")
     val userId: String,
-    @SerializedName("eventId")
+    @SerialName("eventId")
     val eventId: String,
-    @SerializedName("totalPoints")
+    @SerialName("totalPoints")
     val totalPoints: Int = 0,
-    @SerializedName("correctPredictions")
+    @SerialName("correctPredictions")
     val correctPredictions: Int = 0,
-    @SerializedName("totalPredictions")
+    @SerialName("totalPredictions")
     val totalPredictions: Int = 0,
     val rank: Int = 0,
-    @SerializedName("earnedBadges")
+    @SerialName("earnedBadges")
     val earnedBadges: List<String> = emptyList(),
-    @SerializedName("joinedAt")
+    @SerialName("joinedAt")
     val joinedAt: String? = null
 )
 
 @Serializable
 data class LeaderboardEntry(
-    @SerializedName("userId")
-    val userId: Any, // Can be String or User object
-    @SerializedName("totalPoints")
+    @SerialName("userId")
+    val userId: String, // Changed to String as it's likely just an ID or name in simple list
+    @SerialName("totalPoints")
     val totalPoints: Int,
-    @SerializedName("correctPredictions")
+    @SerialName("correctPredictions")
     val correctPredictions: Int,
-    @SerializedName("totalPredictions")
+    @SerialName("totalPredictions")
     val totalPredictions: Int,
     val rank: Int,
-    @SerializedName("earnedBadges")
+    @SerialName("earnedBadges")
     val earnedBadges: List<String> = emptyList()
 )
 
 @Serializable
 data class MakePredictionRequest(
-    @SerializedName("eventId")
+    @SerialName("eventId")
     val eventId: String,
-    @SerializedName("categoryId")
+    @SerialName("categoryId")
     val categoryId: String,
-    @SerializedName("nominationId")
+    @SerialName("nominationId")
     val nominationId: String
 )
 
+@Serializable
+data class RefreshResult(
+    val event: String,
+    val status: String,
+    val error: String? = null
+)

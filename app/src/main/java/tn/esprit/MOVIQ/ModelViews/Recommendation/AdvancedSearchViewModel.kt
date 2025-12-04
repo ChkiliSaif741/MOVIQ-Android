@@ -49,6 +49,27 @@ class AdvancedSearchViewModel(
     private val _showSuggestions = MutableStateFlow(false)
     val showSuggestions: StateFlow<Boolean> = _showSuggestions.asStateFlow()
     
+    // MARK: - Person Suggestions State (for actors/directors autocomplete)
+    private val _personSuggestions = MutableStateFlow<List<PersonSuggestion>>(emptyList())
+    val personSuggestions: StateFlow<List<PersonSuggestion>> = _personSuggestions.asStateFlow()
+    
+    private val _showPersonSuggestions = MutableStateFlow(false)
+    val showPersonSuggestions: StateFlow<Boolean> = _showPersonSuggestions.asStateFlow()
+    
+    // Actor Suggestions State (separate from director)
+    private val _actorSuggestions = MutableStateFlow<List<PersonSuggestion>>(emptyList())
+    val actorSuggestions: StateFlow<List<PersonSuggestion>> = _actorSuggestions.asStateFlow()
+    
+    private val _showActorSuggestions = MutableStateFlow(false)
+    val showActorSuggestions: StateFlow<Boolean> = _showActorSuggestions.asStateFlow()
+    
+    // Director Suggestions State (separate from actor)
+    private val _directorSuggestions = MutableStateFlow<List<PersonSuggestion>>(emptyList())
+    val directorSuggestions: StateFlow<List<PersonSuggestion>> = _directorSuggestions.asStateFlow()
+    
+    private val _showDirectorSuggestions = MutableStateFlow(false)
+    val showDirectorSuggestions: StateFlow<Boolean> = _showDirectorSuggestions.asStateFlow()
+    
     // MARK: - Filters State
     private val _filters = MutableStateFlow(AdvancedSearchRequest())
     val filters: StateFlow<AdvancedSearchRequest> = _filters.asStateFlow()
@@ -63,6 +84,7 @@ class AdvancedSearchViewModel(
     // MARK: - Debounce Job
     private var searchJob: Job? = null
     private var suggestionsJob: Job? = null
+    private var personSuggestionsJob: Job? = null
     
     // MARK: - Update Search Query
     fun updateSearchQuery(query: String) {
@@ -98,6 +120,95 @@ class AdvancedSearchViewModel(
         _showSuggestions.value = false
         _suggestions.value = emptyList()
         performSearch()
+    }
+    
+    // MARK: - Search Person (for actors/directors autocomplete)
+    fun searchPerson(query: String) {
+        _showPersonSuggestions.value = query.isNotEmpty()
+        
+        // Debounce person search
+        personSuggestionsJob?.cancel()
+        personSuggestionsJob = viewModelScope.launch {
+            delay(300) // 300ms debounce
+            if (query.trim().length >= 2) {
+                fetchPersonSuggestions(query)
+            } else {
+                _personSuggestions.value = emptyList()
+            }
+        }
+    }
+    
+    private suspend fun fetchPersonSuggestions(query: String) {
+        try {
+            val suggestions = recommendationService.searchPerson(query, 10)
+            _personSuggestions.value = suggestions
+        } catch (e: Exception) {
+            println("Error fetching person suggestions: ${e.message}")
+            _personSuggestions.value = emptyList()
+        }
+    }
+    
+    fun hidePersonSuggestions() {
+        _showPersonSuggestions.value = false
+    }
+    
+    // MARK: - Search Actor (separate from director)
+    fun searchActor(query: String) {
+        _showActorSuggestions.value = query.isNotEmpty()
+        
+        // Debounce actor search
+        personSuggestionsJob?.cancel()
+        personSuggestionsJob = viewModelScope.launch {
+            delay(300) // 300ms debounce
+            if (query.trim().length >= 2) {
+                fetchActorSuggestions(query)
+            } else {
+                _actorSuggestions.value = emptyList()
+            }
+        }
+    }
+    
+    private suspend fun fetchActorSuggestions(query: String) {
+        try {
+            val suggestions = recommendationService.searchPerson(query, 10)
+            _actorSuggestions.value = suggestions
+        } catch (e: Exception) {
+            println("Error fetching actor suggestions: ${e.message}")
+            _actorSuggestions.value = emptyList()
+        }
+    }
+    
+    fun hideActorSuggestions() {
+        _showActorSuggestions.value = false
+    }
+    
+    // MARK: - Search Director (separate from actor)
+    fun searchDirector(query: String) {
+        _showDirectorSuggestions.value = query.isNotEmpty()
+        
+        // Debounce director search
+        viewModelScope.launch {
+            delay(300) // 300ms debounce
+            if (query.trim().length >= 2) {
+                fetchDirectorSuggestions(query)
+            } else {
+                _directorSuggestions.value = emptyList()
+            }
+        }
+    }
+    
+    private suspend fun fetchDirectorSuggestions(query: String) {
+        try {
+            val suggestions = recommendationService.searchPerson(query, 10)
+            _directorSuggestions.value = suggestions
+        } catch (e: Exception) {
+            println("Error fetching director suggestions: ${e.message}")
+            _directorSuggestions.value = emptyList()
+        }
+    }
+    
+    fun hideDirectorSuggestions() {
+        _showDirectorSuggestions.value = false
     }
     
     // MARK: - Update Filters

@@ -124,6 +124,26 @@ class EventsViewModel(
         }
     }
     
+    // MARK: - Refresh Events (Scraping)
+    fun refreshEvents() {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _errorMessage.value = null
+            
+            try {
+                val token = getToken()
+                val results = eventsService.refreshEvents(token)
+                println("🔄 Refresh results: $results")
+                // After refreshing from source, reload the list
+                loadAllEvents(type = _selectedEventType.value)
+            } catch (e: Exception) {
+                _errorMessage.value = "Failed to refresh events: ${e.message}"
+                println("❌ Error refreshing events: ${e.message}")
+                _isLoading.value = false
+            }
+        }
+    }
+    
     // MARK: - Load Events by Status
     fun loadEventsByStatus(status: EventStatus, type: EventType? = null) {
         viewModelScope.launch {
