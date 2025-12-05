@@ -195,6 +195,30 @@ fun CommunityHubView(navController: NavController) {
                 }
             }
 
+            // Row 4: What If?
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                CommunityHubCard(
+                    icon = Icons.Outlined.AutoAwesome,
+                    title = "What If?",
+                    subtitle = "Explore alternate realities",
+                    gradient = Brush.linearGradient(
+                        colors = listOf(
+                            Color(0xFFA259FF),
+                            Color(0xFFFF006E)
+                        )
+                    ),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    navController.navigate("WhatIf")
+                }
+
+                // Empty space to maintain grid alignment
+                Spacer(modifier = Modifier.weight(1f))
+            }
+
             Spacer(modifier = Modifier.height(32.dp))
         }
 

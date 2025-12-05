@@ -108,6 +108,7 @@ import tn.esprit.MOVIQ.ModelViews.Recommendation.CinematicUniverseViewModel
 import tn.esprit.MOVIQ.ModelViews.Roulette.RouletteViewModel
 import tn.esprit.MOVIQ.ViewModel.CineEarViewModel
 import tn.esprit.MOVIQ.ViewModel.CineTalkViewModel
+import tn.esprit.MOVIQ.Views.Community.WhatIfScreen
 
 import tn.esprit.MOVIQ.utils.CustomBottomNavigationBar
 import tn.esprit.MOVIQ.utils.CustomTopAppBar
@@ -760,6 +761,12 @@ class MainActivity : ComponentActivity() {
                                 showTopBar = false
                                 showAnimatedBack = false
                                 AiCharacterHubScreen(navController)
+                            }
+                            composable("WhatIf") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                WhatIfScreen(navController)
                             }
                             composable(
                                 route = "AiCharacterChat/{characterId}",
