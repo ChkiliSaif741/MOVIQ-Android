@@ -247,7 +247,7 @@ private fun SuggestionHeader(navController: NavController) {
                 color = Color.White
             )
             Text(
-                text = "Film personnalisé",
+                text = "Personalized movie",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.7f)
@@ -810,7 +810,7 @@ fun AddToWatchlistDialog(
                 CircularProgressIndicator(color = Color(0xFF6B4CE5))
             } else if (watchlists.isEmpty()) {
                 Column {
-                    Text("Aucune playlist disponible", color = Color.White)
+                    Text("No playlist available", color = Color.White)
                     Spacer(modifier = Modifier.height(8.dp))
                     Text("Créez une nouvelle playlist", color = Color.White.copy(alpha = 0.7f))
                 }
@@ -901,7 +901,7 @@ fun AddToWatchlistDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Fermer", color = Color.White)
+                Text("Close", color = Color.White)
             }
         },
         containerColor = Color(0xFF1A1A2E),

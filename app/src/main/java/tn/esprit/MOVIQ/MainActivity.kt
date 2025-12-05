@@ -3,16 +3,19 @@ package tn.esprit.MOVIQ
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,15 +24,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import tn.esprit.MOVIQ.utils.CustomBottomNavigationBar
-import tn.esprit.MOVIQ.utils.CustomTopAppBar
 import tn.esprit.MOVIQ.ModelViews.AppViewModel
 import tn.esprit.MOVIQ.ModelViews.handleGoogleAuthCallback
 import tn.esprit.MOVIQ.Views.Community.CommunityArticleDetailScreen
@@ -64,21 +69,55 @@ import tn.esprit.MOVIQ.Views.WelcomeScreen
 import tn.esprit.MOVIQ.Views.games.EmojiMovieGameplayScreen
 import tn.esprit.MOVIQ.Views.games.EmojiMovieStartScreen
 import tn.esprit.MOVIQ.Views.games.GamesScreen
+import tn.esprit.MOVIQ.Views.games.LocalMultiplayerGameScreen
+import tn.esprit.MOVIQ.Views.games.LocalMultiplayerPlayersScreen
+import tn.esprit.MOVIQ.Views.games.LocalMultiplayerSettingsScreen
 import tn.esprit.MOVIQ.Views.games.MiniGamesScreen
 import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
 import tn.esprit.MOVIQ.ui.theme.PlanoraTheme
 import tn.esprit.MOVIQ.utils.KtorConfig
 import tn.esprit.MOVIQ.utils.TokenManager
+import tn.esprit.MOVIQ.utils.ViewModelFactory
 import tn.esprit.MOVIQ.Views.solo.SoloDifficultyScreen
 import tn.esprit.MOVIQ.Views.solo.SoloQuizScreen
 import tn.esprit.MOVIQ.Views.solo.SoloQuizSummaryScreen
 import tn.esprit.MOVIQ.Views.visual.VisualQuizScreen
 import tn.esprit.MOVIQ.viewmodels.games.MiniGamesViewModel
+import tn.esprit.MOVIQ.Views.Recommendation.SuggestionScreen
+import tn.esprit.MOVIQ.Views.Recommendation.ChatbotScreen
+import tn.esprit.MOVIQ.Views.Recommendation.VisionScreen
+import tn.esprit.MOVIQ.Views.Recommendation.StatsScreen
+import tn.esprit.MOVIQ.Views.Recommendation.WatchlistScreen
+import tn.esprit.MOVIQ.Views.Recommendation.AIRouletteScreen
+import tn.esprit.MOVIQ.Views.Recommendation.AdvancedSearchScreen
+import tn.esprit.MOVIQ.Views.Recommendation.MovieDetailScreen
+import tn.esprit.MOVIQ.Views.Recommendation.ActorDetailScreen
+import tn.esprit.MOVIQ.Views.Recommendation.CinematicUniverseScreen
+import tn.esprit.MOVIQ.Views.Globe.GlobeScreen
+import tn.esprit.MOVIQ.Views.Roulette.RouletteEntryScreen
+import tn.esprit.MOVIQ.Views.Roulette.MovieRouletteScreen
+import tn.esprit.MOVIQ.Views.Roulette.RouletteSessionSummaryScreen
+import tn.esprit.MOVIQ.Views.Roulette.PreferenceProfileScreen
+import tn.esprit.MOVIQ.Views.CineEar.CineEarScreen
+import tn.esprit.MOVIQ.Views.CineTalk.CineTalkScreen
+import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
+import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
+import tn.esprit.MOVIQ.ModelViews.Recommendation.WatchlistViewModel
+import tn.esprit.MOVIQ.ModelViews.Recommendation.AdvancedSearchViewModel
+import tn.esprit.MOVIQ.ModelViews.Recommendation.CinematicUniverseViewModel
+import tn.esprit.MOVIQ.ModelViews.Roulette.RouletteViewModel
+import tn.esprit.MOVIQ.ViewModel.CineEarViewModel
+import tn.esprit.MOVIQ.ViewModel.CineTalkViewModel
 
+import tn.esprit.MOVIQ.utils.CustomBottomNavigationBar
+import tn.esprit.MOVIQ.utils.CustomTopAppBar
+import tn.esprit.MOVIQ.viewmodels.games.EmojiMovieGamePlayViewModel
+import tn.esprit.MOVIQ.viewmodels.games.LocalMultiplayerViewModel
 
 class MainActivity : ComponentActivity() {
-    private var pendingNavController: androidx.navigation.NavHostController? = null
-    private var pendingScope: kotlinx.coroutines.CoroutineScope? = null
+
+    private var pendingNavController: NavHostController? = null
+    private var pendingScope: CoroutineScope? = null
     private var pendingSnackbarHostState: SnackbarHostState? = null
     private var pendingAppViewModel: AppViewModel? = null
 
@@ -86,6 +125,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
         enableEdgeToEdge()
+
         setContent {
             PlanoraTheme {
                 val snackbarHostState = remember { SnackbarHostState() }
@@ -96,33 +136,22 @@ class MainActivity : ComponentActivity() {
                 val scope = rememberCoroutineScope()
                 var showAnimatedBack by remember { mutableStateOf(false) }
                 val videoUri = Uri.parse("android.resource://tn.esprit.MOVIQ/raw/background_video")
-                val miniGamesVM: MiniGamesViewModel = viewModel()
 
-
-                // Initialize TokenManager
+                // Token manager
                 val tokenManager = remember { TokenManager(applicationContext) }
                 KtorConfig.tokenManager = tokenManager
 
-                // Initialize AppViewModel
+                // AppViewModel
                 val appViewModel = remember { AppViewModel(tokenManager) }
 
-                // Initialize AppViewModel with context
+                val localMultiVM: LocalMultiplayerViewModel = viewModel()
+
+
                 LaunchedEffect(Unit) {
                     appViewModel.initialize(applicationContext)
                 }
 
-                // Listen for MiniGames selections
-                LaunchedEffect(miniGamesVM.selectedGame.value) {
-                    when (miniGamesVM.selectedGame.value) {
-                        "emoji" -> {
-                            navController.navigate("emoji_movie_start")
-                            miniGamesVM.resetSelection()
-                        }
-                    }
-                }
-
-
-                // Store references for deep link handling
+                // Store references for deep-link handling
                 LaunchedEffect(Unit) {
                     pendingNavController = navController
                     pendingScope = scope
@@ -130,45 +159,49 @@ class MainActivity : ComponentActivity() {
                     pendingAppViewModel = appViewModel
                 }
 
-                // Handle Google OAuth deep link from intent
+                // Handle Google OAuth deep link
                 LaunchedEffect(intent) {
                     handleIntent(intent, navController, scope, snackbarHostState, appViewModel)
                 }
 
                 if (showAnimatedBack) AnimatedBackground()
-                Box(
-                    modifier = Modifier.fillMaxSize()
-                ) {
+
+                Box(modifier = Modifier.fillMaxSize()) {
                     VideoBackground(videoUri)
+
                     Scaffold(
                         modifier = Modifier.fillMaxSize(),
                         bottomBar = {
-                            if (showBottomBar)
+                            if (showBottomBar) {
                                 CustomBottomNavigationBar(navController = navController) { text ->
                                     title = text
                                 }
+                            }
                         },
                         topBar = {
-                            if (showTopBar)
+                            if (showTopBar) {
                                 CustomTopAppBar(navController)
+                            }
                         },
-                        snackbarHost = {
-                            SnackbarHost(snackbarHostState)
-                        },
+                        snackbarHost = { SnackbarHost(snackbarHostState) },
                         containerColor = Color.Transparent,
-                        contentColor = androidx.compose.material3.LocalContentColor.current
+                        contentColor = LocalContentColor.current
                     ) { innerPadding ->
+
                         NavHost(
                             navController = navController,
                             startDestination = "splash",
                             modifier = Modifier.padding(innerPadding)
                         ) {
+                            // ✅ Splash
                             composable("splash") {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
                                 SplashScreen(navController, appViewModel)
                             }
+
+                            // ✅ Onboarding / Auth
                             composable("introOnboarding") {
                                 showBottomBar = false
                                 showTopBar = false
@@ -248,8 +281,15 @@ class MainActivity : ComponentActivity() {
                                 showBottomBar = true
                                 showTopBar = false
                                 showAnimatedBack = false
-                                HomeScreen(navController = navController)
+                                HomeScreen(
+                                    navController = navController,
+                                    onShowBottomBar = { shouldShow -> 
+                                        showBottomBar = shouldShow
+                                    }
+                                )
                             }
+
+                            // ✅ Onboarding pages
                             composable("onboarding/{username}") { entry ->
                                 showBottomBar = false
                                 showTopBar = false
@@ -273,14 +313,48 @@ class MainActivity : ComponentActivity() {
                                 val gender = entry.arguments?.getString("gender") ?: ""
                                 val date = entry.arguments?.getString("date") ?: ""
                                 val bio = entry.arguments?.getString("bio") ?: ""
+
                                 AnimatedBackground()
                                 WelcomeScreen(navController, username, gender, date, bio, appViewModel)
                             }
+
+                            // ✅ Profile
                             composable("profile") {
                                 showBottomBar = true
                                 showTopBar = false
                                 showAnimatedBack = false
                                 ProfileScreen(navController, appViewModel)
+                            }
+                            composable("followedActors") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                tn.esprit.MOVIQ.Views.Recommendation.FollowedActorsAndRumorsScreen(navController)
+                            }
+                            composable("savedRumors") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = true
+                                tn.esprit.MOVIQ.Views.Recommendation.SavedRumorsScreen(navController)
+                            }
+                            composable("rumorDetail/{rumorJson}") { backStackEntry ->
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = true
+                                val rumorJson = backStackEntry.arguments?.getString("rumorJson") ?: ""
+                                val rumor = try {
+                                    val decodedJson = java.net.URLDecoder.decode(rumorJson, "UTF-8")
+                                    com.google.gson.Gson().fromJson(decodedJson, tn.esprit.MOVIQ.Models.ActorRumor::class.java)
+                                } catch (e: Exception) {
+                                    null
+                                }
+
+                                if (rumor != null) {
+                                    tn.esprit.MOVIQ.Views.Recommendation.ActorRumorDetailScreen(
+                                        navController = navController,
+                                        rumor = rumor
+                                    )
+                                }
                             }
                             composable("edit-profile") {
                                 showBottomBar = true
@@ -289,11 +363,368 @@ class MainActivity : ComponentActivity() {
                                 EditProfileScreen(navController, appViewModel)
                             }
                             composable("Discover") {
-                                showBottomBar = true
-                                showTopBar = false
-                                showAnimatedBack = false
-                                DiscoverScreen(navController)
+                            showBottomBar = true
+                            showTopBar = false
+                            showAnimatedBack = false
+                            DiscoverScreen(navController)
+                        }
+
+                        composable("suggestion") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val viewModel: RecommendationViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client, tokenManager)
+                            )
+                            SuggestionScreen(navController, viewModel)
+                        }
+
+                        composable("chatbot") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val viewModel: RecommendationViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client, tokenManager)
+                            )
+                            ChatbotScreen(navController, viewModel)
+                        }
+
+                        composable("vision") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val viewModel: VisionViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client)
+                            )
+                            VisionScreen(navController, viewModel)
+                        }
+
+                        composable("stats") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val viewModel: RecommendationViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client, tokenManager)
+                            )
+                            StatsScreen(navController, viewModel)
+                        }
+
+                        composable("watchlist") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            WatchlistScreen(navController)
+                        }
+
+                        composable("globe") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            GlobeScreen(
+                                onMovieSelected = { movieId ->
+                                    navController.navigate("movieDetail/$movieId")
+                                },
+                                onBack = {
+                                    navController.popBackStack()
+                                }
+                            )
+                        }
+
+                        composable("ai_roulette") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            AIRouletteScreen(
+                                context = context,
+                                onMovieSelected = { movie ->
+                                    navController.navigate("movieDetail/${movie.id}")
+                                }
+                            )
+                        }
+
+                        composable("roulette_entry") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            RouletteEntryScreen(
+                                onStartRoulette = {
+                                    navController.navigate("roulette")
+                                }
+                            )
+                        }
+
+                        composable("roulette") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val factory = remember { ViewModelFactory(KtorConfig.client, tokenManager) }
+                            val viewModel: RouletteViewModel = viewModel(factory = factory)
+                            var showSummary by remember { mutableStateOf(false) }
+                            var showPreferences by remember { mutableStateOf(false) }
+
+                            when {
+                                showPreferences -> {
+                                    PreferenceProfileScreen(
+                                        viewModel = viewModel,
+                                        onNavigateBack = {
+                                            showPreferences = false
+                                        }
+                                    )
+                                }
+                                showSummary -> {
+                                    RouletteSessionSummaryScreen(
+                                        viewModel = viewModel,
+                                        onContinue = {
+                                            showSummary = false
+                                        },
+                                        onViewSelection = {
+                                            showSummary = false
+                                            navController.navigate("watchlist")
+                                        },
+                                        onViewPreferences = {
+                                            showSummary = false
+                                            showPreferences = true
+                                        }
+                                    )
+                                }
+                                else -> {
+                                    MovieRouletteScreen(
+                                        onNavigateBack = {
+                                            viewModel.resetSwipes()
+                                            navController.popBackStack()
+                                        },
+                                        onNavigateToDetails = { movieId: String ->
+                                            navController.navigate("movieDetail/$movieId")
+                                        },
+                                        httpClient = KtorConfig.client,
+                                        tokenManager = tokenManager,
+                                        viewModelFactory = factory,
+                                        onShowSummary = {
+                                            showSummary = true
+                                        }
+                                    )
+                                }
                             }
+                        }
+
+                        composable("cine_ear") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val viewModel: CineEarViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client)
+                            )
+                            CineEarScreen(viewModel, onNavigateBack = { navController.popBackStack() })
+                        }
+
+                        composable(
+                            route = "cine_talk?movieId={movieId}&movieTitle={movieTitle}",
+                            arguments = listOf(
+                                navArgument("movieId") {
+                                    type = NavType.StringType
+                                    nullable = true
+                                    defaultValue = null
+                                },
+                                navArgument("movieTitle") {
+                                    type = NavType.StringType
+                                    nullable = true
+                                    defaultValue = null
+                                }
+                            )
+                        ) { backStackEntry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val movieId = backStackEntry.arguments?.getString("movieId")
+                            val movieTitle = backStackEntry.arguments?.getString("movieTitle")
+
+                            val factoryKey = movieId ?: "default"
+                            val factory = remember(factoryKey) {
+                                ViewModelFactory(KtorConfig.client, tokenManager, movieId, movieTitle)
+                            }
+                            val viewModel: CineTalkViewModel = viewModel(
+                                factory = factory,
+                                key = factoryKey
+                            )
+
+                            CineTalkScreen(
+                                viewModel = viewModel,
+                                onNavigateBack = { navController.popBackStack() }
+                            )
+                        }
+
+                        composable("advanced_search") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val viewModel: AdvancedSearchViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client)
+                            )
+                            AdvancedSearchScreen(navController, viewModel)
+                        }
+
+                        composable("movieDetail/{movieId}") { backStackEntry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val movieId = backStackEntry.arguments?.getString("movieId") ?: ""
+                            val viewModel: RecommendationViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client, tokenManager)
+                            )
+                            MovieDetailScreen(
+                                navController = navController,
+                                movieId = movieId,
+                                viewModel = viewModel,
+                                onChatClick = { mId, mTitle ->
+                                    val encodedTitle = java.net.URLEncoder.encode(mTitle, "UTF-8")
+                                    navController.navigate("cine_talk?movieId=$mId&movieTitle=$encodedTitle")
+                                }
+                            )
+                        }
+
+                        composable(
+                            route = "actorDetail/{actorId}/{actorName}/{actorCharacter}/{actorProfilePath}",
+                            arguments = listOf(
+                                navArgument("actorId") { type = NavType.IntType },
+                                navArgument("actorName") { type = NavType.StringType },
+                                navArgument("actorCharacter") { type = NavType.StringType },
+                                navArgument("actorProfilePath") {
+                                    type = NavType.StringType
+                                    nullable = true
+                                    defaultValue = null
+                                }
+                            )
+                        ) { backStackEntry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val actorId = backStackEntry.arguments?.getInt("actorId") ?: 0
+                            val actorName = java.net.URLDecoder.decode(
+                                backStackEntry.arguments?.getString("actorName") ?: "", "UTF-8"
+                            )
+                            val actorCharacter = java.net.URLDecoder.decode(
+                                backStackEntry.arguments?.getString("actorCharacter") ?: "", "UTF-8"
+                            )
+                            val actorProfilePath = backStackEntry.arguments?.getString("actorProfilePath")?.let {
+                                java.net.URLDecoder.decode(it, "UTF-8")
+                            }
+
+                            val actor = tn.esprit.MOVIQ.Models.CastMember(
+                                id = actorId,
+                                name = actorName,
+                                character = actorCharacter,
+                                profilePath = actorProfilePath
+                            )
+
+                            ActorDetailScreen(
+                                navController = navController,
+                                actor = actor
+                            )
+                        }
+
+                        composable(
+                            route = "cinematic_universe/company/{companyId}",
+                            arguments = listOf(
+                                navArgument("companyId") { type = NavType.IntType }
+                            )
+                        ) { backStackEntry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val companyId = backStackEntry.arguments?.getInt("companyId")
+                            val viewModel: CinematicUniverseViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client)
+                            )
+                            CinematicUniverseScreen(
+                                navController = navController,
+                                companyId = companyId,
+                                viewModel = viewModel
+                            )
+                        }
+
+                        composable(
+                            route = "cinematic_universe/writer/{writerId}",
+                            arguments = listOf(
+                                navArgument("writerId") { type = NavType.IntType }
+                            )
+                        ) { backStackEntry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val writerId = backStackEntry.arguments?.getInt("writerId")
+                            val viewModel: CinematicUniverseViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client)
+                            )
+                            CinematicUniverseScreen(
+                                navController = navController,
+                                writerId = writerId,
+                                viewModel = viewModel
+                            )
+                        }
+
+                        composable(
+                            route = "cinematic_universe/cousins/{movieId}",
+                            arguments = listOf(
+                                navArgument("movieId") { type = NavType.StringType }
+                            )
+                        ) { backStackEntry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val movieId = backStackEntry.arguments?.getString("movieId") ?: ""
+                            val viewModel: CinematicUniverseViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client)
+                            )
+                            CinematicUniverseScreen(
+                                navController = navController,
+                                movieId = movieId,
+                                viewModel = viewModel
+                            )
+                        }
+                        composable("events") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
+                            val viewModel: tn.esprit.MOVIQ.ModelViews.Events.EventsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                                factory = ViewModelFactory(KtorConfig.client, tokenManager)
+                            )
+                            tn.esprit.MOVIQ.Views.Events.EventsListScreen(navController, viewModel)
+                        }
+                        composable(
+                            route = "event_detail/{eventId}",
+                            arguments = listOf(navArgument("eventId") { type = NavType.StringType })
+                        ) { entry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val eventId = entry.arguments?.getString("eventId") ?: ""
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
+                            val viewModel: tn.esprit.MOVIQ.ModelViews.Events.EventsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                                factory = ViewModelFactory(KtorConfig.client, tokenManager)
+                            )
+                            tn.esprit.MOVIQ.Views.Events.EventDetailScreen(eventId, navController, viewModel)
+                        }
+                        composable(
+                            route = "event_leaderboard/{eventId}",
+                            arguments = listOf(navArgument("eventId") { type = NavType.StringType })
+                        ) { entry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val eventId = entry.arguments?.getString("eventId") ?: ""
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
+                            val viewModel: tn.esprit.MOVIQ.ModelViews.Events.EventsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                                factory = ViewModelFactory(KtorConfig.client, tokenManager)
+                            )
+                            tn.esprit.MOVIQ.Views.Events.EventLeaderboardScreen(eventId, navController, viewModel)
+                        }
+
+                            // ✅ Community
                             composable("Community") {
                                 showBottomBar = true
                                 showTopBar = false
@@ -364,9 +795,12 @@ class MainActivity : ComponentActivity() {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
+
                                 val postId = backStackEntry.arguments?.getString("postId") ?: ""
                                 PostDetailView(postId = postId, navController = navController)
                             }
+
+                            // 🎮 GAMES MAIN SCREEN
                             composable("Games") {
                                 showBottomBar = true
                                 showTopBar = false
@@ -374,14 +808,156 @@ class MainActivity : ComponentActivity() {
 
                                 GamesScreen(onCategoryClick = { selected ->
                                     when (selected) {
-                                        "Solo" -> navController.navigate("difficulty")
+                                        "Emoji Movie" -> navController.navigate("emoji_movie_start")
                                         "Visual Quiz" -> navController.navigate("visualQuiz")
                                         "Mini Games" -> navController.navigate("mini_games")
-                                        "Multiplayer" -> {}
+                                        "Multiplayer" -> navController.navigate("multiplayer_local_players")
                                         else -> {}
                                     }
                                 })
                             }
+
+                            // 🎬 EMOJI MOVIE START
+                            composable("emoji_movie_start") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                EmojiMovieStartScreen(
+                                    onBack = { navController.popBackStack() },
+                                    onStartGame = { rounds, difficulty, category ->
+                                        navController.navigate("emoji_movie_gameplay/$rounds/$difficulty/$category")
+                                    }
+
+                                )
+                            }
+
+
+                            // 🎬 EMOJI MOVIE GAMEPLAY
+                            composable(
+                                route = "emoji_movie_gameplay/{rounds}/{difficulty}/{category}",
+                                arguments = listOf(
+                                    navArgument("rounds") { type = NavType.IntType },
+                                    navArgument("difficulty") { type = NavType.StringType },
+                                    navArgument("category") { type = NavType.StringType }
+                                )
+                            ) { backStackEntry ->
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                val rounds = backStackEntry.arguments?.getInt("rounds") ?: 5
+                                val difficulty = backStackEntry.arguments?.getString("difficulty") ?: "Easy"
+                                val category = backStackEntry.arguments?.getString("category") ?: "All"
+
+                                val vm: EmojiMovieGamePlayViewModel = viewModel()
+
+                                LaunchedEffect(Unit) {
+                                    vm.loadQuestions(rounds, difficulty, category)
+                                }
+
+                                EmojiMovieGameplayScreen(
+                                    totalRounds = rounds,
+                                    onExit = { navController.popBackStack("emoji_movie_start", false) },
+                                    difficulty = difficulty,
+                                    category = category,
+                                    vm = vm
+                                )
+                            }
+
+
+                            composable("multiplayer_local_players") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                LocalMultiplayerPlayersScreen(
+                                    vm = localMultiVM,
+                                    onBack = { navController.popBackStack() },
+                                    onNext = { navController.navigate("multiplayer_local_settings") }
+                                )
+                            }
+
+                            composable("multiplayer_local_settings") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                LocalMultiplayerSettingsScreen(
+                                    vm = localMultiVM,
+                                    onBack = { navController.popBackStack() },
+                                    onStartGame = {
+                                        navController.navigate("multiplayer_local_gameplay")
+                                    }
+                                )
+                            }
+
+                            composable("multiplayer_local_gameplay") {
+                                // Use the shared LocalMultiplayerViewModel (declared above)
+                                LocalMultiplayerGameScreen(
+                                    vm = localMultiVM,
+                                    onExit = { navController.popBackStack("multiplayer_local_players", false) }
+                                )
+                            }
+
+
+
+
+
+                            // 🎯 VISUAL QUIZ
+                            composable("visualQuiz") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                VisualQuizScreen(
+                                    onQuit = { navController.popBackStack("Games", false) }
+                                )
+                            }
+
+                            // 🎮 MINI GAMES HUB
+                            composable("mini_games") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                MiniGamesScreen(
+                                    onBack = { navController.popBackStack() },
+                                    onSoloQuiz = { navController.navigate("difficulty") },
+                                    onUnscramble = { navController.navigate("unscramble") },
+                                    onReplayScene = { navController.navigate("replayScene") }
+                                )
+                            }
+
+                            // 🔤 UNSCRAMBLE GAME (placeholder)
+                            composable("unscramble") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                // TODO: Replace with real UnscrambleScreen
+                                Text(
+                                    text = "Unscramble game coming soon...",
+                                    color = Color.White,
+                                    modifier = Modifier.fillMaxSize().padding(32.dp)
+                                )
+                            }
+
+                            // 🔁 REPLAY SCENE GAME (placeholder)
+                            composable("replayScene") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                // TODO: Replace with real ReplaySceneScreen
+                                Text(
+                                    text = "Replay Scene game coming soon...",
+                                    color = Color.White,
+                                    modifier = Modifier.fillMaxSize().padding(32.dp)
+                                )
+                            }
+
+                            // 🎚 SOLO DIFFICULTY
                             composable("difficulty") {
                                 showBottomBar = false
                                 showTopBar = false
@@ -391,16 +967,14 @@ class MainActivity : ComponentActivity() {
                                     onDifficultySelected = { diff ->
                                         navController.navigate("soloQuiz/$diff")
                                     },
-                                    onBack = {
-                                        navController.popBackStack()
-                                    }
+                                    onBack = { navController.popBackStack() }
                                 )
                             }
+
+                            // 🎯 SOLO QUIZ
                             composable(
                                 route = "soloQuiz/{difficulty}",
-                                arguments = listOf(
-                                    navArgument("difficulty") { type = NavType.StringType }
-                                )
+                                arguments = listOf(navArgument("difficulty") { type = NavType.StringType })
                             ) { entry ->
                                 showBottomBar = false
                                 showTopBar = false
@@ -410,51 +984,14 @@ class MainActivity : ComponentActivity() {
 
                                 SoloQuizScreen(
                                     difficulty = difficulty,
-                                    onQuit = {
-                                        navController.popBackStack("Games", inclusive = false)
-                                    },
+                                    onQuit = { navController.popBackStack("Games", false) },
                                     onFinished = { score, correct, total, time ->
                                         navController.navigate("summary/$score/$correct/$total/$time/$difficulty")
                                     }
                                 )
                             }
-                            composable("mini_games") {
-                                showBottomBar = false
-                                showTopBar = false
-                                showAnimatedBack = false
 
-                                MiniGamesScreen(
-                                    onBack = { navController.popBackStack() },
-                                    vm = miniGamesVM
-                                )
-                            }
-                            composable(
-                                route = "emoji_movie_gameplay/{rounds}",
-                                arguments = listOf(navArgument("rounds") { type = NavType.IntType })
-                            ) { backStackEntry ->
-                                showBottomBar = false
-                                showTopBar = false
-                                showAnimatedBack = false
-
-                                val rounds = backStackEntry.arguments?.getInt("rounds") ?: 5
-
-                                EmojiMovieGameplayScreen(
-                                    totalRounds = rounds,
-                                    onExit = { navController.popBackStack() }
-                                )
-                            }
-                            composable("emoji_movie_start") {
-                                showBottomBar = false
-                                showTopBar = false
-                                showAnimatedBack = false
-
-                                EmojiMovieStartScreen(
-                                    onBack = { navController.popBackStack() },
-                                    onStartGame = { rounds ->
-                                        navController.navigate("emoji_movie_gameplay/$rounds")
-                                    }
-                                )
-                            }
+                            // 🧾 SOLO SUMMARY
                             composable(
                                 route = "summary/{score}/{correct}/{total}/{time}/{difficulty}",
                                 arguments = listOf(
@@ -488,17 +1025,8 @@ class MainActivity : ComponentActivity() {
                                         }
                                     },
                                     onBackToGames = {
-                                        navController.popBackStack("Games", inclusive = false)
+                                        navController.popBackStack("Games", false)
                                     }
-                                )
-                            }
-                            composable("visualQuiz") {
-                                showBottomBar = false
-                                showTopBar = false
-                                showAnimatedBack = false
-
-                                VisualQuizScreen(
-                                    onQuit = { navController.popBackStack("Games", inclusive = false) }
                                 )
                             }
                         }
@@ -512,7 +1040,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
 
-        // Handle deep link when returning from Chrome Custom Tab
+        // Handle deep link return from browser
         pendingNavController?.let { navController ->
             pendingScope?.let { scope ->
                 pendingSnackbarHostState?.let { snackbarHostState ->
@@ -526,20 +1054,22 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(
         intent: Intent?,
-        navController: androidx.navigation.NavHostController,
-        scope: kotlinx.coroutines.CoroutineScope,
+        navController: NavHostController,
+        scope: CoroutineScope,
         snackbarHostState: SnackbarHostState,
         appViewModel: AppViewModel
     ) {
         intent?.data?.let { uri ->
-            android.util.Log.d("GoogleAuth", "Received deep link: $uri")
+            Log.d("GoogleAuth", "Received deep link: $uri")
 
-            // Check if it's Google OAuth callback
             if (uri.scheme == "moviq" && uri.host == "auth") {
                 val pathSegments = uri.pathSegments
-                if (pathSegments.isNotEmpty() && pathSegments[0] == "google" && pathSegments.getOrNull(1) == "callback") {
+                if (pathSegments.isNotEmpty() &&
+                    pathSegments[0] == "google" &&
+                    pathSegments.getOrNull(1) == "callback"
+                ) {
                     val authCode = GoogleAuthHelper.extractAuthCode(uri)
-                    android.util.Log.d("GoogleAuth", "Extracted auth code: $authCode")
+                    Log.d("GoogleAuth", "Extracted auth code: $authCode")
 
                     if (authCode != null) {
                         val authService = AuthService()
@@ -547,7 +1077,10 @@ class MainActivity : ComponentActivity() {
 
                         scope.launch {
                             try {
-                                android.util.Log.d("GoogleAuth", "Calling handleGoogleCallback with code: $authCode")
+                                Log.d(
+                                    "GoogleAuth",
+                                    "Calling handleGoogleCallback with code: $authCode"
+                                )
                                 handleGoogleAuthCallback(
                                     authCode = authCode,
                                     navController = navController,
@@ -558,12 +1091,18 @@ class MainActivity : ComponentActivity() {
                                     userService = userService
                                 )
                             } catch (e: Exception) {
-                                android.util.Log.e("GoogleAuth", "Error in handleGoogleAuthCallback", e)
-                                snackbarHostState.showSnackbar("Authentication failed: ${e.message}")
+                                Log.e(
+                                    "GoogleAuth",
+                                    "Error in handleGoogleAuthCallback",
+                                    e
+                                )
+                                snackbarHostState.showSnackbar(
+                                    "Authentication failed: ${e.message}"
+                                )
                             }
                         }
                     } else {
-                        android.util.Log.e("GoogleAuth", "No auth code found in URI")
+                        Log.e("GoogleAuth", "No auth code found in URI")
                     }
                 }
             }

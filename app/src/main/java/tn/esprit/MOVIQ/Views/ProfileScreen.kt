@@ -2,6 +2,7 @@ package tn.esprit.MOVIQ.Views
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -247,6 +248,16 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                // Followed Actors Card
+                GlassInfoCard(
+                    icon = "person",
+                    label = "Followed Actors",
+                    value = "View all",
+                    onClick = {
+                        navController.navigate("followedActors")
+                    }
+                )
+                
                 userProfile?.country?.let {
                     GlassInfoCard(
                         icon = "flag",
@@ -362,13 +373,15 @@ fun ProfileScreen(
 fun GlassInfoCard(
     icon: String,
     label: String,
-    value: String
+    value: String,
+    onClick: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(Color.White.copy(alpha = 0.1f))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

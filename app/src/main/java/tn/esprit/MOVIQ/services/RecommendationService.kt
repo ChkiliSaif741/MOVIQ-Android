@@ -12,8 +12,11 @@ import io.ktor.client.request.post
 import io.ktor.client.request.get
 import io.ktor.client.request.delete
 import io.ktor.client.request.setBody
+import io.ktor.client.request.parameter
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import io.ktor.http.URLBuilder
+import io.ktor.http.encodedPath
 
 class RecommendationService(private val httpClient: HttpClient) {
     
@@ -131,6 +134,18 @@ class RecommendationService(private val httpClient: HttpClient) {
         }
     }
     
+    // MARK: - Get Upcoming Movies
+    suspend fun getUpcomingMovies(limit: Int = 20): List<Movie> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/movies/upcoming?limit=$limit")
+            
+            response.body<List<Movie>>()
+        } catch (e: Exception) {
+            println("❌ Error fetching upcoming movies: ${e.message}")
+            emptyList()
+        }
+    }
+    
     // MARK: - Get Movies by Actor
     suspend fun getMoviesByActor(actorName: String, limit: Int? = null): List<Movie> = withContext(Dispatchers.IO) {
         try {
@@ -141,6 +156,41 @@ class RecommendationService(private val httpClient: HttpClient) {
             response.body<List<Movie>>()
         } catch (e: Exception) {
             println("❌ Error fetching movies by actor: ${e.message}")
+            emptyList()
+        }
+    }
+    
+    // MARK: - Get Actor Details
+    suspend fun getActorDetails(actorId: Int): ActorDetails? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/actor/$actorId")
+            response.body<ActorDetails>()
+        } catch (e: Exception) {
+            println("❌ Error fetching actor details: ${e.message}")
+            null
+        }
+    }
+    
+    // MARK: - Search Actor Details
+    suspend fun searchActorDetails(actorName: String): ActorDetails? = withContext(Dispatchers.IO) {
+        try {
+            val encodedActorName = java.net.URLEncoder.encode(actorName, "UTF-8")
+            val response = httpClient.get("$apiBaseURL/api/recommendations/actor/search/$encodedActorName")
+            response.body<ActorDetails>()
+        } catch (e: Exception) {
+            println("❌ Error searching actor details: ${e.message}")
+            null
+        }
+    }
+    
+    // MARK: - Get Actor Rumors
+    suspend fun getActorRumors(actorIds: List<Int>): List<tn.esprit.MOVIQ.Models.ActorRumor> = withContext(Dispatchers.IO) {
+        try {
+            val idsParam = actorIds.joinToString(",")
+            val response = httpClient.get("$apiBaseURL/api/recommendations/actor/rumors?actorIds=$idsParam")
+            response.body<List<tn.esprit.MOVIQ.Models.ActorRumor>>()
+        } catch (e: Exception) {
+            println("❌ Error fetching actor rumors: ${e.message}")
             emptyList()
         }
     }
@@ -565,11 +615,185 @@ class RecommendationService(private val httpClient: HttpClient) {
         }
     }
     
+    // MARK: - Advanced Search
+    suspend fun advancedSearch(request: AdvancedSearchRequest): AdvancedSearchResponse? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.post("$apiBaseURL/api/recommendations/search/advanced") {
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+            
+            response.body<AdvancedSearchResponse>()
+        } catch (e: Exception) {
+            println("❌ Error in advanced search: ${e.message}")
+            e.printStackTrace()
+            null
+        }
+    }
+    
+    // MARK: - Search Suggestions
+    suspend fun getSearchSuggestions(query: String, limit: Int = 10): List<SearchSuggestion> = withContext(Dispatchers.IO) {
+        try {
+            if (query.trim().length < 2) {
+                return@withContext emptyList()
+            }
+            
+            val response = httpClient.get("$apiBaseURL/api/recommendations/search/suggestions") {
+                parameter("query", query)
+                parameter("limit", limit)
+            }
+            
+            response.body<List<SearchSuggestion>>()
+        } catch (e: Exception) {
+            println("❌ Error fetching search suggestions: ${e.message}")
+            emptyList()
+        }
+    }
+    
+    // MARK: - Search Person (Actors/Directors)
+    suspend fun searchPerson(query: String, limit: Int = 10): List<PersonSuggestion> = withContext(Dispatchers.IO) {
+        try {
+            if (query.trim().length < 2) {
+                return@withContext emptyList()
+            }
+            
+            val response = httpClient.get("$apiBaseURL/api/recommendations/search/person") {
+                parameter("query", query)
+                parameter("limit", limit)
+            }
+            
+            response.body<List<PersonSuggestion>>()
+        } catch (e: Exception) {
+            println("❌ Error searching person: ${e.message}")
+            emptyList()
+        }
+    }
+    
+    // MARK: - Saved Rumors
+    suspend fun saveRumor(rumor: tn.esprit.MOVIQ.Models.ActorRumor): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.post("$apiBaseURL/api/recommendations/rumors/save") {
+                contentType(ContentType.Application.Json)
+                setBody(rumor)
+            }
+            response.status.value in 200..299
+        } catch (e: Exception) {
+            println("❌ Error saving rumor: ${e.message}")
+            false
+        }
+    }
+    
+    suspend fun removeSavedRumor(rumorId: String): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.delete("$apiBaseURL/api/recommendations/rumors/$rumorId")
+            response.status.value in 200..299
+        } catch (e: Exception) {
+            println("❌ Error removing saved rumor: ${e.message}")
+            false
+        }
+    }
+    
+    suspend fun getSavedRumors(): List<tn.esprit.MOVIQ.Models.ActorRumor> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/rumors/saved")
+            response.body<List<tn.esprit.MOVIQ.Models.ActorRumor>>()
+        } catch (e: Exception) {
+            println("❌ Error fetching saved rumors: ${e.message}")
+            emptyList()
+        }
+    }
+    
+    suspend fun isRumorSaved(rumorId: String): Boolean = withContext(Dispatchers.IO) {
+        try {
+            data class SavedResponse(val saved: Boolean)
+            val response = httpClient.get("$apiBaseURL/api/recommendations/rumors/$rumorId/saved")
+            val result: SavedResponse = response.body()
+            result.saved
+        } catch (e: Exception) {
+            println("❌ Error checking if rumor is saved: ${e.message}")
+            false
+        }
+    }
+    
     companion object {
         private var instance: RecommendationService? = null
         
         fun getInstance(): RecommendationService {
             return instance ?: RecommendationService(KtorConfig.client).also { instance = it }
+        }
+    }
+    
+    // ============================================
+    // 🌌 CINEMATIC UNIVERSE EXPLORER
+    // ============================================
+    
+    // MARK: - Explore by Production Company
+    suspend fun exploreByProductionCompany(companyId: Int, limit: Int = 20): ProductionCompanyExploration? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/universe/production-company/$companyId") {
+                parameter("limit", limit)
+            }
+            
+            response.body<ProductionCompanyExploration>()
+        } catch (e: Exception) {
+            println("❌ Error exploring production company: ${e.message}")
+            e.printStackTrace()
+            null
+        }
+    }
+    
+    // MARK: - Explore by Writer
+    suspend fun exploreByWriter(writerId: Int, limit: Int = 20): WriterExploration? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/universe/writer/$writerId") {
+                parameter("limit", limit)
+            }
+            
+            response.body<WriterExploration>()
+        } catch (e: Exception) {
+            println("❌ Error exploring writer: ${e.message}")
+            e.printStackTrace()
+            null
+        }
+    }
+    
+    // MARK: - Find Cinematic Cousins
+    suspend fun findCinematicCousins(movieId: String, limit: Int = 10): CinematicCousins? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/universe/cousins/$movieId") {
+                parameter("limit", limit)
+            }
+            
+            response.body<CinematicCousins>()
+        } catch (e: Exception) {
+            println("❌ Error finding cinematic cousins: ${e.message}")
+            e.printStackTrace()
+            null
+        }
+    }
+    
+    // MARK: - Get Cinematic Universe Visualization
+    suspend fun getCinematicUniverse(
+        companyId: Int? = null,
+        writerId: Int? = null,
+        limit: Int = 30
+    ): CinematicUniverse? = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/recommendations/universe/visualization") {
+                if (companyId != null) {
+                    parameter("companyId", companyId)
+                }
+                if (writerId != null) {
+                    parameter("writerId", writerId)
+                }
+                parameter("limit", limit)
+            }
+            
+            response.body<CinematicUniverse>()
+        } catch (e: Exception) {
+            println("❌ Error getting cinematic universe: ${e.message}")
+            e.printStackTrace()
+            null
         }
     }
 }
