@@ -87,38 +87,44 @@ class RouletteService(private val httpClient: HttpClient) {
             
             println("🎬 swipeMovie response - status: ${response.status.value}")
             
-            // Vérifier les codes d'erreur qui indiquent un cooldown
-            if (response.status.value == 400 || response.status.value == 429) {
-                try {
-                    val errorBody: Map<String, String> = response.body()
-                    val message = errorBody["message"] ?: ""
-                    println("⚠️ Server error response: $message")
-                    
-                    if (message.contains("Limite quotidienne") || message.contains("Daily limit") || message.contains("quota")) {
-                        return@withContext Result.failure(Exception("Daily limit reached - $message"))
-                    }
-                } catch (e: Exception) {
-                    println("Could not parse error body: ${e.message}")
+            // Essayer de parser comme une réponse normale d'abord (peut contenir cooldown)
+            try {
+                val result: RouletteMovieResponse = response.body()
+                
+                // Vérifier le cooldown même sur erreur 400
+                if (result.cooldown != null && result.cooldown.active) {
+                    println("❌ Cooldown detected in swipe response")
+                    return@withContext Result.failure(tn.esprit.MOVIQ.Models.RouletteCooldownException(result.cooldown))
                 }
-                return@withContext Result.failure(Exception("Erreur serveur: ${response.status}"))
-            }
-            
-            val result: RouletteMovieResponse = response.body()
-
-            if (result.cooldown != null && result.cooldown.active) {
-                 println("❌ Cooldown detected in swipe response")
-                 return@withContext Result.failure(tn.esprit.MOVIQ.Models.RouletteCooldownException(result.cooldown))
-            }
-            
-            if (result.movie != null) {
-                Result.success(result.movie)
-            } else {
-                 if (response.status.value == 404) {
-                    Result.failure(Exception("Aucun film disponible pour le moment"))
+                
+                if (result.movie != null) {
+                    Result.success(result.movie)
                 } else {
-                    // Si pas de cooldown mais pas de film, c'est étrange mais possible
-                    Result.failure(Exception("Erreur : aucun film retourné"))
+                    if (response.status.value == 404) {
+                        Result.failure(Exception("Aucun film disponible pour le moment"))
+                    } else if (response.status.value == 400 || response.status.value == 429) {
+                        // Erreur serveur, vérifier le message
+                        Result.failure(Exception("Daily limit reached"))
+                    } else {
+                        Result.failure(Exception("Erreur : aucun film retourné"))
+                    }
                 }
+            } catch (parseError: Exception) {
+                // Si on ne peut pas parser comme RouletteMovieResponse, vérifier si c'est une erreur
+                if (response.status.value == 400 || response.status.value == 429) {
+                    try {
+                        val errorBody: Map<String, String> = response.body()
+                        val message = errorBody["message"] ?: ""
+                        println("⚠️ Server error response: $message")
+                        
+                        if (message.contains("Limite quotidienne") || message.contains("Daily limit") || message.contains("quota")) {
+                            return@withContext Result.failure(Exception("Daily limit reached - $message"))
+                        }
+                    } catch (e: Exception) {
+                        println("Could not parse error body: ${e.message}")
+                    }
+                }
+                Result.failure(parseError)
             }
         } catch (e: Exception) {
             println("❌ Error swiping movie: ${e.message}")
