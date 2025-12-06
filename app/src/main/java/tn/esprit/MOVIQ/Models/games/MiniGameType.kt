@@ -2,24 +2,18 @@ package tn.esprit.MOVIQ.models.games
 
 enum class MiniGameType(
     val title: String,
-    val subtitle: String,
-    val icon: String
+    val subtitle: String
 ) {
-    EmojiGuess(
-        title = "Emoji Movie",
-        subtitle = "Guess the movie from emojis",
-        icon = "face" // we'll map to actual Icon in UI
+    SoloQuiz(
+        title = "Solo Quiz",
+        subtitle = "Test your movie knowledge"
     ),
-
     UnscrambleTitle(
-        title = "Unscramble",
-        subtitle = "Rebuild the movie title",
-        icon = "abc"
+        title = "Unscramble Title",
+        subtitle = "Fix the scrambled movie names"
     ),
-
-    MovieSwipe(
-        title = "Replay the Scene",
-        subtitle = "Repeat the emoji sequence",
-        icon = "repeat"
-    );
+    ReplayScene(
+        title = "Replay Scene",
+        subtitle = "Guess the scene based on a description"
+    )
 }
