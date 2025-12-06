@@ -480,7 +480,7 @@ class RouletteViewModel(
                      // Backend sends 400 or 429 for limit reached
                      if (errorMessage.contains("Daily limit reached") || errorMessage.contains("429") || errorMessage.contains("400") || 
                          errorMessage.contains("limit") || errorMessage.contains("limite") || 
-                         errorMessage.contains("quota")) {
+                         errorMessage.contains("quota") || errorMessage.contains("Limite quotidienne")) {
                          
                         println("🛑 Limite atteinte détectée au swipe via: $errorMessage")
                         _showCooldown.value = true
@@ -492,6 +492,20 @@ class RouletteViewModel(
                         // Charger les insights si nécessaire
                         if (_preferenceInsights.value == null) {
                             loadPreferenceInsights()
+                        }
+                        
+                        // Charger les infos du cooldown
+                        val token = tokenManager.getAccessToken()
+                        if (token != null) {
+                            rouletteService.getCooldownInfo(token).fold(
+                                onSuccess = { cooldownInfo ->
+                                    println("⏳ Cooldown info loaded from swipe: ${cooldownInfo.hours}h ${cooldownInfo.minutes}m")
+                                    startCooldownTimer(cooldownInfo)
+                                },
+                                onFailure = { cooldownError ->
+                                    println("⚠️ Could not fetch cooldown info during swipe: ${cooldownError.message}")
+                                }
+                            )
                         }
                     } else {
                         // Afficher le message d'erreur réel pour le débogage

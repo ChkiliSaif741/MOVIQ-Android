@@ -85,6 +85,24 @@ class RouletteService(private val httpClient: HttpClient) {
                 setBody(request)
             }
             
+            println("🎬 swipeMovie response - status: ${response.status.value}")
+            
+            // Vérifier les codes d'erreur qui indiquent un cooldown
+            if (response.status.value == 400 || response.status.value == 429) {
+                try {
+                    val errorBody: Map<String, String> = response.body()
+                    val message = errorBody["message"] ?: ""
+                    println("⚠️ Server error response: $message")
+                    
+                    if (message.contains("Limite quotidienne") || message.contains("Daily limit") || message.contains("quota")) {
+                        return@withContext Result.failure(Exception("Daily limit reached - $message"))
+                    }
+                } catch (e: Exception) {
+                    println("Could not parse error body: ${e.message}")
+                }
+                return@withContext Result.failure(Exception("Erreur serveur: ${response.status}"))
+            }
+            
             val result: RouletteMovieResponse = response.body()
 
             if (result.cooldown != null && result.cooldown.active) {
@@ -104,9 +122,14 @@ class RouletteService(private val httpClient: HttpClient) {
             }
         } catch (e: Exception) {
             println("❌ Error swiping movie: ${e.message}")
-             // Vérifier si l'erreur contient 404 ou "Not Found"
-            val errorMsg = e.message ?: ""
-            if (errorMsg.contains("404") || errorMsg.contains("Not Found") || errorMsg.contains("Aucun film")) {
+             val errorMsg = e.message ?: ""
+            
+            // Vérifier si c'est une erreur de limite quotidienne
+            if (errorMsg.contains("Limite quotidienne") || errorMsg.contains("Daily limit") || errorMsg.contains("quota")) {
+                Result.failure(Exception("Daily limit reached - $errorMsg"))
+            }
+            // Vérifier si c'est une erreur 404 (aucun film disponible)
+            else if (errorMsg.contains("404") || errorMsg.contains("Not Found") || errorMsg.contains("Aucun film")) {
                 Result.failure(Exception("Aucun film disponible pour le moment"))
             } else {
                 Result.failure(e)
