@@ -180,7 +180,7 @@ class RouletteService(private val httpClient: HttpClient) {
             }
             
             if (response.status.value == 404) {
-                return@withContext Result.failure(Exception("Pas assez de données pour générer des insights. Swipez au moins 10 films."))
+                return@withContext Result.failure(Exception("Pas assez de données pour générer des insights. Swipez au moins 5 films."))
             }
             
             if (response.status.value !in 200..299) {
@@ -205,7 +205,7 @@ class RouletteService(private val httpClient: HttpClient) {
             }
             
             if (response.status.value == 404) {
-                return@withContext Result.failure(Exception("Pas assez de données pour générer des recommandations. Swipez au moins 10 films."))
+                return@withContext Result.failure(Exception("Pas assez de données pour générer des recommandations. Swipez au moins 5 films."))
             }
             
             if (response.status.value !in 200..299) {
