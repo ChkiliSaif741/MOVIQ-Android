@@ -1756,7 +1756,8 @@ fun CooldownView(
                 color = Color(0xFFFFD700).copy(alpha = 0.3f),
                 shape = RoundedCornerShape(28.dp)
             )
-            .padding(32.dp),
+            .padding(32.dp)
+            .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
