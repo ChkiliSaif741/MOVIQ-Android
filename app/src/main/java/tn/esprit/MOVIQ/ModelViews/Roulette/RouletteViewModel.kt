@@ -120,8 +120,47 @@ class RouletteViewModel(
     }
     
     init {
-        fetchStats()
-        loadNextMovie()
+        viewModelScope.launch {
+            // D'abord, charger les stats et vérifier le cooldown
+            fetchStatsAndCheckCooldown()
+            
+            // Puis, charger le premier film seulement si pas en cooldown
+            if (!_showCooldown.value) {
+                loadNextMovie()
+            }
+        }
+    }
+    
+    private suspend fun fetchStatsAndCheckCooldown() {
+        val token = tokenManager.getAccessToken() ?: return
+        
+        try {
+            val stats = rouletteService.getStats(token).getOrNull() ?: return
+            
+            // Calculer le total à partir des likes et dislikes
+            val calculatedTotal = stats.totalLikes + stats.totalDislikes
+            _totalSwipes.value = calculatedTotal
+            
+            println("📊 Stats fetched: $calculatedTotal swipes")
+            
+            // Toujours vérifier la limite quotidienne dès le démarrage
+            println("⏳ Checking daily limit on startup...")
+            
+            val cooldownInfo = rouletteService.getCooldownInfo(token).getOrNull()
+            if (cooldownInfo != null && cooldownInfo.active) {
+                println("🛑 Daily limit reached on startup! Remaining: ${cooldownInfo.hours}h ${cooldownInfo.minutes}m")
+                _showCooldown.value = true
+                _currentMovie.value = null
+                _errorMessage.value = null
+                if (_totalSwipes.value < 20) _totalSwipes.value = 20
+                startCooldownTimer(cooldownInfo)
+                loadPreferenceInsights()
+            } else {
+                println("✅ No daily limit reached")
+            }
+        } catch (e: Exception) {
+            println("❌ Error in fetchStatsAndCheckCooldown: ${e.message}")
+        }
     }
     
     fun fetchStats() {
@@ -134,35 +173,6 @@ class RouletteViewModel(
                     _totalSwipes.value = calculatedTotal
                     
                     println("📊 Stats fetched: $calculatedTotal swipes")
-                    
-                    // Toujours vérifier la limite quotidienne dès le démarrage
-                    println("⏳ Checking daily limit on startup...")
-                    rouletteService.getCooldownInfo(token).fold(
-                        onSuccess = { cooldownInfo ->
-                            if (cooldownInfo.active) {
-                                println("🛑 Daily limit reached on startup! Remaining: ${cooldownInfo.hours}h ${cooldownInfo.minutes}m")
-                                _showCooldown.value = true
-                                _currentMovie.value = null
-                                _errorMessage.value = null
-                                if (_totalSwipes.value < 20) _totalSwipes.value = 20
-                                startCooldownTimer(cooldownInfo)
-                                loadPreferenceInsights()
-                            } else {
-                                println("✅ No daily limit reached")
-                            }
-                        },
-                        onFailure = { error ->
-                            println("⚠️ Could not fetch cooldown info: ${error.message}")
-                            
-                            // Fallback : si >= 20 swipes, considérer comme cooldown
-                            if (calculatedTotal >= 20) {
-                                println("🛑 User has reached limit (${calculatedTotal}/20) - activating cooldown")
-                                _showCooldown.value = true
-                                _currentMovie.value = null
-                                loadPreferenceInsights()
-                            }
-                        }
-                    )
                 },
                 onFailure = { 
                     println("❌ Failed to fetch stats: ${it.message}")
