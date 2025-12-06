@@ -50,9 +50,14 @@ class RouletteService(private val httpClient: HttpClient) {
             if (result.movie != null) {
                 Result.success(result.movie)
             } else {
-                // Pas de film, peut être 404
+                // Pas de film
                 if (response.status.value == 404) {
                     Result.failure(Exception("Aucun film disponible pour le moment"))
+                } else if (response.status.value == 200) {
+                    // Status 200 mais pas de movie => probablement un cooldown
+                    // Essayer d'obtenir les infos du cooldown via l'endpoint dédié
+                    println("⚠️ Status 200 sans film - tentative de récupération du cooldown")
+                    Result.failure(Exception("Daily limit reached - fetching cooldown info"))
                 } else {
                     Result.failure(Exception("Erreur : aucun film retourné"))
                 }

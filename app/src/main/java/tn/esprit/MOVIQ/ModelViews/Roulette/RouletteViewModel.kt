@@ -244,23 +244,52 @@ class RouletteViewModel(
                          return@fold
                     }
 
-                    // Priorité absolue : si on a atteint 20 swipes ou si le message est explicite
-                    if (_totalSwipes.value >= 20 || errorMessage.contains("Daily limit reached") || errorMessage.contains("limit") || errorMessage.contains("limite")) {
-                        println("🛑 Limite atteinte détectée via: $errorMessage")
+                    // Vérifier si c'est un cas de cooldown "caché" (Daily limit reached message)
+                    if (errorMessage.contains("Daily limit reached") || errorMessage.contains("fetching cooldown")) {
+                        println("🛑 Cooldown message detected: $errorMessage - fetching cooldown via dedicated endpoint")
                         _showCooldown.value = true
                         _currentMovie.value = null
                         _errorMessage.value = null
                         
-                        // S'assurer qu'on affiche au moins 20
                         if (_totalSwipes.value < 20) _totalSwipes.value = 20
                         
-                        // Charger les insights si nécessaire
+                        // Charger le cooldown via l'endpoint dédié
+                        rouletteService.getCooldownInfo(token).fold(
+                            onSuccess = { cooldownInfo ->
+                                println("⏳ Cooldown info loaded from dedicated endpoint: ${cooldownInfo.hours}h ${cooldownInfo.minutes}m")
+                                startCooldownTimer(cooldownInfo)
+                            },
+                            onFailure = { cooldownError ->
+                                println("⚠️ Could not fetch cooldown info: ${cooldownError.message}")
+                                if (_preferenceInsights.value == null) loadPreferenceInsights()
+                            }
+                        )
+                        return@fold
+                    }
+
+                    // Priorité absolue : si on a atteint 20 swipes
+                    if (_totalSwipes.value >= 20) {
+                        println("🛑 Limite atteinte détectée (${_totalSwipes.value}/20 swipes)")
+                        _showCooldown.value = true
+                        _currentMovie.value = null
+                        _errorMessage.value = null
+                        
                         if (_preferenceInsights.value == null) {
                             loadPreferenceInsights()
                         }
-                    } 
+                        
+                        // Charger le cooldown info
+                        rouletteService.getCooldownInfo(token).fold(
+                            onSuccess = { cooldownInfo ->
+                                startCooldownTimer(cooldownInfo)
+                            },
+                            onFailure = { }
+                        )
+                        return@fold
+                    }
+                    
                     // Vérifier si c'est une erreur 404 (aucun film disponible)
-                    else if (errorMessage.contains("404") || errorMessage.contains("Not Found") || errorMessage.contains("Aucun film")) {
+                    if (errorMessage.contains("404") || errorMessage.contains("Not Found") || errorMessage.contains("Aucun film")) {
                         _errorMessage.value = "Aucun film disponible pour le moment. Vous avez peut-être swipé tous les films disponibles !"
                         _currentMovie.value = null
                     } else {
