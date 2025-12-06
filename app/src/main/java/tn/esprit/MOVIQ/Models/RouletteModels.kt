@@ -6,13 +6,38 @@ import com.google.gson.annotations.SerializedName
 
 @Serializable
 data class RouletteMovieResponse(
-    val movie: Movie,
+    val movie: Movie? = null,
     @SerialName("hasMore")
     @SerializedName("hasMore")
-    val hasMore: Boolean,
+    val hasMore: Boolean = false,
     @SerialName("remainingCount")
     @SerializedName("remainingCount")
-    val remainingCount: Int? = null
+    val remainingCount: Int? = null,
+    @SerialName("cooldown")
+    @SerializedName("cooldown")
+    val cooldown: CooldownInfo? = null
+)
+
+@Serializable
+data class CooldownInfo(
+    @SerialName("active")
+    @SerializedName("active")
+    val active: Boolean,
+    @SerialName("remainingTimeMs")
+    @SerializedName("remainingTimeMs")
+    val remainingTimeMs: Long,
+    @SerialName("hours")
+    @SerializedName("hours")
+    val hours: Int,
+    @SerialName("minutes")
+    @SerializedName("minutes")
+    val minutes: Int,
+    @SerialName("seconds")
+    @SerializedName("seconds")
+    val seconds: Int,
+    @SerialName("canSwipeAgainAt")
+    @SerializedName("canSwipeAgainAt")
+    val canSwipeAgainAt: String? = null
 )
 
 @Serializable
@@ -145,4 +170,6 @@ data class AnalyzePreferencesResponse(
     @SerializedName("insights")
     val insights: PreferenceInsights
 )
+
+class RouletteCooldownException(val info: CooldownInfo) : Exception("Daily limit reached")
 

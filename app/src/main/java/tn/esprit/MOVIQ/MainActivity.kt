@@ -491,8 +491,10 @@ class MainActivity : ComponentActivity() {
                                 else -> {
                                     MovieRouletteScreen(
                                         onNavigateBack = {
-                                            viewModel.resetSwipes()
-                                            navController.popBackStack()
+                                            navController.navigate("Discover") {
+                                                popUpTo("Discover") { inclusive = false }
+                                                launchSingleTop = true
+                                            }
                                         },
                                         onNavigateToDetails = { movieId: String ->
                                             navController.navigate("movieDetail/$movieId")
@@ -502,6 +504,9 @@ class MainActivity : ComponentActivity() {
                                         viewModelFactory = factory,
                                         onShowSummary = {
                                             showSummary = true
+                                        },
+                                        onShowPreferences = {
+                                            showPreferences = true
                                         }
                                     )
                                 }

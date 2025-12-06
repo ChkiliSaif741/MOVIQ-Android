@@ -336,10 +336,13 @@ fun RecommendationNavigation(
                     onNavigateBack = { 
                         println("🔙 Navigation: Retour depuis roulette - Réinitialisation des swipes")
                         // Réinitialiser les swipes dans la base de données
-                        viewModel.resetSwipes()
-                        // Naviguer directement vers recommendation_home
+                        println("🔙 Navigation (Main): Retour depuis roulette")
+                        // Ne PAS réinitialiser les swipes ici (le reset se fait uniquement après 24h)
                         recommendationNavController.navigate("recommendation_home") {
-                            popUpTo("roulette") { inclusive = true }
+                            popUpTo(0) {
+                                inclusive = true
+                            }
+                            launchSingleTop = true
                         }
                     },
                     onNavigateToDetails = { movieId: String ->
@@ -520,7 +523,16 @@ fun NavGraphBuilder.addRecommendationNavigation(
             )
         } else {
             tn.esprit.MOVIQ.Views.Roulette.MovieRouletteScreen(
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = { 
+                    println("🔙 Navigation (Main): Retour depuis roulette")
+                    // Ne PAS réinitialiser les swipes ici (le reset se fait uniquement après 24h)
+                    navController.navigate("recommendation_home") {
+                        popUpTo(0) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                },
                 onNavigateToDetails = { movieId: String ->
                     navController.navigate("movieDetail/$movieId")
                 },

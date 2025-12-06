@@ -115,14 +115,6 @@ fun MovieRouletteScreen(
     var isSwiping by remember { mutableStateOf(false) }
     var lastSwipeAction by remember { mutableStateOf<SwipeAction?>(null) }
     
-    // Réinitialiser isSwiping quand le chargement est terminé et qu'un nouveau film est disponible
-    LaunchedEffect(isLoading, currentMovie?.id) {
-        if (!isLoading && currentMovie != null && isSwiping) {
-            println("🎬 Réinitialisation de isSwiping: nouveau film chargé")
-            isSwiping = false
-            lastSwipeAction = null
-        }
-    }
     
     // État pour afficher la notification de watchlist
     var showWatchlistNotification by remember { mutableStateOf(false) }
@@ -142,9 +134,27 @@ fun MovieRouletteScreen(
         }
     }
 
+    // Gestion du bouton retour système
+    androidx.activity.compose.BackHandler {
+        onNavigateBack()
+    }
+
+    val showCooldown by viewModel.showCooldown.collectAsState()
+
+    // Réinitialiser isSwiping quand le chargement est terminé et qu'un nouveau film est disponible, OU si on est en cooldown/erreur
+    LaunchedEffect(isLoading, currentMovie?.id, showCooldown, errorMessage) {
+        if (!isLoading && isSwiping) {
+            if (currentMovie != null || showCooldown || errorMessage != null) {
+                println("🎬 Réinitialisation de isSwiping: état terminé (Film=${currentMovie?.id != null}, Cooldown=$showCooldown, Error=${errorMessage != null})")
+                isSwiping = false
+                lastSwipeAction = null
+            }
+        }
+    }
+
     // Charger les insights si assez de swipes
     LaunchedEffect(totalSwipes) {
-        if (totalSwipes >= 10 && preferenceInsights == null) {
+        if (totalSwipes >= 20 && preferenceInsights == null) {
             viewModel.loadPreferenceInsights()
         }
     }
@@ -172,11 +182,11 @@ fun MovieRouletteScreen(
         }
     }
     
-    // Surprise Box tous les 10 swipes
+    // Surprise Box tous les 20 swipes
     LaunchedEffect(sessionStats.totalSwipes) {
         val currentTotal = sessionStats.totalSwipes
-        if (currentTotal > 0 && currentTotal >= 10 && currentTotal > lastSurpriseBoxShown) {
-            if (currentTotal % 10 == 0) {
+        if (currentTotal > 0 && currentTotal >= 20 && currentTotal > lastSurpriseBoxShown) {
+            if (currentTotal % 20 == 0) {
                 lastSurpriseBoxShown = currentTotal
                 // Charger les insights et recommandations
                 if (preferenceInsights == null) {
@@ -233,6 +243,21 @@ fun MovieRouletteScreen(
                 )
             )
     ) {
+        // Spotlight effect (Radial Gradient) pour matcher iOS
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.15f),
+                            Color.Transparent
+                        ),
+                        center = Offset(500f, 200f), // Simule top center
+                        radius = 1200f
+                    )
+                )
+        )
         // Légère bande plus sombre en bas (cinéma)
         Box(
             modifier = Modifier
@@ -292,13 +317,24 @@ fun MovieRouletteScreen(
                     LoadingState()
                 }
 
+                showCooldown -> {
+                    CooldownView(
+                        viewModel = viewModel,
+                        onShowPreferences = onShowPreferences,
+                        onNavigateBack = onNavigateBack,
+                        onShowSuggestions = {
+                            scope.launch {
+                                viewModel.loadAIRecommendations(18)
+                                showSurpriseBox = true
+                            }
+                        }
+                    )
+                }
+
                 errorMessage != null || currentMovie == null -> {
                     EmptyStateCard(
                         errorMessage = errorMessage,
-                        onNavigateBack = onNavigateBack,
-                        onResetSwipes = {
-                            viewModel.resetSwipes()
-                        }
+                        onNavigateBack = onNavigateBack
                     )
                 }
 
@@ -410,37 +446,53 @@ fun MovieRouletteScreen(
             }
         }
         
-        // Boutons flottants haut droite
-            TopFloatingButtons(
-                onNavigateBack = {
+        // Bouton de retour (toujours visible)
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(top = 60.dp, start = 20.dp)
+        ) {
+            CircularActionButton(
+                icon = Icons.Default.Home,
+                bgColor = Color.Black.copy(alpha = 0.6f),
+                borderColor = Color.White.copy(alpha = 0.2f),
+                onClick = {
                     performHaptic()
                     onNavigateBack()
-                },
-                onShowSummary = {
-                    performHaptic()
-                    onShowSummary()
-                },
-                onToggleBlindMode = {
-                    performHaptic()
-                    viewModel.toggleBlindMode()
-                },
-                onShowPreferences = {
-                    performHaptic()
-                    viewModel.loadPreferenceInsights()
-                    onShowPreferences()
-                },
-            onResetSwipes = {
-                performHaptic()
-                viewModel.resetSwipes()
-                },
+                }
+            )
+        }
+        
+        // Boutons flottants (cachés pendant le cooldown)
+        if (!showCooldown) {
+            // Bouton blind mode (haut gauche, sous le bouton retour)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(top = 132.dp, start = 20.dp)
+            ) {
+                CircularActionButton(
+                    icon = if (blindMode) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                    bgColor = Color.Black.copy(alpha = 0.6f),
+                    borderColor = Color.White.copy(alpha = 0.25f),
+                    onClick = {
+                        performHaptic()
+                        viewModel.toggleBlindMode()
+                    }
+                )
+            }
+            
+            // Boutons flottants haut droite
+            TopFloatingButtons(
+                onShowSummary = { onShowSummary() },
+                onShowPreferences = { onShowPreferences() },
                 sessionStats = sessionStats,
                 totalSwipes = totalSwipes,
-                blindMode = blindMode,
                 preferenceInsights = preferenceInsights,
-            modifier = Modifier.align(Alignment.TopEnd)
-        )
+                modifier = Modifier.align(Alignment.TopEnd)
+            )
 
-        // Boutons flottants bas centre
+            // Boutons flottants bas centre
             BottomFloatingButtons(
                 onDislike = {
                     currentMovie?.let {
@@ -464,8 +516,26 @@ fun MovieRouletteScreen(
                         viewModel.swipeMovie(it, SwipeAction.LIKE)
                     }
                 },
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        } else {
+            // Pendant le cooldown, afficher seulement le bouton Psychology en haut à droite
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 60.dp, end = 20.dp)
+            ) {
+                CircularActionButton(
+                    icon = Icons.Default.Psychology,
+                    bgColor = Color(0xFFFFD700).copy(alpha = 0.7f),
+                    borderColor = Color.White.copy(alpha = 0.25f),
+                    onClick = {
+                        performHaptic()
+                        onShowPreferences()
+                    }
+                )
+            }
+        }
         
         // Surprise Box Pop-Corn
         if (showSurpriseBox) {
@@ -481,6 +551,17 @@ fun MovieRouletteScreen(
                     viewModel.addMovieToWatchlist(movie.id, movie.title)
                 },
                 watchlistMessage = watchlistMessage // Passer le message de watchlist
+            )
+        }
+
+        // Notification de watchlist (Overlay final)
+        if (showWatchlistNotification && watchlistNotificationTitle != null) {
+            WatchlistSuccessNotification(
+                movieTitle = watchlistNotificationTitle!!,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 100.dp)
+                    .zIndex(2000f)
             )
         }
     }
@@ -693,8 +774,7 @@ private fun LoadingState() {
 @Composable
 private fun EmptyStateCard(
     errorMessage: String?,
-    onNavigateBack: () -> Unit,
-    onResetSwipes: () -> Unit = {}
+    onNavigateBack: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -748,57 +828,25 @@ private fun EmptyStateCard(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Button(
-                onClick = onNavigateBack,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF6B4CE5)
-                ),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(top = 4.dp)
+        Button(
+            onClick = onNavigateBack,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFF6B4CE5)
+            ),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp)
         ) {
             Text(
-                    "Back",
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(
-                        horizontal = 24.dp,
-                        vertical = 6.dp
-                    )
+                "Revenir",
+                color = Color.White,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(
+                    vertical = 8.dp
                 )
-            }
-            
-            Button(
-                onClick = onResetSwipes,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFFF6B6B)
-                ),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(top = 4.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                    "Réinitialiser",
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(vertical = 6.dp)
-                )
-            }
+            )
         }
     }
 }
@@ -811,7 +859,7 @@ fun AIHeaderRibbon(
     hasInsights: Boolean
 ) {
     val label = when {
-        hasInsights && totalSwipes >= 10 -> "Profil cinéphile personnalisé activé"
+        hasInsights && totalSwipes >= 20 -> "Profil cinéphile personnalisé activé"
         totalSwipes >= 5 -> "MOVIQ apprend votre style de films"
         else -> "Commencez à swiper pour entraîner MOVIQ"
     }
@@ -963,30 +1011,21 @@ fun ProgressBarView(
 
 // --- Top Floating Buttons ---
 
+
 @Composable
 fun TopFloatingButtons(
-    onNavigateBack: () -> Unit,
     onShowSummary: () -> Unit,
-    onToggleBlindMode: () -> Unit,
     onShowPreferences: () -> Unit,
-    onResetSwipes: () -> Unit = {},
     sessionStats: RouletteViewModel.SessionStats,
     totalSwipes: Int,
-    blindMode: Boolean,
     preferenceInsights: tn.esprit.MOVIQ.Models.PreferenceInsights?,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier
-            .padding(top = 140.dp, end = 20.dp),
+            .padding(top = 60.dp, end = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        CircularActionButton(
-            icon = Icons.Default.ArrowBack,
-            bgColor = Color.Black.copy(alpha = 0.6f),
-            borderColor = Color.White.copy(alpha = 0.2f),
-            onClick = onNavigateBack
-        )
         
         if (sessionStats.totalSwipes > 0 || totalSwipes > 0) {
             CircularActionButton(
@@ -997,30 +1036,13 @@ fun TopFloatingButtons(
             )
         }
         
-        CircularActionButton(
-            icon = if (blindMode) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-            bgColor = Color.Black.copy(alpha = 0.6f),
-            borderColor = Color.White.copy(alpha = 0.25f),
-            onClick = onToggleBlindMode
-        )
-        
-        if (totalSwipes >= 10) {
+        if (totalSwipes >= 20) {
             CircularActionButton(
                 icon = Icons.Default.Psychology,
                 bgColor = (if (preferenceInsights != null) Color(0xFFFFD700) else Color.Black)
                     .copy(alpha = 0.7f),
                 borderColor = Color.White.copy(alpha = 0.25f),
                 onClick = onShowPreferences
-            )
-        }
-        
-        // Bouton de réinitialisation (visible si l'utilisateur a des swipes)
-        if (totalSwipes > 0) {
-            CircularActionButton(
-                icon = Icons.Default.Refresh,
-                bgColor = Color(0xFFFF6B6B).copy(alpha = 0.6f),
-                borderColor = Color(0xFFFF6B6B).copy(alpha = 0.8f),
-                onClick = onResetSwipes
             )
         }
     }
@@ -1599,24 +1621,20 @@ fun WatchlistSuccessNotification(
                 ) {
                     val rotation by animateFloatAsState(
                         targetValue = if (isVisible) 360f else 0f,
-                        animationSpec = spring(
-                            dampingRatio = 0.6f,
-                            stiffness = 200f
-                        ),
-                        label = "iconRotation"
+                        animationSpec = tween(800, easing = FastOutSlowInEasing),
+                        label = "rotation"
                     )
                     
                     Icon(
-                        imageVector = Icons.Default.BookmarkAdd,
+                        imageVector = Icons.Default.Check,
                         contentDescription = null,
-                        tint = Color(0xFFFFC107),
+                        tint = Color(0xFFFFC107).copy(alpha = 0.9f),
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(24.dp)
                             .rotate(rotation)
                     )
                 }
                 
-                // Message
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -1714,4 +1732,149 @@ fun generateHookPhrase(
     }
 
     return phrases.firstOrNull() ?: "Un film que MOVIQ pense que vous apprécierez."
+}
+
+// --- Cooldown View ---
+
+@Composable
+fun CooldownView(
+    viewModel: RouletteViewModel,
+    onShowPreferences: () -> Unit,
+    onNavigateBack: () -> Unit,
+    onShowSuggestions: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .padding(32.dp)
+            .shadow(24.dp, RoundedCornerShape(28.dp))
+            .background(
+                color = Color(0xFF0A0715).copy(alpha = 0.95f),
+                shape = RoundedCornerShape(28.dp)
+            )
+            .border(
+                width = 1.dp,
+                color = Color(0xFFFFD700).copy(alpha = 0.3f),
+                shape = RoundedCornerShape(28.dp)
+            )
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(24.dp)
+    ) {
+        // Brain Icon with Glow
+        Box(contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .size(100.dp)
+                    .background(
+                        Color(0xFFFFD700).copy(alpha = 0.15f),
+                        CircleShape
+                    )
+            )
+            Icon(
+                imageVector = Icons.Default.Psychology,
+                contentDescription = null,
+                tint = Color(0xFFFFD700),
+                modifier = Modifier.size(50.dp)
+            )
+        }
+        
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Analyse terminée !",
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+            Text(
+                text = "Vous avez swipé 20 films.\nMOVIQ a analysé vos préférences.",
+                fontSize = 16.sp,
+                color = Color.White.copy(alpha = 0.8f),
+                textAlign = TextAlign.Center
+            )
+        }
+        
+        val cooldownTimeRemaining by viewModel.cooldownTimeRemaining.collectAsState()
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(top = 10.dp)
+        ) {
+            Text(
+                text = "Prochaine session dans :",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White.copy(alpha = 0.6f)
+            )
+            
+            Text(
+                text = cooldownTimeRemaining ?: "--:--:--",
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Black,
+                color = Color(0xFFFFD700),
+                modifier = Modifier
+                    .background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+        }
+        
+        Button(
+            onClick = onShowPreferences,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFFFFD700)
+            ),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth().height(54.dp)
+        ) {
+            Text(
+                text = "Voir mon profil ciné",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.Black
+            )
+        }
+        
+        Button(
+            onClick = onShowSuggestions,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color.White.copy(alpha = 0.15f)
+            ),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.3f)),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth().height(54.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Movie,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Voir mes suggestions",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White
+            )
+        }
+        
+        Button(
+            onClick = onNavigateBack,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color.Transparent
+            ),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = "Retour à l'accueil",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White.copy(alpha = 0.6f)
+            )
+        }
+    }
 }

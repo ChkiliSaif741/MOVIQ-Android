@@ -15,6 +15,8 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 
+import io.ktor.client.statement.bodyAsText
+
 class RouletteService(private val httpClient: HttpClient) {
     
     private val apiBaseURL = KtorConfig.BASE_URL
@@ -32,22 +34,26 @@ class RouletteService(private val httpClient: HttpClient) {
                 header("Authorization", "Bearer $token")
             }
             
-            // Vérifier le code de statut HTTP AVANT de décoder le body
-            if (response.status.value == 404) {
-                val errorMessage = "Aucun film disponible pour le moment"
-                println("❌ No movies available: 404")
-                return@withContext Result.failure(Exception(errorMessage))
-            }
-            
-            // Vérifier aussi si le status est dans la plage 2xx
-            if (response.status.value !in 200..299) {
-                val errorMessage = "Erreur lors de la récupération du film (status: ${response.status.value})"
-                println("❌ Error fetching next movie: ${response.status.value}")
-                return@withContext Result.failure(Exception(errorMessage))
-            }
-            
+            // Si le backend retourne un cooldown, il peut le faire avec un 200 OK ou 201 Created (si swipe)
+            // Mais pour getNextMovie c'est 200.
             val result: RouletteMovieResponse = response.body()
-            Result.success(result.movie)
+            
+            if (result.cooldown != null && result.cooldown.active) {
+                // Limite atteinte
+                println("❌ Cooldown detected in response")
+                return@withContext Result.failure(tn.esprit.MOVIQ.Models.RouletteCooldownException(result.cooldown))
+            }
+
+            if (result.movie != null) {
+                Result.success(result.movie)
+            } else {
+                // Pas de film, peut être 404
+                if (response.status.value == 404) {
+                    Result.failure(Exception("Aucun film disponible pour le moment"))
+                } else {
+                    Result.failure(Exception("Erreur : aucun film retourné"))
+                }
+            }
         } catch (e: Exception) {
             println("❌ Error fetching next movie: ${e.message}")
             // Vérifier si l'erreur contient 404 ou "Not Found"
@@ -71,25 +77,26 @@ class RouletteService(private val httpClient: HttpClient) {
                 setBody(request)
             }
             
-            // Vérifier le code de statut HTTP AVANT de décoder le body
-            if (response.status.value == 404) {
-                val errorMessage = "Aucun film disponible pour le moment"
-                println("❌ No movies available after swipe: 404")
-                return@withContext Result.failure(Exception(errorMessage))
-            }
-            
-            // Vérifier aussi si le status est dans la plage 2xx
-            if (response.status.value !in 200..299) {
-                val errorMessage = "Erreur lors du swipe (status: ${response.status.value})"
-                println("❌ Error swiping movie: ${response.status.value}")
-                return@withContext Result.failure(Exception(errorMessage))
-            }
-            
             val result: RouletteMovieResponse = response.body()
-            Result.success(result.movie)
+
+            if (result.cooldown != null && result.cooldown.active) {
+                 println("❌ Cooldown detected in swipe response")
+                 return@withContext Result.failure(tn.esprit.MOVIQ.Models.RouletteCooldownException(result.cooldown))
+            }
+            
+            if (result.movie != null) {
+                Result.success(result.movie)
+            } else {
+                 if (response.status.value == 404) {
+                    Result.failure(Exception("Aucun film disponible pour le moment"))
+                } else {
+                    // Si pas de cooldown mais pas de film, c'est étrange mais possible
+                    Result.failure(Exception("Erreur : aucun film retourné"))
+                }
+            }
         } catch (e: Exception) {
             println("❌ Error swiping movie: ${e.message}")
-            // Vérifier si l'erreur contient 404 ou "Not Found"
+             // Vérifier si l'erreur contient 404 ou "Not Found"
             val errorMsg = e.message ?: ""
             if (errorMsg.contains("404") || errorMsg.contains("Not Found") || errorMsg.contains("Aucun film")) {
                 Result.failure(Exception("Aucun film disponible pour le moment"))
@@ -108,7 +115,8 @@ class RouletteService(private val httpClient: HttpClient) {
             }
             
             if (response.status.value !in 200..299) {
-                return@withContext Result.failure(Exception("Erreur lors de la réinitialisation (status: ${response.status.value})"))
+                val errorBody = try { response.bodyAsText() } catch (e: Exception) { "" }
+                return@withContext Result.failure(Exception("Erreur lors de la réinitialisation (status: ${response.status.value}) - $errorBody"))
             }
             
             val result: Map<String, Any> = response.body()

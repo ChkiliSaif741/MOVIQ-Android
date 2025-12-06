@@ -47,6 +47,12 @@ class RouletteViewModel(
     private val _totalSwipes = MutableStateFlow(0)
     val totalSwipes: StateFlow<Int> = _totalSwipes.asStateFlow()
     
+    private val _showCooldown = MutableStateFlow(false)
+    val showCooldown: StateFlow<Boolean> = _showCooldown.asStateFlow()
+    
+    private val _cooldownTimeRemaining = MutableStateFlow<String?>(null)
+    val cooldownTimeRemaining: StateFlow<String?> = _cooldownTimeRemaining.asStateFlow()
+    
     private val _totalLikes = MutableStateFlow(0)
     val totalLikes: StateFlow<Int> = _totalLikes.asStateFlow()
     
@@ -79,12 +85,65 @@ class RouletteViewModel(
         val preferredGenres: List<String> = emptyList()
     )
     
+    private var cooldownTimerJob: kotlinx.coroutines.Job? = null
+    
+    // MARK: - Cooldown Timer
+    private fun startCooldownTimer(info: tn.esprit.MOVIQ.Models.CooldownInfo) {
+        cooldownTimerJob?.cancel()
+        
+        var remainingMs = info.remainingTimeMs
+        println("⏳ Starting cooldown timer: ${info.hours}h ${info.minutes}m ($remainingMs ms)")
+        
+        cooldownTimerJob = viewModelScope.launch {
+            while (remainingMs > 0) {
+                 // Format hh:mm:ss
+                 val hours = remainingMs / (1000 * 60 * 60)
+                 val minutes = (remainingMs % (1000 * 60 * 60)) / (1000 * 60)
+                 val seconds = (remainingMs % (1000 * 60)) / 1000
+                 
+                 _cooldownTimeRemaining.value = String.format("%02dh %02dm %02ds", hours, minutes, seconds)
+                 
+                 kotlinx.coroutines.delay(1000)
+                 remainingMs -= 1000
+            }
+            
+            // Timer finished
+            println("✅ Cooldown expired, reloading...")
+            _showCooldown.value = false
+            _cooldownTimeRemaining.value = null
+            loadNextMovie()
+        }
+    }
+
     fun toggleBlindMode() {
         _blindMode.value = !_blindMode.value
     }
     
     init {
+        fetchStats()
         loadNextMovie()
+    }
+    
+    fun fetchStats() {
+        viewModelScope.launch {
+            val token = tokenManager.getAccessToken() ?: return@launch
+            rouletteService.getStats(token).fold(
+                onSuccess = { stats ->
+                    // Calculer le total à partir des likes et dislikes
+                    val calculatedTotal = stats.totalLikes + stats.totalDislikes
+                    _totalSwipes.value = calculatedTotal
+                    
+                    // Si on a atteint la limite, activer le cooldown
+                    if (calculatedTotal >= 20) {
+                        _showCooldown.value = true
+                        _currentMovie.value = null
+                    }
+                },
+                onFailure = { 
+                    println("Failed to fetch stats: ${it.message}")
+                }
+            )
+        }
     }
     
     fun loadNextMovie() {
@@ -107,6 +166,15 @@ class RouletteViewModel(
                 onSuccess = { movie ->
                     // Vérifier que le film n'est pas null
                     if (movie == null) {
+                        // Si on a atteint 20 swipes ou plus, c'est un cooldown, pas juste "plus de films"
+                        if (_totalSwipes.value >= 20) {
+                            _showCooldown.value = true
+                            _currentMovie.value = null
+                            _errorMessage.value = null
+                            if (_preferenceInsights.value == null) loadPreferenceInsights()
+                            return@fold
+                        }
+                        
                         _errorMessage.value = "Aucun film disponible pour le moment. Vous avez peut-être swipé tous les films disponibles !"
                         _currentMovie.value = null
                         return@fold
@@ -116,6 +184,8 @@ class RouletteViewModel(
                     if (_currentMovie.value?.id != movie.id) {
                         _currentMovie.value = movie
                         _errorMessage.value = null // Réinitialiser l'erreur si on a un film
+                        _showCooldown.value = false // Réinitialiser le cooldown
+                        
                         // Précharger le suivant uniquement si nextMovie est null ou identique au film actuel
                         if (_nextMovie.value == null || _nextMovie.value?.id == movie.id) {
                             loadNextMovieAsync(excluding = listOf(movie.id))
@@ -125,14 +195,46 @@ class RouletteViewModel(
                     }
                 },
                 onFailure = { error ->
-                    // Vérifier si c'est une erreur 404 (aucun film disponible)
+                    // Gestion spécifique du cooldown via l'exception personnalisée
+                    if (error is tn.esprit.MOVIQ.Models.RouletteCooldownException) {
+                         println("🛑 Cooldown exception caught in loadNextMovie")
+                         _showCooldown.value = true
+                         _currentMovie.value = null
+                         _errorMessage.value = null
+                         
+                         if (_totalSwipes.value < 20) _totalSwipes.value = 20
+                         
+                         startCooldownTimer(error.info)
+                         
+                         if (_preferenceInsights.value == null) loadPreferenceInsights()
+                         return@fold
+                    }
+
                     val errorMessage = error.message ?: "Erreur inconnue"
-                    if (errorMessage.contains("404") || errorMessage.contains("Not Found") || errorMessage.contains("Aucun film")) {
+                    
+                    // Priorité absolue : si on a atteint 20 swipes ou si le message est explicite
+                    if (_totalSwipes.value >= 20 || errorMessage.contains("Daily limit reached") || errorMessage.contains("limit") || errorMessage.contains("limite")) {
+                        println("🛑 Limite atteinte détectée via: $errorMessage")
+                        _showCooldown.value = true
+                        _currentMovie.value = null
+                        _errorMessage.value = null
+                        
+                        // S'assurer qu'on affiche au moins 20
+                        if (_totalSwipes.value < 20) _totalSwipes.value = 20
+                        
+                        // Charger les insights si nécessaire
+                        if (_preferenceInsights.value == null) {
+                            loadPreferenceInsights()
+                        }
+                    } 
+                    // Vérifier si c'est une erreur 404 (aucun film disponible)
+                    else if (errorMessage.contains("404") || errorMessage.contains("Not Found") || errorMessage.contains("Aucun film")) {
                         _errorMessage.value = "Aucun film disponible pour le moment. Vous avez peut-être swipé tous les films disponibles !"
+                        _currentMovie.value = null
                     } else {
                         _errorMessage.value = "Erreur lors du chargement du film: $errorMessage"
+                        _currentMovie.value = null
                     }
-                    _currentMovie.value = null
                     println("Error loading movie: $errorMessage")
                 }
             )
@@ -195,6 +297,7 @@ class RouletteViewModel(
         }
         
         isSwiping = true
+        _isLoading.value = true
         val swipedMovieId = movie.id
         lastSwipedMovieId = swipedMovieId
         
@@ -209,6 +312,7 @@ class RouletteViewModel(
         viewModelScope.launch {
             val token = tokenManager.getAccessToken() ?: run {
                 isSwiping = false
+                _isLoading.value = false
                 return@launch
             }
             
@@ -289,13 +393,50 @@ class RouletteViewModel(
                         resetSwipeState()
                         
                         // Précharger le film suivant si nextMovie est null
-                        if (_nextMovie.value == null) {
-                            loadNextMovieAsync(excluding = listOf(swipedMovieId, finalMovie.id))
-                        }
+                        _nextMovie.value = null // On va précharger un nouveau film
                     }
                 },
                 onFailure = { error ->
-                    _errorMessage.value = "Erreur lors du swipe"
+                    // Gestion spécifique du cooldown via l'exception personnalisée
+                    if (error is tn.esprit.MOVIQ.Models.RouletteCooldownException) {
+                         println("🛑 Cooldown exception caught in swipeMovie")
+                         _showCooldown.value = true
+                         _currentMovie.value = null
+                         _errorMessage.value = null
+                         
+                         if (_totalSwipes.value < 20) _totalSwipes.value = 20
+                         
+                         startCooldownTimer(error.info)
+                         
+                         if (_preferenceInsights.value == null) loadPreferenceInsights()
+                         
+                         // En cas d'erreur de cooldown, il faut aussi reset le state
+                         lastSwipedMovieId = null
+                         resetSwipeState()
+                         return@fold
+                    }
+
+                    val errorMessage = error.message ?: ""
+                     // Backend sends 400 or 429 for limit reached
+                     if (errorMessage.contains("Daily limit reached") || errorMessage.contains("429") || errorMessage.contains("400") || 
+                         errorMessage.contains("limit") || errorMessage.contains("limite") || 
+                         errorMessage.contains("quota")) {
+                         
+                        println("🛑 Limite atteinte détectée au swipe via: $errorMessage")
+                        _showCooldown.value = true
+                        _currentMovie.value = null
+                        _errorMessage.value = null
+                        // Force update local stats to 20 if we hit the limit
+                        if (_totalSwipes.value < 20) _totalSwipes.value = 20
+                        
+                        // Charger les insights si nécessaire
+                        if (_preferenceInsights.value == null) {
+                            loadPreferenceInsights()
+                        }
+                    } else {
+                        // Afficher le message d'erreur réel pour le débogage
+                        _errorMessage.value = "Erreur: $errorMessage"
+                    }
                     println("Error swiping movie: ${error.message}")
                     // En cas d'erreur, réinitialiser les flags
                     lastSwipedMovieId = null
@@ -304,6 +445,7 @@ class RouletteViewModel(
             )
             
             isSwiping = false
+            _isLoading.value = false
         }
     }
     
@@ -409,12 +551,13 @@ class RouletteViewModel(
     
     fun getProgressPercentage(): Float {
         val total = _totalSwipes.value
+        if (total >= 20) return 1f
+        
         return when {
-            total >= 50 -> 1f
-            total >= 25 -> 0.75f
-            total >= 10 -> 0.5f
-            total >= 5 -> 0.25f
-            else -> (total / 20f).coerceIn(0f, 1f)
+            total < 5 -> (total / 5f) * 0.15f
+            total < 10 -> 0.15f + ((total - 5) / 5f) * 0.25f
+            total < 20 -> 0.4f + ((total - 10) / 10f) * 0.6f
+            else -> 1f
         }
     }
     
@@ -608,6 +751,7 @@ class RouletteViewModel(
                         
                         // Recharger un nouveau film
                         loadNextMovie()
+                        _showCooldown.value = false
                         
                         _watchlistMessage.value = "✅ Swipes réinitialisés avec succès"
                         println("✅ Swipes réinitialisés avec succès")
