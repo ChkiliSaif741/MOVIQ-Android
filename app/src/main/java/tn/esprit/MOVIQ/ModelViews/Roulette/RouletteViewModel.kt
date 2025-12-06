@@ -133,14 +133,28 @@ class RouletteViewModel(
                     val calculatedTotal = stats.totalLikes + stats.totalDislikes
                     _totalSwipes.value = calculatedTotal
                     
+                    println("📊 Stats fetched: $calculatedTotal swipes")
+                    
                     // Si on a atteint la limite, activer le cooldown
                     if (calculatedTotal >= 20) {
+                        println("🛑 User has reached daily limit (${calculatedTotal}/20)")
                         _showCooldown.value = true
                         _currentMovie.value = null
+                        loadPreferenceInsights()
+                        
+                        // Essayer de charger les infos du cooldown via getNextMovie
+                        rouletteService.getNextMovie(token).fold(
+                            onSuccess = { },
+                            onFailure = { error ->
+                                if (error is tn.esprit.MOVIQ.Models.RouletteCooldownException) {
+                                    startCooldownTimer(error.info)
+                                }
+                            }
+                        )
                     }
                 },
                 onFailure = { 
-                    println("Failed to fetch stats: ${it.message}")
+                    println("❌ Failed to fetch stats: ${it.message}")
                 }
             )
         }
@@ -149,6 +163,12 @@ class RouletteViewModel(
     fun loadNextMovie() {
         // Empêcher les chargements multiples simultanés
         if (_isLoading.value) return
+        
+        // Ne pas recharger si on est déjà en cooldown
+        if (_showCooldown.value) {
+            println("⏳ Already in cooldown, skipping load")
+            return
+        }
         
         viewModelScope.launch {
             _isLoading.value = true
@@ -168,6 +188,7 @@ class RouletteViewModel(
                     if (movie == null) {
                         // Si on a atteint 20 swipes ou plus, c'est un cooldown, pas juste "plus de films"
                         if (_totalSwipes.value >= 20) {
+                            println("🛑 No movie + totalSwipes >= 20: Showing cooldown")
                             _showCooldown.value = true
                             _currentMovie.value = null
                             _errorMessage.value = null
@@ -195,9 +216,12 @@ class RouletteViewModel(
                     }
                 },
                 onFailure = { error ->
+                    val errorMessage = error.message ?: "Erreur inconnue"
+                    println("❌ loadNextMovie error: $errorMessage")
+                    
                     // Gestion spécifique du cooldown via l'exception personnalisée
                     if (error is tn.esprit.MOVIQ.Models.RouletteCooldownException) {
-                         println("🛑 Cooldown exception caught in loadNextMovie")
+                         println("🛑 Cooldown exception caught in loadNextMovie - remaining: ${error.info.hours}h ${error.info.minutes}m ${error.info.seconds}s")
                          _showCooldown.value = true
                          _currentMovie.value = null
                          _errorMessage.value = null
@@ -210,8 +234,6 @@ class RouletteViewModel(
                          return@fold
                     }
 
-                    val errorMessage = error.message ?: "Erreur inconnue"
-                    
                     // Priorité absolue : si on a atteint 20 swipes ou si le message est explicite
                     if (_totalSwipes.value >= 20 || errorMessage.contains("Daily limit reached") || errorMessage.contains("limit") || errorMessage.contains("limite")) {
                         println("🛑 Limite atteinte détectée via: $errorMessage")
@@ -235,7 +257,6 @@ class RouletteViewModel(
                         _errorMessage.value = "Erreur lors du chargement du film: $errorMessage"
                         _currentMovie.value = null
                     }
-                    println("Error loading movie: $errorMessage")
                 }
             )
             

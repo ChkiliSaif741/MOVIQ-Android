@@ -38,9 +38,12 @@ class RouletteService(private val httpClient: HttpClient) {
             // Mais pour getNextMovie c'est 200.
             val result: RouletteMovieResponse = response.body()
             
+            println("🎬 getNextMovie response - movie: ${result.movie?.id}, cooldown: ${result.cooldown?.active}, status: ${response.status.value}")
+            
+            // VÉRIFIER LE COOLDOWN EN PREMIER (priorité absolue)
             if (result.cooldown != null && result.cooldown.active) {
                 // Limite atteinte
-                println("❌ Cooldown detected in response")
+                println("❌ Cooldown detected in response - remaining: ${result.cooldown.hours}h ${result.cooldown.minutes}m")
                 return@withContext Result.failure(tn.esprit.MOVIQ.Models.RouletteCooldownException(result.cooldown))
             }
 
