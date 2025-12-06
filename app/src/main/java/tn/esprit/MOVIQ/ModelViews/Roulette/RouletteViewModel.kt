@@ -137,18 +137,28 @@ class RouletteViewModel(
                     
                     // Si on a atteint la limite, activer le cooldown
                     if (calculatedTotal >= 20) {
-                        println("🛑 User has reached daily limit (${calculatedTotal}/20)")
+                        println("🛑 User has reached daily limit (${calculatedTotal}/20) - fetching cooldown info")
                         _showCooldown.value = true
                         _currentMovie.value = null
                         loadPreferenceInsights()
                         
-                        // Essayer de charger les infos du cooldown via getNextMovie
-                        rouletteService.getNextMovie(token).fold(
-                            onSuccess = { },
+                        // Charger les infos du cooldown depuis l'endpoint dédié
+                        rouletteService.getCooldownInfo(token).fold(
+                            onSuccess = { cooldownInfo ->
+                                println("⏳ Cooldown info loaded: ${cooldownInfo.hours}h ${cooldownInfo.minutes}m ${cooldownInfo.seconds}s")
+                                startCooldownTimer(cooldownInfo)
+                            },
                             onFailure = { error ->
-                                if (error is tn.esprit.MOVIQ.Models.RouletteCooldownException) {
-                                    startCooldownTimer(error.info)
-                                }
+                                println("⚠️ Could not fetch cooldown info: ${error.message}")
+                                // Si on ne peut pas avoir les infos détaillées, essayer via getNextMovie
+                                rouletteService.getNextMovie(token).fold(
+                                    onSuccess = { },
+                                    onFailure = { nextError ->
+                                        if (nextError is tn.esprit.MOVIQ.Models.RouletteCooldownException) {
+                                            startCooldownTimer(nextError.info)
+                                        }
+                                    }
+                                )
                             }
                         )
                     }

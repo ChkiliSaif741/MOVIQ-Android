@@ -146,6 +146,25 @@ class RouletteService(private val httpClient: HttpClient) {
         }
     }
     
+    // MARK: - Get Cooldown Info
+    suspend fun getCooldownInfo(token: String): Result<CooldownInfo> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/roulette/cooldown-info") {
+                header("Authorization", "Bearer $token")
+            }
+            
+            if (response.status.value == 404) {
+                return@withContext Result.failure(Exception("Pas en cooldown"))
+            }
+            
+            val result: CooldownInfo = response.body()
+            Result.success(result)
+        } catch (e: Exception) {
+            println("❌ Error fetching cooldown info: ${e.message}")
+            Result.failure(e)
+        }
+    }
+    
     // MARK: - Get Preference Insights
     suspend fun getPreferenceInsights(token: String): Result<PreferenceInsights?> = withContext(Dispatchers.IO) {
         try {
