@@ -28,12 +28,16 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import tn.esprit.MOVIQ.ui.theme.MoviqColors
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+
 @Composable
 fun CommunityHubView(navController: NavController) {
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
@@ -215,8 +219,20 @@ fun CommunityHubView(navController: NavController) {
                     navController.navigate("WhatIf")
                 }
 
-                // Empty space to maintain grid alignment
-                Spacer(modifier = Modifier.weight(1f))
+                CommunityHubCard(
+                    icon = Icons.Outlined.AutoAwesome,
+                    title = "Memes",
+                    subtitle = "AI memes from your shows",
+                    gradient = Brush.linearGradient(
+                        colors = listOf(
+                            Color(0xFF8B5CF6),
+                            Color(0xFFEC4899)
+                        )
+                    ),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    navController.navigate("Memes")
+                }
             }
 
             Spacer(modifier = Modifier.height(32.dp))
