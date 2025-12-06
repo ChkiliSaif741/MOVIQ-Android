@@ -135,33 +135,34 @@ class RouletteViewModel(
                     
                     println("📊 Stats fetched: $calculatedTotal swipes")
                     
-                    // Si on a atteint la limite, activer le cooldown
-                    if (calculatedTotal >= 20) {
-                        println("🛑 User has reached daily limit (${calculatedTotal}/20) - fetching cooldown info")
-                        _showCooldown.value = true
-                        _currentMovie.value = null
-                        loadPreferenceInsights()
-                        
-                        // Charger les infos du cooldown depuis l'endpoint dédié
-                        rouletteService.getCooldownInfo(token).fold(
-                            onSuccess = { cooldownInfo ->
-                                println("⏳ Cooldown info loaded: ${cooldownInfo.hours}h ${cooldownInfo.minutes}m ${cooldownInfo.seconds}s")
+                    // Toujours vérifier la limite quotidienne dès le démarrage
+                    println("⏳ Checking daily limit on startup...")
+                    rouletteService.getCooldownInfo(token).fold(
+                        onSuccess = { cooldownInfo ->
+                            if (cooldownInfo.active) {
+                                println("🛑 Daily limit reached on startup! Remaining: ${cooldownInfo.hours}h ${cooldownInfo.minutes}m")
+                                _showCooldown.value = true
+                                _currentMovie.value = null
+                                _errorMessage.value = null
+                                if (_totalSwipes.value < 20) _totalSwipes.value = 20
                                 startCooldownTimer(cooldownInfo)
-                            },
-                            onFailure = { error ->
-                                println("⚠️ Could not fetch cooldown info: ${error.message}")
-                                // Si on ne peut pas avoir les infos détaillées, essayer via getNextMovie
-                                rouletteService.getNextMovie(token).fold(
-                                    onSuccess = { },
-                                    onFailure = { nextError ->
-                                        if (nextError is tn.esprit.MOVIQ.Models.RouletteCooldownException) {
-                                            startCooldownTimer(nextError.info)
-                                        }
-                                    }
-                                )
+                                loadPreferenceInsights()
+                            } else {
+                                println("✅ No daily limit reached")
                             }
-                        )
-                    }
+                        },
+                        onFailure = { error ->
+                            println("⚠️ Could not fetch cooldown info: ${error.message}")
+                            
+                            // Fallback : si >= 20 swipes, considérer comme cooldown
+                            if (calculatedTotal >= 20) {
+                                println("🛑 User has reached limit (${calculatedTotal}/20) - activating cooldown")
+                                _showCooldown.value = true
+                                _currentMovie.value = null
+                                loadPreferenceInsights()
+                            }
+                        }
+                    )
                 },
                 onFailure = { 
                     println("❌ Failed to fetch stats: ${it.message}")
