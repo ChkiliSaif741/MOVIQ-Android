@@ -48,7 +48,8 @@ object OnlineMultiplayerAPI {
         userId: String,
         matchId: String,
         answer: String,
-        round: Int
+        round: Int,
+        timeRemaining: Int
     ): SubmitAnswerResponse {
         val response: HttpResponse = client.post("/online-match/submit-answer") {
             contentType(ContentType.Application.Json)
@@ -57,7 +58,8 @@ object OnlineMultiplayerAPI {
                     userId = userId,
                     matchId = matchId,
                     answer = answer,
-                    round = round
+                    round = round,
+                    timeRemaining = timeRemaining
                 )
             )
         }

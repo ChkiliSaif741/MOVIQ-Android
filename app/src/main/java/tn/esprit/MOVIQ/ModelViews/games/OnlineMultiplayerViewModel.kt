@@ -249,7 +249,19 @@ class OnlineMultiplayerViewModel(
         _matchStatus.value = response.status
         _player1Score.value = response.player1Score
         _player2Score.value = response.player2Score
-        _currentRound.value = response.currentRound
+        
+        // Check for round change from server
+        if (response.currentRound > _currentRound.value) {
+            _currentRound.value = response.currentRound
+            _userAnswer.value = ""
+            // Clear submitting state if we were stuck
+            _isSubmitting.value = false 
+            // Restart timer for new round
+             if (response.status != "finished") {
+                 startTimer()
+             }
+        }
+        
         _winnerId.value = response.winnerId
         
         // Only log when something actually changes
@@ -270,6 +282,16 @@ class OnlineMultiplayerViewModel(
         // Continue polling if match is active
         if (response.status == "active") {
             startPollingStatus()
+            
+            // Start timer if round changed and we haven't answered yet
+             val myAnswers = if (_isPlayer1.value) response.player1Answers else response.player2Answers
+             val haveIAnswered = myAnswers?.any { it.round == response.currentRound } == true
+             
+             if (!haveIAnswered && _currentRound.value < _totalRounds.value) {
+                 if (timerJob == null || timerJob?.isActive == false) {
+                     startTimer()
+                 }
+             }
         }
 
         response.player2Id?.let { _player2Id.value = it }
@@ -322,58 +344,85 @@ class OnlineMultiplayerViewModel(
         }
     }
 
-    fun submitAnswer() {
+    // Timer state
+    private val _timeRemaining = MutableStateFlow(30)
+    val timeRemaining: StateFlow<Int> = _timeRemaining.asStateFlow()
+    private var timerJob: Job? = null
+
+    private fun startTimer() {
+        timerJob?.cancel()
+        _timeRemaining.value = 30
+        
+        timerJob = viewModelScope.launch {
+            while (_timeRemaining.value > 0 && !_isSubmitting.value) {
+                delay(1000)
+                _timeRemaining.value -= 1
+            }
+            
+            if (_timeRemaining.value == 0 && !_isSubmitting.value) {
+                submitAnswer(isTimeout = true)
+            }
+        }
+    }
+
+    private fun stopTimer() {
+        timerJob?.cancel()
+    }
+
+    fun submitAnswer(isTimeout: Boolean = false) {
         viewModelScope.launch {
             val matchId = _matchId.value
-            val answer = _userAnswer.value.trim()
+            val answer = if (isTimeout) "" else _userAnswer.value.trim()
 
-            if (matchId == null || answer.isEmpty() || _isSubmitting.value ||
+            if (matchId == null || (answer.isEmpty() && !isTimeout) || _isSubmitting.value ||
                 _currentRound.value >= _questions.value.size
             ) {
                 return@launch
             }
 
             _isSubmitting.value = true
+            stopTimer()
 
             try {
                 val submittedRound = _currentRound.value
+                val remainingTime = _timeRemaining.value
                 
                 val response = OnlineMultiplayerAPI.submitAnswer(
                     userId = _myPlayerId.value,
                     matchId = matchId,
                     answer = answer,
-                    round = submittedRound
+                    round = submittedRound,
+                    timeRemaining = remainingTime
                 )
 
-                // Add to my answers (use the round that was submitted)
+                // Add to my answers
                 val answerObj = OnlinePlayerAnswer(
                     round = submittedRound,
-                    answer = answer,
+                    answer = answer.ifEmpty { "(Time's up)" },
                     isCorrect = response.isCorrect
                 )
                 _myAnswers.value = _myAnswers.value + answerObj
 
-                // Update current round from backend response (important! - round may have advanced)
+                // Update scores
+                _player1Score.value = response.player1Score
+                _player2Score.value = response.player2Score
+
+                // SYNC PLAY: Wait for server to advance round
                 val oldRound = _currentRound.value
-                _currentRound.value = response.currentRound
-                _totalRounds.value = response.totalRounds
                 
-                if (oldRound != response.currentRound) {
-                    println("✅ Round advanced: $oldRound → ${response.currentRound}")
+                // If the response says round advanced, update it
+                if (response.currentRound > oldRound) {
+                     println("✅ Round advanced via Response: $oldRound → ${response.currentRound}")
+                     _currentRound.value = response.currentRound
+                     _userAnswer.value = ""
+                     _isSubmitting.value = false
+                     startTimer()
+                } else {
+                    println("⏳ Waiting for opponent to finish round $oldRound...")
+                    _isSubmitting.value = false
+                    // Start polling to check when round advances
+                    startPollingStatus() 
                 }
-
-                // Note: Scores are now recalculated by backend, so we'll get them from checkMatchStatus
-                // But we can update them here if we want immediate feedback
-                if (response.isCorrect) {
-                    if (_isPlayer1.value) {
-                        _player1Score.value = _player1Score.value + 1
-                    } else {
-                        _player2Score.value = _player2Score.value + 1
-                    }
-                }
-
-                _userAnswer.value = ""
-                _isSubmitting.value = false
 
                 if (response.matchFinished) {
                     println("🏁 Match finished! Winner: ${response.winnerId}")
@@ -381,18 +430,13 @@ class OnlineMultiplayerViewModel(
                     _matchStatus.value = "finished"
                     _showResults.value = true
                     stopPollingStatus()
-                } else {
-                    // Add a small delay before checking match status to ensure backend has processed
-                    delay(500)
-                    // Check match status to get updated scores and round state
-                    checkMatchStatus()
-                    // Continue polling to check when opponent answers
-                    startPollingStatus()
                 }
             } catch (e: Exception) {
                 println("❌ ERROR submitting answer: ${e.message}")
                 _isSubmitting.value = false
                 _errorMessage.value = "Failed to submit answer. Please try again."
+                // Restart timer if submission failed
+                startTimer() 
             }
         }
     }
@@ -442,6 +486,14 @@ class OnlineMultiplayerViewModel(
     override fun onCleared() {
         super.onCleared()
         stopPollingStatus()
+    }
+    
+    // UI Helpers
+    fun hasOpponentAnsweredCurrent(): Boolean {
+        val opponentAnswers = if (_isPlayer1.value) _opponentAnswers.value else _myAnswers.value // Wait, opponent answers logic check
+        // _opponentAnswers is set correctly in updateMatchState based on isPlayer1
+        val oppAnswers = _opponentAnswers.value
+        return oppAnswers.any { it.round == _currentRound.value }
     }
 }
 

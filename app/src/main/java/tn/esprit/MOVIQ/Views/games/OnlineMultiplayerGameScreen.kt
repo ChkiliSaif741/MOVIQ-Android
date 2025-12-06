@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -47,6 +48,12 @@ fun OnlineMultiplayerGameScreen(
     val myAnswerForRound = myAnswers.firstOrNull { it.round == currentRound }
     val opponentAnswerForRound = opponentAnswers.firstOrNull { it.round == currentRound }
     val bothAnswered = myAnswerForRound != null && opponentAnswerForRound != null
+    val opponentAnswered = opponentAnswerForRound != null
+    
+    // Auto-submit if timer ends is handled in ViewModel, but visual cue:
+    LaunchedEffect(Unit) {
+        // ensure timer is running
+    }
 
     Box(
         modifier = Modifier
@@ -68,14 +75,16 @@ fun OnlineMultiplayerGameScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier.fillMaxWidth()
             ) {
-                IconButton(onClick = {
-                    viewModel.cancelMatch()
-                    onBack()
-                }) {
+                IconButton(
+                    onClick = {
+                        viewModel.cancelMatch()
+                        onBack()
+                    },
+                    modifier = Modifier.align(Alignment.CenterStart)
+                ) {
                     Icon(
                         Icons.Default.ChevronLeft,
                         contentDescription = "Back",
@@ -83,9 +92,10 @@ fun OnlineMultiplayerGameScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.weight(1f))
-
-                Column(horizontalAlignment = Alignment.End) {
+                Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     Text(
                         text = "Online Match",
                         color = Color.White,
@@ -102,6 +112,26 @@ fun OnlineMultiplayerGameScreen(
             }
 
             Spacer(modifier = Modifier.height(18.dp))
+            
+            // Timer Bar
+            val timeRemaining by viewModel.timeRemaining.collectAsState()
+            val progress = timeRemaining / 30f
+            
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp)),
+                color = when {
+                    timeRemaining > 15 -> Color(0xFF4CAF50) // Green
+                    timeRemaining > 7 -> Color(0xFFFFC107)  // Yellow
+                    else -> Color(0xFFF44336)               // Red
+                },
+                trackColor = Color.White.copy(alpha = 0.2f),
+            )
+            
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Scores
             Row(
@@ -168,6 +198,15 @@ fun OnlineMultiplayerGameScreen(
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold
                     )
+                    
+                    if (opponentAnswered) {
+                        Text(
+                            text = "Answered",
+                            color = Color(0xFF4CAF50),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
 
@@ -177,7 +216,7 @@ fun OnlineMultiplayerGameScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(200.dp)
+                    .height(180.dp)
                     .background(
                         Color.White.copy(alpha = 0.1f),
                         RoundedCornerShape(26.dp)
@@ -186,7 +225,8 @@ fun OnlineMultiplayerGameScreen(
             ) {
                 Text(
                     text = question?.emojis ?: "🤔",
-                    fontSize = 60.sp
+                    fontSize = 42.sp, // Reduced from 60.sp
+                    lineHeight = 50.sp
                 )
             }
 
@@ -245,6 +285,27 @@ fun OnlineMultiplayerGameScreen(
                         fontSize = 14.sp,
                         modifier = Modifier.padding(top = 8.dp)
                     )
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            color = Color.White.copy(alpha = 0.7f),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Waiting for opponent...",
+                            color = Color.White.copy(alpha = 0.7f),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
             } else {
                 // Answer Input

@@ -24,7 +24,8 @@ data class SubmitAnswerRequest(
     val userId: String,
     val matchId: String,
     val answer: String,
-    val round: Int
+    val round: Int,
+    val timeRemaining: Int
 )
 
 data class CancelMatchRequest(
@@ -54,7 +55,9 @@ data class SubmitAnswerResponse(
     val matchFinished: Boolean,
     val winnerId: String?,
     val currentRound: Int,
-    val totalRounds: Int
+    val totalRounds: Int,
+    val player1Score: Int,
+    val player2Score: Int
 )
 
 data class OnlineMatchState(
