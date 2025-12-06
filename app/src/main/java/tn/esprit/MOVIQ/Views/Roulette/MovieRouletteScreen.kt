@@ -25,8 +25,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Button
@@ -1756,16 +1758,16 @@ fun CooldownView(
                 color = Color(0xFFFFD700).copy(alpha = 0.3f),
                 shape = RoundedCornerShape(28.dp)
             )
-            .padding(32.dp)
+            .padding(24.dp)
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Brain Icon with Glow
         Box(contentAlignment = Alignment.Center) {
             Box(
                 modifier = Modifier
-                    .size(100.dp)
+                    .size(80.dp)
                     .background(
                         Color(0xFFFFD700).copy(alpha = 0.15f),
                         CircleShape
@@ -1775,23 +1777,23 @@ fun CooldownView(
                 imageVector = Icons.Default.Psychology,
                 contentDescription = null,
                 tint = Color(0xFFFFD700),
-                modifier = Modifier.size(50.dp)
+                modifier = Modifier.size(40.dp)
             )
         }
         
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 text = "Analyse terminée !",
-                fontSize = 24.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             Text(
                 text = "Vous avez swipé 20 films.\nMOVIQ a analysé vos préférences.",
-                fontSize = 16.sp,
+                fontSize = 14.sp,
                 color = Color.White.copy(alpha = 0.8f),
                 textAlign = TextAlign.Center
             )
@@ -1801,25 +1803,25 @@ fun CooldownView(
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(top = 10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(top = 4.dp)
         ) {
             Text(
                 text = "Prochaine session dans :",
-                fontSize = 14.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.6f)
             )
             
             Text(
                 text = cooldownTimeRemaining ?: "--:--:--",
-                fontSize = 28.sp,
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Black,
                 color = Color(0xFFFFD700),
                 modifier = Modifier
                     .background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
                     .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
             )
         }
         
@@ -1828,12 +1830,12 @@ fun CooldownView(
             colors = ButtonDefaults.buttonColors(
                 containerColor = Color(0xFFFFD700)
             ),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth().height(54.dp)
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().height(48.dp)
         ) {
             Text(
                 text = "Voir mon profil ciné",
-                fontSize = 16.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.Black
             )
@@ -1845,19 +1847,19 @@ fun CooldownView(
                 containerColor = Color.White.copy(alpha = 0.15f)
             ),
             border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.3f)),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth().height(54.dp)
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().height(48.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.Movie,
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = "Voir mes suggestions",
-                fontSize = 16.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White
             )
