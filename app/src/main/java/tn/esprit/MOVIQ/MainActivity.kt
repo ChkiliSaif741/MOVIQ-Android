@@ -44,6 +44,7 @@ import tn.esprit.MOVIQ.utils.GoogleAuthHelper
 import tn.esprit.MOVIQ.Views.Community.CommunityFeedView
 import tn.esprit.MOVIQ.Views.Community.CommunityHubView
 import tn.esprit.MOVIQ.Views.Community.CommunityNewsScreen
+import tn.esprit.MOVIQ.Views.Community.MovieReviewsScreen
 import tn.esprit.MOVIQ.Views.Community.PostDetailView
 import tn.esprit.MOVIQ.Views.Community.QuoteDetectorScreen
 import tn.esprit.MOVIQ.Views.Community.SeriesRecapScreen
@@ -108,6 +109,10 @@ import tn.esprit.MOVIQ.ModelViews.Recommendation.CinematicUniverseViewModel
 import tn.esprit.MOVIQ.ModelViews.Roulette.RouletteViewModel
 import tn.esprit.MOVIQ.ViewModel.CineEarViewModel
 import tn.esprit.MOVIQ.ViewModel.CineTalkViewModel
+import tn.esprit.MOVIQ.ModelViews.MemeViewModel
+import tn.esprit.MOVIQ.Views.Community.ManualMemeEditorScreen
+import tn.esprit.MOVIQ.Views.Community.MemesScreen
+import tn.esprit.MOVIQ.Views.Community.WhatIfScreen
 
 import tn.esprit.MOVIQ.utils.CustomBottomNavigationBar
 import tn.esprit.MOVIQ.utils.CustomTopAppBar
@@ -748,6 +753,12 @@ class MainActivity : ComponentActivity() {
                                 showAnimatedBack = false
                                 CommunityNewsScreen(navController)
                             }
+                            composable("MovieReviews") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                MovieReviewsScreen(navController)
+                            }
                             composable("SeriesRecaps") {
                                 showBottomBar = false
                                 showTopBar = false
@@ -765,6 +776,18 @@ class MainActivity : ComponentActivity() {
                                 showTopBar = false
                                 showAnimatedBack = false
                                 AiCharacterHubScreen(navController)
+                            }
+                            composable("WhatIf") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                WhatIfScreen(navController)
+                            }
+                            composable("Memes") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                MemesScreen(navController)
                             }
                             composable(
                                 route = "AiCharacterChat/{characterId}",
@@ -870,6 +893,33 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
 
+
+                            // 🎨 MANUAL MEME EDITOR
+                            composable(
+                                route = "manual_meme_editor/{templateUrl}/{templateName}/{templateId}",
+                                arguments = listOf(
+                                    navArgument("templateUrl") { type = NavType.StringType },
+                                    navArgument("templateName") { type = NavType.StringType },
+                                    navArgument("templateId") { type = NavType.StringType }
+                                )
+                            ) { backStackEntry ->
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                
+                                val templateUrl = java.net.URLDecoder.decode(backStackEntry.arguments?.getString("templateUrl") ?: "", "UTF-8")
+                                val templateName = backStackEntry.arguments?.getString("templateName") ?: ""
+                                val templateId = backStackEntry.arguments?.getString("templateId") ?: ""
+                                val memeViewModel: MemeViewModel = viewModel()
+                                
+                                ManualMemeEditorScreen(
+                                    navController = navController,
+                                    viewModel = memeViewModel,
+                                    templateUrl = templateUrl,
+                                    templateName = templateName,
+                                    templateId = templateId
+                                )
+                            }
 
                             composable("multiplayer_local_players") {
                                 showBottomBar = false

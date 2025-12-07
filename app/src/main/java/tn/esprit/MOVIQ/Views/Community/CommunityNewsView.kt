@@ -58,14 +58,13 @@ import tn.esprit.MOVIQ.Views.Community.Components.YouTubeVideoCard
 @Composable
 fun CommunityNewsScreen(
     navController: NavController,
-    viewModel: CommunityNewsViewModel = viewModel(),
-    videoReviewsViewModel: VideoReviewsViewModel = viewModel()
+    viewModel: CommunityNewsViewModel = viewModel()
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Text("Community Hub", color = Color.White)
+                    Text("News", color = Color.White)
                 },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
@@ -89,63 +88,14 @@ fun CommunityNewsScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .padding(paddingValues)
         ) {
-            NewsTabs(
-                selectedTab = viewModel.selectedTab,
-                onTabSelected = { viewModel.selectTab(it) }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            when (viewModel.selectedTab) {
-                NewsTab.NEWS -> NewsList(
-                    articles = viewModel.articles,
-                    isLoading = viewModel.isLoading,
-                    errorMessage = viewModel.errorMessage,
-                    onRetry = { viewModel.fetchArticles() },
-                    onReadMore = { article ->
-                        val encodedLink = URLEncoder.encode(article.link, "UTF-8")
-                        navController.navigate("CommunityNewsDetail/$encodedLink")
-                    }
-                )
-
-                NewsTab.VIDEO_REVIEWS -> VideoReviewsContent(viewModel = videoReviewsViewModel)
-            }
-        }
-    }
-}
-
-@Composable
-private fun NewsTabs(
-    selectedTab: NewsTab,
-    onTabSelected: (NewsTab) -> Unit
-) {
-    val tabs = listOf(NewsTab.NEWS, NewsTab.VIDEO_REVIEWS)
-    val selectedIndex = tabs.indexOf(selectedTab)
-
-    TabRow(
-        selectedTabIndex = selectedIndex,
-        containerColor = Color.Transparent,
-        contentColor = Color.White,
-        indicator = { tabPositions ->
-            if (selectedIndex >= 0) {
-                TabRowDefaults.Indicator(
-                    modifier = Modifier
-                        .tabIndicatorOffset(tabPositions[selectedIndex])
-                        .height(3.dp),
-                    color = MoviqColors.PurpleGradientStart
-                )
-            }
-        }
-    ) {
-        tabs.forEachIndexed { index, tab ->
-            Tab(
-                selected = index == selectedIndex,
-                onClick = { onTabSelected(tab) },
-                text = {
-                    Text(
-                        text = if (tab == NewsTab.NEWS) "News" else "Movie Reviews",
-                        fontWeight = if (index == selectedIndex) FontWeight.Bold else FontWeight.Normal
-                    )
+            NewsList(
+                articles = viewModel.articles,
+                isLoading = viewModel.isLoading,
+                errorMessage = viewModel.errorMessage,
+                onRetry = { viewModel.fetchArticles() },
+                onReadMore = { article ->
+                    val encodedLink = URLEncoder.encode(article.link, "UTF-8")
+                    navController.navigate("CommunityNewsDetail/$encodedLink")
                 }
             )
         }
@@ -662,6 +612,45 @@ private fun ArticleDetailContent(detail: tn.esprit.MOVIQ.services.CommunityArtic
                 lineHeight = 26.sp,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MovieReviewsScreen(
+    navController: NavController,
+    viewModel: VideoReviewsViewModel = viewModel()
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text("Movie Reviews", color = Color.White)
+                },
+                navigationIcon = {
+                    IconButton(onClick = { navController.popBackStack() }) {
+                        Icon(
+                            imageVector = Icons.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = Color.White
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent
+                )
+            )
+        },
+        containerColor = Color.Transparent
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(paddingValues)
+        ) {
+            VideoReviewsContent(viewModel = viewModel)
         }
     }
 }
