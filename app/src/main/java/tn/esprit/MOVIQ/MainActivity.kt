@@ -44,6 +44,7 @@ import tn.esprit.MOVIQ.utils.GoogleAuthHelper
 import tn.esprit.MOVIQ.Views.Community.CommunityFeedView
 import tn.esprit.MOVIQ.Views.Community.CommunityHubView
 import tn.esprit.MOVIQ.Views.Community.CommunityNewsScreen
+import tn.esprit.MOVIQ.Views.Community.MovieReviewsScreen
 import tn.esprit.MOVIQ.Views.Community.PostDetailView
 import tn.esprit.MOVIQ.Views.Community.QuoteDetectorScreen
 import tn.esprit.MOVIQ.Views.Community.SeriesRecapScreen
@@ -746,6 +747,12 @@ class MainActivity : ComponentActivity() {
                                 showTopBar = false
                                 showAnimatedBack = false
                                 CommunityNewsScreen(navController)
+                            }
+                            composable("MovieReviews") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                MovieReviewsScreen(navController)
                             }
                             composable("SeriesRecaps") {
                                 showBottomBar = false
