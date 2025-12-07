@@ -136,7 +136,7 @@ fun LocalMultiplayerSettingsScreen(
                 title = "Difficulty",
                 options = vm.difficulties,
                 selectedOption = vm.selectedDifficulty,
-                onOptionChange = { vm.selectedDifficulty = it }
+                onOptionChange = { option -> vm.selectedDifficulty = option }
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -146,7 +146,7 @@ fun LocalMultiplayerSettingsScreen(
                 title = "Category",
                 options = vm.categories,
                 selectedOption = vm.selectedCategory,
-                onOptionChange = { vm.selectedCategory = it }
+                onOptionChange = { option -> vm.selectedCategory = option }
             )
 
             Spacer(modifier = Modifier.weight(1f))

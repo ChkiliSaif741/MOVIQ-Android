@@ -146,7 +146,7 @@ fun EmojiMovieStartScreen(
                 title = "Difficulty",
                 options = difficulties,
                 selectedOption = selectedDifficulty,
-                onOptionChange = { selectedDifficulty = it }
+                onOptionChange = { option -> selectedDifficulty = option }
             )
 
 
@@ -158,7 +158,7 @@ fun EmojiMovieStartScreen(
                 title = "Category",
                 options = categories,
                 selectedOption = selectedCategory,
-                onOptionChange = { selectedCategory = it }
+                onOptionChange = { option -> selectedCategory = option }
             )
 
             Spacer(Modifier.height(25.dp))
