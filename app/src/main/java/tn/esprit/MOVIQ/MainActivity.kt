@@ -37,8 +37,20 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.ModelViews.AppViewModel
 import tn.esprit.MOVIQ.ModelViews.handleGoogleAuthCallback
+import tn.esprit.MOVIQ.Views.Community.CommunityArticleDetailScreen
+import tn.esprit.MOVIQ.services.AuthService
+import tn.esprit.MOVIQ.services.UserService
+import tn.esprit.MOVIQ.utils.GoogleAuthHelper
 import tn.esprit.MOVIQ.Views.Community.CommunityFeedView
+import tn.esprit.MOVIQ.Views.Community.CommunityHubView
+import tn.esprit.MOVIQ.Views.Community.CommunityNewsScreen
+import tn.esprit.MOVIQ.Views.Community.MovieReviewsScreen
 import tn.esprit.MOVIQ.Views.Community.PostDetailView
+import tn.esprit.MOVIQ.Views.Community.QuoteDetectorScreen
+import tn.esprit.MOVIQ.Views.Community.SeriesRecapScreen
+import tn.esprit.MOVIQ.Views.Community.AiCharacterHubScreen
+import tn.esprit.MOVIQ.Views.Community.AiCharacterChatScreen
+import tn.esprit.MOVIQ.Views.Community.AiCreateCharacterScreen
 import tn.esprit.MOVIQ.Views.DiscoverScreen
 import tn.esprit.MOVIQ.Views.EditProfileScreen
 import tn.esprit.MOVIQ.Views.ForgotPasswordScreen
@@ -72,16 +84,40 @@ import tn.esprit.MOVIQ.Views.solo.SoloQuizSummaryScreen
 import tn.esprit.MOVIQ.Views.games.ReplaySceneScreen
 import tn.esprit.MOVIQ.Views.games.UnscrambleTitleScreen
 import tn.esprit.MOVIQ.Views.visual.VisualQuizScreen
-import tn.esprit.MOVIQ.services.AuthService
-import tn.esprit.MOVIQ.services.UserService
-import tn.esprit.MOVIQ.ui.theme.PlanoraTheme
+import tn.esprit.MOVIQ.viewmodels.games.MiniGamesViewModel
+import tn.esprit.MOVIQ.Views.Recommendation.SuggestionScreen
+import tn.esprit.MOVIQ.Views.Recommendation.ChatbotScreen
+import tn.esprit.MOVIQ.Views.Recommendation.VisionScreen
+import tn.esprit.MOVIQ.Views.Recommendation.StatsScreen
+import tn.esprit.MOVIQ.Views.Recommendation.WatchlistScreen
+import tn.esprit.MOVIQ.Views.Recommendation.AIRouletteScreen
+import tn.esprit.MOVIQ.Views.Recommendation.AdvancedSearchScreen
+import tn.esprit.MOVIQ.Views.Recommendation.MovieDetailScreen
+import tn.esprit.MOVIQ.Views.Recommendation.ActorDetailScreen
+import tn.esprit.MOVIQ.Views.Recommendation.CinematicUniverseScreen
+import tn.esprit.MOVIQ.Views.Globe.GlobeScreen
+import tn.esprit.MOVIQ.Views.Roulette.RouletteEntryScreen
+import tn.esprit.MOVIQ.Views.Roulette.MovieRouletteScreen
+import tn.esprit.MOVIQ.Views.Roulette.RouletteSessionSummaryScreen
+import tn.esprit.MOVIQ.Views.Roulette.PreferenceProfileScreen
+import tn.esprit.MOVIQ.Views.CineEar.CineEarScreen
+import tn.esprit.MOVIQ.Views.CineTalk.CineTalkScreen
+import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
+import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
+import tn.esprit.MOVIQ.ModelViews.Recommendation.WatchlistViewModel
+import tn.esprit.MOVIQ.ModelViews.Recommendation.AdvancedSearchViewModel
+import tn.esprit.MOVIQ.ModelViews.Recommendation.CinematicUniverseViewModel
+import tn.esprit.MOVIQ.ModelViews.Roulette.RouletteViewModel
+import tn.esprit.MOVIQ.ViewModel.CineEarViewModel
+import tn.esprit.MOVIQ.ViewModel.CineTalkViewModel
+import tn.esprit.MOVIQ.ModelViews.MemeViewModel
+import tn.esprit.MOVIQ.Views.Community.ManualMemeEditorScreen
+import tn.esprit.MOVIQ.Views.Community.MemesScreen
+import tn.esprit.MOVIQ.Views.Community.WhatIfScreen
+
 import tn.esprit.MOVIQ.utils.CustomBottomNavigationBar
 import tn.esprit.MOVIQ.utils.CustomTopAppBar
-import tn.esprit.MOVIQ.utils.GoogleAuthHelper
-import tn.esprit.MOVIQ.utils.KtorConfig
-import tn.esprit.MOVIQ.utils.TokenManager
 import tn.esprit.MOVIQ.viewmodels.games.EmojiMovieGamePlayViewModel
-import tn.esprit.MOVIQ.viewmodels.games.LeaderboardViewModel
 import tn.esprit.MOVIQ.viewmodels.games.LocalMultiplayerViewModel
 
 class MainActivity : ComponentActivity() {
@@ -185,7 +221,6 @@ class MainActivity : ComponentActivity() {
                                     }
                                 )
                             }
-
                             composable("improvedOnboarding") {
                                 showBottomBar = false
                                 showTopBar = false
@@ -200,21 +235,18 @@ class MainActivity : ComponentActivity() {
                                     }
                                 )
                             }
-
                             composable("register") {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
                                 SignUpScreen(navController)
                             }
-
                             composable("forgot-password") {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
                                 ForgotPasswordScreen(navController)
                             }
-
                             composable(
                                 route = "verify-code/{contact}/{isEmail}",
                                 arguments = listOf(
@@ -225,26 +257,22 @@ class MainActivity : ComponentActivity() {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = true
-
                                 val contact = entry.arguments?.getString("contact") ?: ""
                                 val isEmail = entry.arguments?.getBoolean("isEmail") ?: true
                                 VerifyCodeScreen(navController, contact, isEmail)
                             }
-
                             composable("reset-password") {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
                                 ResetPasswordScreen(navController)
                             }
-
                             composable("login") {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
                                 LoginScreen(navController, appViewModel)
                             }
-
                             composable("googleAuth") {
                                 showBottomBar = false
                                 showTopBar = false
@@ -261,7 +289,12 @@ class MainActivity : ComponentActivity() {
                                 showBottomBar = true
                                 showTopBar = false
                                 showAnimatedBack = false
-                                HomeScreen(navController = navController)
+                                HomeScreen(
+                                    navController = navController,
+                                    onShowBottomBar = { shouldShow -> 
+                                        showBottomBar = shouldShow
+                                    }
+                                )
                             }
 
                             // ✅ Onboarding pages
@@ -272,7 +305,6 @@ class MainActivity : ComponentActivity() {
                                 val username = entry.arguments?.getString("username") ?: ""
                                 OnboardingScreen(navController, username, appViewModel)
                             }
-
                             composable(
                                 route = "welcome/{username}/{gender}/{date}/{bio}",
                                 arguments = listOf(
@@ -285,7 +317,6 @@ class MainActivity : ComponentActivity() {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
-
                                 val username = entry.arguments?.getString("username") ?: ""
                                 val gender = entry.arguments?.getString("gender") ?: ""
                                 val date = entry.arguments?.getString("date") ?: ""
@@ -302,30 +333,492 @@ class MainActivity : ComponentActivity() {
                                 showAnimatedBack = false
                                 ProfileScreen(navController, appViewModel)
                             }
+                            composable("followedActors") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                tn.esprit.MOVIQ.Views.Recommendation.FollowedActorsAndRumorsScreen(navController)
+                            }
+                            composable("savedRumors") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = true
+                                tn.esprit.MOVIQ.Views.Recommendation.SavedRumorsScreen(navController)
+                            }
+                            composable("rumorDetail/{rumorJson}") { backStackEntry ->
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = true
+                                val rumorJson = backStackEntry.arguments?.getString("rumorJson") ?: ""
+                                val rumor = try {
+                                    val decodedJson = java.net.URLDecoder.decode(rumorJson, "UTF-8")
+                                    com.google.gson.Gson().fromJson(decodedJson, tn.esprit.MOVIQ.Models.ActorRumor::class.java)
+                                } catch (e: Exception) {
+                                    null
+                                }
 
+                                if (rumor != null) {
+                                    tn.esprit.MOVIQ.Views.Recommendation.ActorRumorDetailScreen(
+                                        navController = navController,
+                                        rumor = rumor
+                                    )
+                                }
+                            }
                             composable("edit-profile") {
                                 showBottomBar = true
                                 showTopBar = false
                                 showAnimatedBack = false
                                 EditProfileScreen(navController, appViewModel)
                             }
-
-                            // ✅ Discover
                             composable("Discover") {
-                                showBottomBar = true
-                                showTopBar = false
-                                showAnimatedBack = false
-                                DiscoverScreen(navController)
+                            showBottomBar = true
+                            showTopBar = false
+                            showAnimatedBack = false
+                            DiscoverScreen(navController)
+                        }
+
+                        composable("suggestion") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val viewModel: RecommendationViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client, tokenManager)
+                            )
+                            SuggestionScreen(navController, viewModel)
+                        }
+
+                        composable("chatbot") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val viewModel: RecommendationViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client, tokenManager)
+                            )
+                            ChatbotScreen(navController, viewModel)
+                        }
+
+                        composable("vision") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val viewModel: VisionViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client)
+                            )
+                            VisionScreen(navController, viewModel)
+                        }
+
+                        composable("stats") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val viewModel: RecommendationViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client, tokenManager)
+                            )
+                            StatsScreen(navController, viewModel)
+                        }
+
+                        composable("watchlist") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            WatchlistScreen(navController)
+                        }
+
+                        composable("globe") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            GlobeScreen(
+                                onMovieSelected = { movieId ->
+                                    navController.navigate("movieDetail/$movieId")
+                                },
+                                onBack = {
+                                    navController.popBackStack()
+                                }
+                            )
+                        }
+
+                        composable("ai_roulette") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            AIRouletteScreen(
+                                context = context,
+                                onMovieSelected = { movie ->
+                                    navController.navigate("movieDetail/${movie.id}")
+                                }
+                            )
+                        }
+
+                        composable("roulette_entry") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            RouletteEntryScreen(
+                                onStartRoulette = {
+                                    navController.navigate("roulette")
+                                }
+                            )
+                        }
+
+                        composable("roulette") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val factory = remember { ViewModelFactory(KtorConfig.client, tokenManager) }
+                            val viewModel: RouletteViewModel = viewModel(factory = factory)
+                            var showSummary by remember { mutableStateOf(false) }
+                            var showPreferences by remember { mutableStateOf(false) }
+
+                            when {
+                                showPreferences -> {
+                                    PreferenceProfileScreen(
+                                        viewModel = viewModel,
+                                        onNavigateBack = {
+                                            showPreferences = false
+                                        }
+                                    )
+                                }
+                                showSummary -> {
+                                    RouletteSessionSummaryScreen(
+                                        viewModel = viewModel,
+                                        onContinue = {
+                                            showSummary = false
+                                        },
+                                        onViewSelection = {
+                                            showSummary = false
+                                            navController.navigate("watchlist")
+                                        },
+                                        onViewPreferences = {
+                                            showSummary = false
+                                            showPreferences = true
+                                        }
+                                    )
+                                }
+                                else -> {
+                                    MovieRouletteScreen(
+                                        onNavigateBack = {
+                                            navController.navigate("Discover") {
+                                                popUpTo("Discover") { inclusive = false }
+                                                launchSingleTop = true
+                                            }
+                                        },
+                                        onNavigateToDetails = { movieId: String ->
+                                            navController.navigate("movieDetail/$movieId")
+                                        },
+                                        httpClient = KtorConfig.client,
+                                        tokenManager = tokenManager,
+                                        viewModelFactory = factory,
+                                        onShowSummary = {
+                                            showSummary = true
+                                        },
+                                        onShowPreferences = {
+                                            showPreferences = true
+                                        }
+                                    )
+                                }
                             }
+                        }
+
+                        composable("cine_ear") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val viewModel: CineEarViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client)
+                            )
+                            CineEarScreen(viewModel, onNavigateBack = { navController.popBackStack() })
+                        }
+
+                        composable(
+                            route = "cine_talk?movieId={movieId}&movieTitle={movieTitle}",
+                            arguments = listOf(
+                                navArgument("movieId") {
+                                    type = NavType.StringType
+                                    nullable = true
+                                    defaultValue = null
+                                },
+                                navArgument("movieTitle") {
+                                    type = NavType.StringType
+                                    nullable = true
+                                    defaultValue = null
+                                }
+                            )
+                        ) { backStackEntry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val movieId = backStackEntry.arguments?.getString("movieId")
+                            val movieTitle = backStackEntry.arguments?.getString("movieTitle")
+
+                            val factoryKey = movieId ?: "default"
+                            val factory = remember(factoryKey) {
+                                ViewModelFactory(KtorConfig.client, tokenManager, movieId, movieTitle)
+                            }
+                            val viewModel: CineTalkViewModel = viewModel(
+                                factory = factory,
+                                key = factoryKey
+                            )
+
+                            CineTalkScreen(
+                                viewModel = viewModel,
+                                onNavigateBack = { navController.popBackStack() }
+                            )
+                        }
+
+                        composable("advanced_search") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val viewModel: AdvancedSearchViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client)
+                            )
+                            AdvancedSearchScreen(navController, viewModel)
+                        }
+
+                        composable("movieDetail/{movieId}") { backStackEntry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val movieId = backStackEntry.arguments?.getString("movieId") ?: ""
+                            val viewModel: RecommendationViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client, tokenManager)
+                            )
+                            MovieDetailScreen(
+                                navController = navController,
+                                movieId = movieId,
+                                viewModel = viewModel,
+                                onChatClick = { mId, mTitle ->
+                                    val encodedTitle = java.net.URLEncoder.encode(mTitle, "UTF-8")
+                                    navController.navigate("cine_talk?movieId=$mId&movieTitle=$encodedTitle")
+                                }
+                            )
+                        }
+
+                        composable(
+                            route = "actorDetail/{actorId}/{actorName}/{actorCharacter}/{actorProfilePath}",
+                            arguments = listOf(
+                                navArgument("actorId") { type = NavType.IntType },
+                                navArgument("actorName") { type = NavType.StringType },
+                                navArgument("actorCharacter") { type = NavType.StringType },
+                                navArgument("actorProfilePath") {
+                                    type = NavType.StringType
+                                    nullable = true
+                                    defaultValue = null
+                                }
+                            )
+                        ) { backStackEntry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val actorId = backStackEntry.arguments?.getInt("actorId") ?: 0
+                            val actorName = java.net.URLDecoder.decode(
+                                backStackEntry.arguments?.getString("actorName") ?: "", "UTF-8"
+                            )
+                            val actorCharacter = java.net.URLDecoder.decode(
+                                backStackEntry.arguments?.getString("actorCharacter") ?: "", "UTF-8"
+                            )
+                            val actorProfilePath = backStackEntry.arguments?.getString("actorProfilePath")?.let {
+                                java.net.URLDecoder.decode(it, "UTF-8")
+                            }
+
+                            val actor = tn.esprit.MOVIQ.Models.CastMember(
+                                id = actorId,
+                                name = actorName,
+                                character = actorCharacter,
+                                profilePath = actorProfilePath
+                            )
+
+                            ActorDetailScreen(
+                                navController = navController,
+                                actor = actor
+                            )
+                        }
+
+                        composable(
+                            route = "cinematic_universe/company/{companyId}",
+                            arguments = listOf(
+                                navArgument("companyId") { type = NavType.IntType }
+                            )
+                        ) { backStackEntry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val companyId = backStackEntry.arguments?.getInt("companyId")
+                            val viewModel: CinematicUniverseViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client)
+                            )
+                            CinematicUniverseScreen(
+                                navController = navController,
+                                companyId = companyId,
+                                viewModel = viewModel
+                            )
+                        }
+
+                        composable(
+                            route = "cinematic_universe/writer/{writerId}",
+                            arguments = listOf(
+                                navArgument("writerId") { type = NavType.IntType }
+                            )
+                        ) { backStackEntry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val writerId = backStackEntry.arguments?.getInt("writerId")
+                            val viewModel: CinematicUniverseViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client)
+                            )
+                            CinematicUniverseScreen(
+                                navController = navController,
+                                writerId = writerId,
+                                viewModel = viewModel
+                            )
+                        }
+
+                        composable(
+                            route = "cinematic_universe/cousins/{movieId}",
+                            arguments = listOf(
+                                navArgument("movieId") { type = NavType.StringType }
+                            )
+                        ) { backStackEntry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val movieId = backStackEntry.arguments?.getString("movieId") ?: ""
+                            val viewModel: CinematicUniverseViewModel = viewModel(
+                                factory = ViewModelFactory(KtorConfig.client)
+                            )
+                            CinematicUniverseScreen(
+                                navController = navController,
+                                movieId = movieId,
+                                viewModel = viewModel
+                            )
+                        }
+                        composable("events") {
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = false
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
+                            val viewModel: tn.esprit.MOVIQ.ModelViews.Events.EventsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                                factory = ViewModelFactory(KtorConfig.client, tokenManager)
+                            )
+                            tn.esprit.MOVIQ.Views.Events.EventsListScreen(navController, viewModel)
+                        }
+                        composable(
+                            route = "event_detail/{eventId}",
+                            arguments = listOf(navArgument("eventId") { type = NavType.StringType })
+                        ) { entry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val eventId = entry.arguments?.getString("eventId") ?: ""
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
+                            val viewModel: tn.esprit.MOVIQ.ModelViews.Events.EventsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                                factory = ViewModelFactory(KtorConfig.client, tokenManager)
+                            )
+                            tn.esprit.MOVIQ.Views.Events.EventDetailScreen(eventId, navController, viewModel)
+                        }
+                        composable(
+                            route = "event_leaderboard/{eventId}",
+                            arguments = listOf(navArgument("eventId") { type = NavType.StringType })
+                        ) { entry ->
+                            showBottomBar = false
+                            showTopBar = false
+                            showAnimatedBack = true
+                            val eventId = entry.arguments?.getString("eventId") ?: ""
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
+                            val viewModel: tn.esprit.MOVIQ.ModelViews.Events.EventsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                                factory = ViewModelFactory(KtorConfig.client, tokenManager)
+                            )
+                            tn.esprit.MOVIQ.Views.Events.EventLeaderboardScreen(eventId, navController, viewModel)
+                        }
 
                             // ✅ Community
                             composable("Community") {
                                 showBottomBar = true
                                 showTopBar = false
                                 showAnimatedBack = false
+                                CommunityHubView(navController)
+                            }
+                            composable("CommunityFeed") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
                                 CommunityFeedView(navController)
                             }
-
+                            composable("CommunityNews") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                CommunityNewsScreen(navController)
+                            }
+                            composable("MovieReviews") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                MovieReviewsScreen(navController)
+                            }
+                            composable("SeriesRecaps") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                SeriesRecapScreen(navController)
+                            }
+                            composable("QuoteDetector") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                QuoteDetectorScreen(navController)
+                            }
+                            composable("AiCharacterHub") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                AiCharacterHubScreen(navController)
+                            }
+                            composable("WhatIf") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                WhatIfScreen(navController)
+                            }
+                            composable("Memes") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                MemesScreen(navController)
+                            }
+                            composable(
+                                route = "AiCharacterChat/{characterId}",
+                                arguments = listOf(navArgument("characterId") { type = NavType.StringType })
+                            ) { entry ->
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                val characterId = entry.arguments?.getString("characterId") ?: ""
+                                AiCharacterChatScreen(navController, characterId)
+                            }
+                            composable("CreateAiCharacter") {
+                                showBottomBar = true
+                                showTopBar = false
+                                showAnimatedBack = false
+                                AiCreateCharacterScreen(navController)
+                            }
+                            composable(
+                                route = "CommunityNewsDetail/{link}",
+                                arguments = listOf(navArgument("link") { type = NavType.StringType })
+                            ) { entry ->
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                                val encodedLink = entry.arguments?.getString("link") ?: ""
+                                val articleLink = java.net.URLDecoder.decode(encodedLink, "UTF-8")
+                                CommunityArticleDetailScreen(navController, articleLink)
+                            }
                             composable(
                                 route = "post/{postId}",
                                 arguments = listOf(navArgument("postId") { type = NavType.StringType })
@@ -396,7 +889,6 @@ class MainActivity : ComponentActivity() {
                                     navArgument("category") { type = NavType.StringType }
                                 )
                             ) { backStackEntry ->
-
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
@@ -495,6 +987,11 @@ class MainActivity : ComponentActivity() {
 
 
 
+                            // 🎯 VISUAL QUIZ
+                            composable("visualQuiz") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
 
 
                             // 🎯 VISUAL QUIZ

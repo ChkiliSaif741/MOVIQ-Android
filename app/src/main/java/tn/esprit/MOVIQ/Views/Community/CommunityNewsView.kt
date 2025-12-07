@@ -2,13 +2,28 @@ package tn.esprit.MOVIQ.Views.Community
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.Composable
@@ -19,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -42,14 +58,13 @@ import tn.esprit.MOVIQ.Views.Community.Components.YouTubeVideoCard
 @Composable
 fun CommunityNewsScreen(
     navController: NavController,
-    viewModel: CommunityNewsViewModel = viewModel(),
-    videoReviewsViewModel: VideoReviewsViewModel = viewModel()
+    viewModel: CommunityNewsViewModel = viewModel()
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Text("Community Hub", color = Color.White)
+                    Text("News", color = Color.White)
                 },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
@@ -73,63 +88,14 @@ fun CommunityNewsScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .padding(paddingValues)
         ) {
-            NewsTabs(
-                selectedTab = viewModel.selectedTab,
-                onTabSelected = { viewModel.selectTab(it) }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            when (viewModel.selectedTab) {
-                NewsTab.NEWS -> NewsList(
-                    articles = viewModel.articles,
-                    isLoading = viewModel.isLoading,
-                    errorMessage = viewModel.errorMessage,
-                    onRetry = { viewModel.fetchArticles() },
-                    onReadMore = { article ->
-                        val encodedLink = URLEncoder.encode(article.link, "UTF-8")
-                        navController.navigate("CommunityNewsDetail/$encodedLink")
-                    }
-                )
-
-                NewsTab.VIDEO_REVIEWS -> VideoReviewsContent(viewModel = videoReviewsViewModel)
-            }
-        }
-    }
-}
-
-@Composable
-private fun NewsTabs(
-    selectedTab: NewsTab,
-    onTabSelected: (NewsTab) -> Unit
-) {
-    val tabs = listOf(NewsTab.NEWS, NewsTab.VIDEO_REVIEWS)
-    val selectedIndex = tabs.indexOf(selectedTab)
-
-    TabRow(
-        selectedTabIndex = selectedIndex,
-        containerColor = Color.Transparent,
-        contentColor = Color.White,
-        indicator = { tabPositions ->
-            if (selectedIndex >= 0) {
-                TabRowDefaults.Indicator(
-                    modifier = Modifier
-                        .tabIndicatorOffset(tabPositions[selectedIndex])
-                        .height(3.dp),
-                    color = MoviqColors.PurpleGradientStart
-                )
-            }
-        }
-    ) {
-        tabs.forEachIndexed { index, tab ->
-            Tab(
-                selected = index == selectedIndex,
-                onClick = { onTabSelected(tab) },
-                text = {
-                    Text(
-                        text = if (tab == NewsTab.NEWS) "News" else "Movie Reviews",
-                        fontWeight = if (index == selectedIndex) FontWeight.Bold else FontWeight.Normal
-                    )
+            NewsList(
+                articles = viewModel.articles,
+                isLoading = viewModel.isLoading,
+                errorMessage = viewModel.errorMessage,
+                onRetry = { viewModel.fetchArticles() },
+                onReadMore = { article ->
+                    val encodedLink = URLEncoder.encode(article.link, "UTF-8")
+                    navController.navigate("CommunityNewsDetail/$encodedLink")
                 }
             )
         }
@@ -217,15 +183,33 @@ private fun ArticleCard(
             )
             .padding(16.dp)
     ) {
-        AsyncImage(
-            model = article.image,
-            contentDescription = article.title,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp)
-                .clip(RoundedCornerShape(18.dp)),
-            contentScale = ContentScale.Crop
-        )
+        if (article.image != null) {
+            AsyncImage(
+                model = article.image,
+                contentDescription = article.title,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
+                    .clip(RoundedCornerShape(18.dp)),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color.White.copy(alpha = 0.1f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Movie,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.5f),
+                    modifier = Modifier.size(48.dp)
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -281,23 +265,95 @@ private fun VideoReviewsContent(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        OutlinedTextField(
-            value = viewModel.movieName,
-            onValueChange = { viewModel.updateMovieName(it) },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Search movie title…") },
-            singleLine = true,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MoviqColors.PurpleGradientStart,
-                unfocusedBorderColor = Color.White.copy(alpha = 0.4f),
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                cursorColor = MoviqColors.PurpleGradientStart,
-                focusedContainerColor = Color.White.copy(alpha = 0.08f),
-                unfocusedContainerColor = Color.White.copy(alpha = 0.08f)
+        Box(modifier = Modifier.zIndex(1f)) {
+            OutlinedTextField(
+                value = viewModel.movieName,
+                onValueChange = { viewModel.updateMovieName(it) },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Search movie title…") },
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MoviqColors.PurpleGradientStart,
+                    unfocusedBorderColor = Color.White.copy(alpha = 0.4f),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    cursorColor = MoviqColors.PurpleGradientStart,
+                    focusedContainerColor = Color.White.copy(alpha = 0.08f),
+                    unfocusedContainerColor = Color.White.copy(alpha = 0.08f)
+                ),
+                trailingIcon = {
+                    if (viewModel.movieName.isNotEmpty()) {
+                        IconButton(onClick = { viewModel.updateMovieName("") }) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Clear",
+                                tint = Color.White.copy(alpha = 0.5f)
+                            )
+                        }
+                    }
+                }
             )
-        )
 
+            if (viewModel.movieSearchResults.isNotEmpty()) {
+                androidx.compose.material3.Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 56.dp)
+                        .heightIn(max = 250.dp),
+                    shape = RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp),
+                    color = Color(0xFF2A2A2A),
+                    shadowElevation = 8.dp
+                ) {
+                    LazyColumn {
+                        items(viewModel.movieSearchResults) { movie ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { viewModel.selectMovie(movie) }
+                                    .padding(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (!movie.poster.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = movie.poster,
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .width(40.dp)
+                                            .height(60.dp)
+                                            .clip(RoundedCornerShape(4.dp)),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(40.dp)
+                                            .height(60.dp)
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(Color.Gray.copy(alpha = 0.3f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("🎬", fontSize = 20.sp)
+                                    }
+                                }
+                                
+                                Column {
+                                    Text(
+                                        text = movie.name,
+                                        color = Color.White,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
+                            if (movie != viewModel.movieSearchResults.last()) {
+                                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         Button(
             onClick = { viewModel.search() },
@@ -443,61 +499,158 @@ private fun ArticleDetailContent(detail: tn.esprit.MOVIQ.services.CommunityArtic
     val paragraphs = remember(detail.content) {
         detail.content.split("\n\n").filter { it.isNotBlank() }
     }
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        item {
-            Text(
-                text = detail.title,
-                color = Color.White,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
+    
+    // Use first content image as header if available
+    val headerImage = detail.contentImages.firstOrNull()
 
-        if (!detail.subheadline.isNullOrBlank()) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 24.dp)
+    ) {
+        // Header Image
+        if (headerImage != null) {
             item {
-                Text(
-                    text = detail.subheadline,
-                    color = Color.White.copy(alpha = 0.8f),
-                    fontSize = 16.sp
+                AsyncImage(
+                    model = headerImage,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(280.dp),
+                    contentScale = ContentScale.Crop
                 )
             }
         }
 
-        if (!detail.author.isNullOrBlank() || !detail.publishDate.isNullOrBlank()) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    detail.author?.let { author ->
-                        Text(
-                            text = "By $author",
-                            color = Color.White.copy(alpha = 0.8f),
-                            fontSize = 14.sp
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = if (headerImage != null) 20.dp else 20.dp)
+            ) {
+                Text(
+                    text = detail.title,
+                    color = Color.White,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 34.sp
+                )
+
+                if (!detail.subheadline.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = detail.subheadline,
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 18.sp,
+                        lineHeight = 24.sp
+                    )
+                }
+                
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Author Row
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (!detail.authorAvatar.isNullOrBlank()) {
+                        AsyncImage(
+                            model = detail.authorAvatar,
+                            contentDescription = detail.author,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape),
+                            contentScale = ContentScale.Crop
                         )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(Color.White.copy(alpha = 0.2f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Person,
+                                contentDescription = null,
+                                tint = Color.White.copy(alpha = 0.7f)
+                            )
+                        }
                     }
-                    detail.publishDate?.let { date ->
-                        Text(
-                            text = date,
-                            color = Color.White.copy(alpha = 0.6f),
-                            fontSize = 12.sp
-                        )
+                    
+                    Spacer(modifier = Modifier.width(12.dp))
+                    
+                    Column {
+                        if (!detail.author.isNullOrBlank()) {
+                            Text(
+                                text = detail.author,
+                                color = Color.White,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        val date = detail.publishDateFormatted ?: detail.publishDate
+                        if (!date.isNullOrBlank()) {
+                            Text(
+                                text = date,
+                                color = Color.White.copy(alpha = 0.6f),
+                                fontSize = 12.sp
+                            )
+                        }
                     }
                 }
+                
+                Spacer(modifier = Modifier.height(24.dp))
+                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+                Spacer(modifier = Modifier.height(24.dp))
             }
         }
 
+        // Content - just paragraphs, no interspersed images
         items(paragraphs) { paragraph ->
             Text(
                 text = paragraph.trim(),
-                color = Color.White,
-                fontSize = 15.sp,
-                lineHeight = 20.sp
+                color = Color.White.copy(alpha = 0.9f),
+                fontSize = 17.sp,
+                lineHeight = 26.sp,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
             )
         }
+    }
+}
 
-        item { Spacer(modifier = Modifier.height(24.dp)) }
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MovieReviewsScreen(
+    navController: NavController,
+    viewModel: VideoReviewsViewModel = viewModel()
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text("Movie Reviews", color = Color.White)
+                },
+                navigationIcon = {
+                    IconButton(onClick = { navController.popBackStack() }) {
+                        Icon(
+                            imageVector = Icons.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = Color.White
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent
+                )
+            )
+        },
+        containerColor = Color.Transparent
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(paddingValues)
+        ) {
+            VideoReviewsContent(viewModel = viewModel)
+        }
     }
 }

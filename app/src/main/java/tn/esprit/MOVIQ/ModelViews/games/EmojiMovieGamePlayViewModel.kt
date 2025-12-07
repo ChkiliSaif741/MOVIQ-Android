@@ -1,7 +1,14 @@
 package tn.esprit.MOVIQ.viewmodels.games
 
-import androidx.compose.runtime.getValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
+import tn.esprit.MOVIQ.services.games.EmojiMovieApi
+import tn.esprit.MOVIQ.services.games.EmojiPuzzleDto
+import tn.esprit.MOVIQ.services.games.ValidationResponseDto
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -43,11 +50,11 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
     var questions by mutableStateOf<List<EmojiMovieQuestion>>(emptyList())
         private set
 
-    var currentIndex by mutableStateOf(0)
+    var questions = mutableListOf<EmojiPuzzleDto>()
         private set
 
+    var currentIndex by mutableStateOf(0)
     var userAnswer by mutableStateOf("")
-        private set
 
     var score by mutableStateOf(0)
         private set
@@ -63,19 +70,12 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
         private set
 
     var isAnswerSubmitted by mutableStateOf(false)
-        private set
 
     var lastAnswerCorrect by mutableStateOf<Boolean?>(null)
-        private set
-
-    var showSummary by mutableStateOf(false)
-        private set
-
     var showConfetti by mutableStateOf(false)
-        private set
 
-    var results by mutableStateOf<List<EmojiMovieAnswerResult>>(emptyList())
-        private set
+    var score by mutableStateOf(0)
+    var showSummary by mutableStateOf(false)
 
     // Timer state
     var timeRemaining by mutableStateOf(30)
@@ -178,6 +178,9 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
         userAnswer = input
     }
 
+    // ------------------------------------
+    // VALIDATE USER ANSWER
+    // ------------------------------------
     fun submitAnswer() {
         if (userAnswer.isBlank() || isAnswerSubmitted || isCheckingAnswer) return
 
@@ -237,15 +240,7 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
         }
     }
 
-    private fun normalize(v: String) = v.trim().lowercase()
 
-    private fun triggerConfetti() {
-        showConfetti = true
-    }
-
-    fun clearConfetti() {
-        showConfetti = false
-    }
 
     fun nextRound(totalRounds: Int) {
         timerJob?.cancel()
@@ -335,3 +330,9 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
         return total.toInt()
     }
 }
+
+data class EmojiMovieAnswerResult(
+    val question: EmojiPuzzleDto,
+    val userAnswer: String,
+    val isCorrect: Boolean
+)

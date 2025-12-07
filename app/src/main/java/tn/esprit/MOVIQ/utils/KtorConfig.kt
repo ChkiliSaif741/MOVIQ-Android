@@ -15,10 +15,16 @@ import io.ktor.http.*
 import io.ktor.serialization.gson.*
 import kotlinx.coroutines.runBlocking
 import tn.esprit.MOVIQ.Models.TokenResponse
+import tn.esprit.MOVIQ.Models.SwipeAction
+import tn.esprit.MOVIQ.Models.EventStatus
+import tn.esprit.MOVIQ.Models.EventType
 import com.google.gson.GsonBuilder
+import com.google.gson.TypeAdapter
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonWriter
 
 object KtorConfig {
-    const val BASE_URL = "http://172.18.6.197:3000"
+    const val BASE_URL = "http://192.168.1.151:3000"
     var tokenManager: TokenManager? = null
 
     fun initialize(context: Context) {
@@ -30,6 +36,79 @@ object KtorConfig {
             gson {
                 serializeNulls()
                 setObjectToNumberStrategy(com.google.gson.ToNumberPolicy.LONG_OR_DOUBLE)
+                // TypeAdapter personnalisé pour SwipeAction pour utiliser la valeur au lieu du nom
+                registerTypeAdapter(SwipeAction::class.java, object : TypeAdapter<SwipeAction>() {
+                    override fun write(out: JsonWriter, value: SwipeAction?) {
+                        if (value == null) {
+                            out.nullValue()
+                        } else {
+                            out.value(value.value) // Utiliser la valeur (minuscule) au lieu du nom
+                        }
+                    }
+                    
+                    override fun read(`in`: JsonReader): SwipeAction? {
+                        val value = `in`.nextString()
+                        return SwipeAction.values().find { it.value == value }
+                    }
+                })
+                
+                // TypeAdapter pour EventStatus - mapper les valeurs françaises
+                registerTypeAdapter(EventStatus::class.java, object : TypeAdapter<EventStatus>() {
+                    override fun write(out: JsonWriter, value: EventStatus?) {
+                        if (value == null) {
+                            out.nullValue()
+                        } else {
+                            val frenchValue = when (value) {
+                                EventStatus.UPCOMING -> "À venir"
+                                EventStatus.ONGOING -> "En cours"
+                                EventStatus.FINISHED -> "Terminé"
+                            }
+                            out.value(frenchValue)
+                        }
+                    }
+                    
+                    override fun read(`in`: JsonReader): EventStatus? {
+                        val value = `in`.nextString()
+                        return when (value) {
+                            "À venir" -> EventStatus.UPCOMING
+                            "En cours" -> EventStatus.ONGOING
+                            "Terminé" -> EventStatus.FINISHED
+                            else -> null
+                        }
+                    }
+                })
+                
+                // TypeAdapter pour EventType - mapper les valeurs françaises
+                registerTypeAdapter(EventType::class.java, object : TypeAdapter<EventType>() {
+                    override fun write(out: JsonWriter, value: EventType?) {
+                        if (value == null) {
+                            out.nullValue()
+                        } else {
+                            val frenchValue = when (value) {
+                                EventType.OSCARS -> "Oscars"
+                                EventType.GOLDEN_GLOBES -> "Golden Globes"
+                                EventType.CESAR -> "César"
+                                EventType.CANNES -> "Festival de Cannes"
+                                EventType.VENICE -> "Mostra de Venise"
+                                EventType.BERLIN -> "Berlinale"
+                            }
+                            out.value(frenchValue)
+                        }
+                    }
+                    
+                    override fun read(`in`: JsonReader): EventType? {
+                        val value = `in`.nextString()
+                        return when (value) {
+                            "Oscars" -> EventType.OSCARS
+                            "Golden Globes" -> EventType.GOLDEN_GLOBES
+                            "César" -> EventType.CESAR
+                            "Festival de Cannes" -> EventType.CANNES
+                            "Mostra de Venise" -> EventType.VENICE
+                            "Berlinale" -> EventType.BERLIN
+                            else -> null
+                        }
+                    }
+                })
             }
         }
 

@@ -28,12 +28,16 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import tn.esprit.MOVIQ.ui.theme.MoviqColors
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+
 @Composable
 fun CommunityHubView(navController: NavController) {
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
@@ -89,6 +93,7 @@ fun CommunityHubView(navController: NavController) {
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Row 1: Feed and Memes
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -109,29 +114,30 @@ fun CommunityHubView(navController: NavController) {
                 }
 
                 CommunityHubCard(
-                    icon = Icons.Filled.Message,
-                    title = "Community Chat",
-                    subtitle = "Discuss movies",
+                    icon = Icons.Outlined.AutoAwesome,
+                    title = "Memes",
+                    subtitle = "AI memes from your shows",
                     gradient = Brush.linearGradient(
                         colors = listOf(
-                            Color(0xFFFF006E),
-                            Color(0xFFC0008B)
+                            Color(0xFF8B5CF6),
+                            Color(0xFFEC4899)
                         )
                     ),
                     modifier = Modifier.weight(1f)
                 ) {
-                    // TODO: Navigate to community chat when available
+                    navController.navigate("Memes")
                 }
             }
 
+            // Row 2: AI Characters and What If
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 CommunityHubCard(
                     icon = Icons.Outlined.AutoAwesome,
-                    title = "AI Assistant",
-                    subtitle = "Get recommendations",
+                    title = "AI Characters",
+                    subtitle = "Chat with your heroes",
                     gradient = Brush.linearGradient(
                         colors = listOf(
                             Color(0xFF8B5CF6),
@@ -140,12 +146,33 @@ fun CommunityHubView(navController: NavController) {
                     ),
                     modifier = Modifier.weight(1f)
                 ) {
-                    // TODO: Navigate to AI assistant when available
+                    navController.navigate("AiCharacterHub")
                 }
 
                 CommunityHubCard(
+                    icon = Icons.Outlined.AutoAwesome,
+                    title = "What If?",
+                    subtitle = "Explore alternate realities",
+                    gradient = Brush.linearGradient(
+                        colors = listOf(
+                            Color(0xFFA259FF),
+                            Color(0xFFFF006E)
+                        )
+                    ),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    navController.navigate("WhatIf")
+                }
+            }
+
+            // Row 3: News and Quote Detector
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                CommunityHubCard(
                     icon = Icons.Filled.Newspaper,
-                    title = "News & Reviews",
+                    title = "News",
                     subtitle = "Latest updates",
                     gradient = Brush.linearGradient(
                         colors = listOf(
@@ -157,8 +184,24 @@ fun CommunityHubView(navController: NavController) {
                 ) {
                     navController.navigate("CommunityNews")
                 }
+
+                CommunityHubCard(
+                    icon = Icons.Filled.Textsms,
+                    title = "Quote Detector",
+                    subtitle = "Find scene quotes",
+                    gradient = Brush.linearGradient(
+                        colors = listOf(
+                            Color(0xFF10B981),
+                            Color(0xFF059669)
+                        )
+                    ),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    navController.navigate("QuoteDetector")
+                }
             }
 
+            // Row 4: Series Recaps and Movie Reviews
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -179,19 +222,18 @@ fun CommunityHubView(navController: NavController) {
                 }
 
                 CommunityHubCard(
-                    icon = Icons.Filled.Textsms,
-                    title = "Quote Detector",
-                    subtitle = "Find scene quotes",
+                    icon = Icons.Filled.PlayCircleFilled,
+                    title = "Movie Reviews",
+                    subtitle = "Curated video reviews",
                     gradient = Brush.linearGradient(
                         colors = listOf(
-                            Color(0xFF10B981),
-                            Color(0xFF059669)
+                            Color(0xFFFF006E),
+                            Color(0xFFC0008B)
                         )
                     ),
                     modifier = Modifier.weight(1f)
                 ) {
-                    // TODO: Navigate to quote detector when available
-                    navController.navigate("QuoteDetector")
+                    navController.navigate("MovieReviews")
                 }
             }
 
