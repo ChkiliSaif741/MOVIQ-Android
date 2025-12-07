@@ -24,7 +24,7 @@ import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonWriter
 
 object KtorConfig {
-    const val BASE_URL = "http://192.168.1.15:3000"
+    const val BASE_URL = "http://192.168.1.151:3000"
     var tokenManager: TokenManager? = null
 
     fun initialize(context: Context) {

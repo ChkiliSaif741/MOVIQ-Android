@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -126,7 +127,25 @@ val NormalizedTextItemSaver = Saver<NormalizedTextItem, Map<String, Any>>(
 // MAIN COMPOSABLE - Production-Ready Meme Editor
 // ============================================================================
 
-@OptIn(ExperimentalMaterial3Api::class)
+// Helper to calculate image rectangle based on aspect ratio
+fun computeImageRect(canvasSize: IntSize, imageAspect: Float): Rect {
+    if (canvasSize.width <= 0 || canvasSize.height <= 0) return Rect.Zero
+    
+    val canvasAspect = canvasSize.width.toFloat() / canvasSize.height.toFloat()
+    
+    return if (imageAspect > canvasAspect) {
+        // Image wider than canvas - fit width, letterbox top/bottom
+        val height = canvasSize.width / imageAspect
+        val top = (canvasSize.height - height) / 2
+        Rect(0f, top, canvasSize.width.toFloat(), top + height)
+    } else {
+        // Image taller than canvas - fit height, pillarbox left/right
+        val width = canvasSize.height * imageAspect
+        val left = (canvasSize.width - width) / 2
+        Rect(left, 0f, left + width, canvasSize.height.toFloat())
+    }
+}
+
 @Composable
 fun ManualMemeEditorScreen(
     navController: NavController,
@@ -147,8 +166,17 @@ fun ManualMemeEditorScreen(
     var isSaving by remember { mutableStateOf(false) }
     
     // Canvas and image geometry
+    // Canvas and image geometry
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    var imageAspectRatio by remember { mutableStateOf(1f) }
     var imageRect by remember { mutableStateOf(Rect.Zero) }
+
+    // Update imageRect whenever canvas or aspect ratio changes
+    LaunchedEffect(canvasSize, imageAspectRatio) {
+        if (canvasSize.width > 0 && canvasSize.height > 0 && imageAspectRatio > 0) {
+            imageRect = computeImageRect(canvasSize, imageAspectRatio)
+        }
+    }
     
     // Colors
     val accentColor = Color(0xFF00FFFF)
@@ -174,23 +202,7 @@ fun ManualMemeEditorScreen(
         )
     }
     
-    fun calculateImageRect(canvasSize: IntSize, imageAspect: Float): Rect {
-        if (canvasSize.width <= 0 || canvasSize.height <= 0) return Rect.Zero
-        
-        val canvasAspect = canvasSize.width.toFloat() / canvasSize.height.toFloat()
-        
-        return if (imageAspect > canvasAspect) {
-            // Image wider than canvas - fit width, letterbox top/bottom
-            val height = canvasSize.width / imageAspect
-            val top = (canvasSize.height - height) / 2
-            Rect(0f, top, canvasSize.width.toFloat(), top + height)
-        } else {
-            // Image taller than canvas - fit height, pillarbox left/right
-            val width = canvasSize.height * imageAspect
-            val left = (canvasSize.width - width) / 2
-            Rect(left, 0f, left + width, canvasSize.height.toFloat())
-        }
-    }
+
     
     // ========================================================================
     // HELPER FUNCTIONS
@@ -310,9 +322,9 @@ fun ManualMemeEditorScreen(
                     canvas.rotate(item.rotation)
                     
                     // Draw stroke then fill - use 0f for y to center properly
-                    val textBounds = android.graphics.Rect()
-                    textPaint.getTextBounds(item.text, 0, item.text.length, textBounds)
-                    val yOffset = textBounds.height() / 2f - textBounds.bottom
+                    // Use FontMetrics for better vertical centering
+                    val fontMetrics = textPaint.fontMetrics
+                    val yOffset = -(fontMetrics.descent + fontMetrics.ascent) / 2f
                     
                     canvas.drawText(item.text, 0f, yOffset, strokePaint)
                     canvas.drawText(item.text, 0f, yOffset, textPaint)
@@ -421,8 +433,7 @@ fun ManualMemeEditorScreen(
                                 it.intrinsicWidth.toFloat() to it.intrinsicHeight.toFloat()
                             }
                             if (intrinsicSize.first > 0 && intrinsicSize.second > 0) {
-                                val aspect = intrinsicSize.first / intrinsicSize.second
-                                imageRect = calculateImageRect(canvasSize, aspect)
+                                imageAspectRatio = intrinsicSize.first / intrinsicSize.second
                             }
                         }
                     ),
@@ -616,7 +627,15 @@ private fun DraggableTextItem(
                 x = with(density) { (pixelX + dragOffsetX).toDp() },
                 y = with(density) { (pixelY + dragOffsetY).toDp() }
             )
-            .offset(x = (-75).dp, y = (-25).dp) // Center the text
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                layout(placeable.width, placeable.height) {
+                    // Center the item at (0,0) relative to the offset position
+                    // The offset modifier above places top-left at (pixelX, pixelY)
+                    // We shift by -width/2, -height/2 to make (pixelX, pixelY) the center
+                    placeable.placeRelative(-placeable.width / 2, -placeable.height / 2)
+                }
+            }
             .graphicsLayer(
                 rotationZ = item.rotation
             )
