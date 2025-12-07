@@ -58,6 +58,7 @@ import tn.esprit.MOVIQ.ModelViews.MemeViewModel
 import tn.esprit.MOVIQ.Models.Meme
 import tn.esprit.MOVIQ.Models.MemeTemplate
 import tn.esprit.MOVIQ.Models.TmdbContent
+import tn.esprit.MOVIQ.ui.theme.MoviqColors
 import java.io.File
 import java.io.FileOutputStream
 
@@ -103,18 +104,38 @@ fun MemesScreen(
 
     LaunchedEffect(generateState) {
         if (generateState is MemeGenerateState.Success) {
-            // Show the created meme in fullscreen viewer
-            expandedMeme = (generateState as MemeGenerateState.Success).meme
-            // Prepend new meme to myMemes list instead of full reload
-            viewModel.prependNewMeme((generateState as MemeGenerateState.Success).meme)
+            val meme = (generateState as MemeGenerateState.Success).meme
+            
+            // Only show fullscreen for AI memes
+            if (meme.creationMethod == "ai") {
+                expandedMeme = meme
+            }
+            
+            // Prepend new meme to myMemes list
+            viewModel.prependNewMeme(meme)
             viewModel.resetGenerateState()
         }
     }
 
+    // Force refresh when screen resumes (fixes manual creation reload)
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                 viewModel.loadMyMemes(refresh = true)
+                 viewModel.loadCommunityMemes(refresh = true)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MemeColors.DarkBackground)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Top Bar
@@ -361,16 +382,8 @@ private fun FullscreenMemeViewer(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(24.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly
+                    horizontalArrangement = Arrangement.Center // Centered since only one item
                 ) {
-                    // Like
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        IconButton(onClick = onLike) {
-                            Icon(Icons.Default.Favorite, "Like", tint = MemeColors.AccentPink, modifier = Modifier.size(32.dp))
-                        }
-                        Text("${meme.likes}", color = Color.White, fontSize = 12.sp)
-                    }
-
                     // Share Image
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         IconButton(onClick = {
@@ -411,7 +424,14 @@ private fun MemeEditorDialog(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MemeColors.DarkBackground)
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            MoviqColors.BackgroundPrimary,
+                            MoviqColors.BackgroundSecondary
+                        )
+                    )
+                )
         ) {
             // Top Bar
             Row(
@@ -618,13 +638,20 @@ private fun MemeCard(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    Surface(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(8.dp, RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        color = MemeColors.DarkSurface
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        MoviqColors.BackgroundPrimary.copy(alpha = 0.7f),
+                        MoviqColors.BackgroundSecondary.copy(alpha = 0.7f)
+                    )
+                )
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
     ) {
         Column {
             AsyncImage(
@@ -640,9 +667,9 @@ private fun MemeCard(
             Column(modifier = Modifier.padding(12.dp)) {
                 Text(
                     meme.title,
-                    color = MemeColors.TextPrimary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -651,37 +678,38 @@ private fun MemeCard(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.End
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.clickable { onLike(meme._id) }
-                    ) {
-                        Icon(
-                            Icons.Default.Favorite,
-                            contentDescription = "Like",
-                            tint = MemeColors.AccentPink,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("${meme.likes}", color = MemeColors.TextSecondary, fontSize = 12.sp)
-                    }
-
-                    IconButton(
-                        onClick = {
-                            scope.launch {
-                                shareImageFromUrl(context, meme.fullMemeUrl)
-                                onShare(meme._id)
+                    // Just Share
+                    Surface(
+                        color = Color.White.copy(alpha = 0.1f),
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier
+                            .clickable {
+                                scope.launch {
+                                    shareImageFromUrl(context, meme.fullMemeUrl)
+                                    onShare(meme._id)
+                                }
                             }
-                        },
-                        modifier = Modifier.size(24.dp)
                     ) {
-                        Icon(
-                            Icons.Default.Share,
-                            contentDescription = "Share",
-                            tint = MemeColors.TextSecondary,
-                            modifier = Modifier.size(16.dp)
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.Share,
+                                contentDescription = "Share",
+                                tint = Color.White.copy(alpha = 0.9f),
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                "Share",
+                                color = Color.White.copy(alpha = 0.9f),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                     }
                 }
             }

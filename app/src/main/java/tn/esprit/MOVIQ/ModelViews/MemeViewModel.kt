@@ -153,12 +153,18 @@ class MemeViewModel(application: Application) : AndroidViewModel(application) {
         _searchResults.value = emptyList()
     }
 
-    // Prepend a new meme to the myMemes list without full reload
+    // Prepend a new meme to the lists without full reload
     fun prependNewMeme(meme: Meme) {
-        // Check if meme already exists
+        // 1. Add to My Memes
         if (_myMemes.none { it._id == meme._id }) {
             _myMemes.add(0, meme)
             _myMemesState.value = MemeListState.Success(_myMemes.toList(), (_myMemesState.value as? MemeListState.Success)?.hasMore ?: false)
+        }
+        
+        // 2. Add to Community Memes (if public)
+        if (meme.isPublic && _communityMemes.none { it._id == meme._id }) {
+            _communityMemes.add(0, meme)
+            _communityState.value = MemeListState.Success(_communityMemes.toList(), (_communityState.value as? MemeListState.Success)?.hasMore ?: false)
         }
     }
 
@@ -178,9 +184,7 @@ class MemeViewModel(application: Application) : AndroidViewModel(application) {
             val result = service.generateAiMeme(request)
             if (result != null) {
                 _generateState.value = MemeGenerateState.Success(result)
-                // Add to my memes
-                _myMemes.add(0, result)
-                _myMemesState.value = MemeListState.Success(_myMemes.toList(), true)
+                // Meme will be prepended by prependNewMeme() call from UI
             } else {
                 _generateState.value = MemeGenerateState.Error("Failed to generate meme")
             }
@@ -216,8 +220,7 @@ class MemeViewModel(application: Application) : AndroidViewModel(application) {
                 val result = service.createManualMeme(request)
                 if (result != null) {
                     _generateState.value = MemeGenerateState.Success(result)
-                    _myMemes.add(0, result)
-                    _myMemesState.value = MemeListState.Success(_myMemes.toList(), true)
+                    // Meme will be prepended by prependNewMeme() call from UI
                     onSuccess()
                 } else {
                     _generateState.value = MemeGenerateState.Error("Failed to save meme record")
