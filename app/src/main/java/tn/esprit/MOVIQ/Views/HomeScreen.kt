@@ -357,9 +357,7 @@ fun HomeScreen(
                 else -> {
                     MovieRouletteScreen(
                         onNavigateBack = { 
-                            println("🔙 Navigation: Retour depuis roulette - Réinitialisation des swipes")
-                            // Réinitialiser les swipes dans la base de données
-                            viewModel.resetSwipes()
+                            println("🔙 Navigation: Retour depuis roulette")
                             // Naviguer directement vers recommendation_home
                             recommendationNavController.navigate("recommendation_home") {
                                 popUpTo("roulette") { inclusive = true }
