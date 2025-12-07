@@ -7,6 +7,7 @@ import tn.esprit.MOVIQ.utils.KtorConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.post
+import io.ktor.client.request.get
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
@@ -37,7 +38,7 @@ class WhatIfService(private val httpClient: HttpClient) {
     }
 
     // Continue the story with a chosen option
-    suspend fun continueStory(whatIfId: String, chosenId: String): WhatIfResponse? = withContext(Dispatchers.IO) {
+    suspend fun continueStory(whatIfId: String, chosenId: String?): WhatIfResponse? = withContext(Dispatchers.IO) {
         try {
             val request = WhatIfContinueRequest(
                 whatIfId = whatIfId,
@@ -54,6 +55,20 @@ class WhatIfService(private val httpClient: HttpClient) {
             android.util.Log.e("WhatIfService", "❌ Error continuing What-If: ${e.message}")
             e.printStackTrace()
             null
+        }
+    }
+
+    // Get saved stories
+    suspend fun getSavedStories(): List<SavedScenario> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/whatif/stories") {
+                contentType(ContentType.Application.Json)
+            }
+            response.body<List<SavedScenario>>()
+        } catch (e: Exception) {
+            android.util.Log.e("WhatIfService", "❌ Error fetching saved stories: ${e.message}")
+            e.printStackTrace()
+            emptyList()
         }
     }
 

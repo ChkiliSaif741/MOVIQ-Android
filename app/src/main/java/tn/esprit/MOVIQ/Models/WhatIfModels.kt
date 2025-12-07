@@ -11,15 +11,15 @@ data class WhatIfRequest(
 @Serializable
 data class WhatIfContinueRequest(
     val whatIfId: String,
-    val chosenId: String // "a", "b", or "c"
+    val chosenId: String? // "a", "b", or "c"
 )
 
 @Serializable
 data class WhatIfChoice(
-    val id: String,
-    val text: String,
-    val previewLine: String,
-    val consequence: String
+    val id: String? = null,
+    val text: String? = null,
+    val previewLine: String? = null,
+    val consequence: String? = null
 )
 
 @Serializable
@@ -41,5 +41,18 @@ data class WhatIfResponse(
     val title: String,
     val scene: String,
     val audio: WhatIfAudio,
-    val choices: List<WhatIfChoice>
+    val choices: List<WhatIfChoice>? = null,
+    val isEnded: Boolean? = false
+)
+
+@Serializable
+data class SavedScenario(
+    val _id: String,
+    val whatIfId: String,
+    val showName: String,
+    val initialPrompt: String,
+    val title: String,
+    val isEnded: Boolean,
+    val updatedAt: String,
+    val lastResponse: WhatIfResponse
 )

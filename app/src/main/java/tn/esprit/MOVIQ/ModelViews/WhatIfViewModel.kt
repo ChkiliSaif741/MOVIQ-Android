@@ -9,9 +9,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import tn.esprit.MOVIQ.Models.SavedScenario
 import tn.esprit.MOVIQ.Models.WhatIfChoice
 import tn.esprit.MOVIQ.Models.WhatIfResponse
 import tn.esprit.MOVIQ.services.WhatIfService
+import tn.esprit.MOVIQ.utils.KtorConfig
 import java.util.Locale
 
 sealed class WhatIfState {
@@ -23,6 +25,10 @@ sealed class WhatIfState {
 
 enum class AudioPlaybackState {
     IDLE, PLAYING_NARRATION, PLAYING_PREVIEW
+}
+
+enum class WhatIfTab {
+    CREATE, SAVED
 }
 
 class WhatIfViewModel(application: Application) : AndroidViewModel(application) {
@@ -46,6 +52,12 @@ class WhatIfViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _storyHistory = MutableStateFlow<List<WhatIfResponse>>(emptyList())
     val storyHistory: StateFlow<List<WhatIfResponse>> = _storyHistory.asStateFlow()
+
+    private val _stories = MutableStateFlow<List<SavedScenario>>(emptyList())
+    val stories: StateFlow<List<SavedScenario>> = _stories.asStateFlow()
+
+    private val _currentTab = MutableStateFlow(WhatIfTab.CREATE)
+    val currentTab: StateFlow<WhatIfTab> = _currentTab.asStateFlow()
 
     // Text-to-Speech
     private var tts: TextToSpeech? = null
@@ -75,6 +87,25 @@ class WhatIfViewModel(application: Application) : AndroidViewModel(application) 
 
     fun updateWhatIfPrompt(prompt: String) {
         _whatIfPrompt.value = prompt
+    }
+
+    fun switchTab(tab: WhatIfTab) {
+        _currentTab.value = tab
+        if (tab == WhatIfTab.SAVED) {
+            fetchStories()
+        }
+    }
+
+    fun fetchStories() {
+        viewModelScope.launch {
+            _stories.value = service.getSavedStories()
+        }
+    }
+
+    fun resumeStory(story: SavedScenario) {
+        _state.value = WhatIfState.Success(story.lastResponse)
+        _storyHistory.value = listOf(story.lastResponse) // Set initial history for session
+        // If ended, UI handles it via response.isEnded
     }
 
     fun generate() {
@@ -164,7 +195,7 @@ class WhatIfViewModel(application: Application) : AndroidViewModel(application) 
         _currentPreviewChoiceId.value = null
     }
 
-    private fun speakText(text: String, onDone: () -> Unit = {}) {
+    private fun speakText(text: String?, onDone: () -> Unit = {}) {
         tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {}
             override fun onDone(utteranceId: String?) { onDone() }
@@ -178,7 +209,17 @@ class WhatIfViewModel(application: Application) : AndroidViewModel(application) 
     private suspend fun fetchTextFromUrl(url: String): String? {
         return try {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                java.net.URL(url).readText()
+                // Replace localhost with 10.0.2.2 (for emulator) or use the IP from KtorConfig
+                val fixedUrl = if (url.contains("localhost") || url.contains("127.0.0.1")) {
+                     // Extract the IP from KtorConfig.BASE_URL (remove http:// and :3000)
+                     val baseUrl = KtorConfig.BASE_URL.replace("http://", "").split(":")[0]
+                     url.replace("localhost", baseUrl).replace("127.0.0.1", baseUrl)
+                } else {
+                    url
+                }
+                
+                android.util.Log.d("WhatIfViewModel", "Fetching text from: $fixedUrl (Original: $url)")
+                java.net.URL(fixedUrl).readText()
             }
         } catch (e: Exception) {
             Log.e("WhatIfViewModel", "Failed to fetch text: ${e.message}")

@@ -14,8 +14,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +38,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import tn.esprit.MOVIQ.ModelViews.AudioPlaybackState
 import tn.esprit.MOVIQ.ModelViews.WhatIfState
+import tn.esprit.MOVIQ.ModelViews.WhatIfTab
 import tn.esprit.MOVIQ.ModelViews.WhatIfViewModel
 import tn.esprit.MOVIQ.Models.WhatIfChoice
 import tn.esprit.MOVIQ.Models.WhatIfResponse
@@ -62,6 +65,8 @@ fun WhatIfScreen(
     val showName by viewModel.showName.collectAsState()
     val whatIfPrompt by viewModel.whatIfPrompt.collectAsState()
     val audioState by viewModel.audioState.collectAsState()
+    val currentTab by viewModel.currentTab.collectAsState()
+    val stories by viewModel.stories.collectAsState()
     val currentPreviewChoiceId by viewModel.currentPreviewChoiceId.collectAsState()
     val focusManager = LocalFocusManager.current
 
@@ -112,18 +117,53 @@ fun WhatIfScreen(
                 }
             )
 
+            // Tab Switcher
+            if (state is WhatIfState.Idle) {
+                TabRow(
+                    selectedTabIndex = if (currentTab == WhatIfTab.CREATE) 0 else 1,
+                    containerColor = Color.Transparent,
+                    contentColor = WhatIfColors.AccentPurple,
+                    divider = {},
+                    indicator = { tabPositions ->
+                        TabRowDefaults.Indicator(
+                            Modifier.tabIndicatorOffset(tabPositions[if (currentTab == WhatIfTab.CREATE) 0 else 1]),
+                            color = WhatIfColors.AccentPurple
+                        )
+                    }
+                ) {
+                    Tab(
+                        selected = currentTab == WhatIfTab.CREATE,
+                        onClick = { viewModel.switchTab(WhatIfTab.CREATE) },
+                        text = { Text("Create", color = if (currentTab == WhatIfTab.CREATE) WhatIfColors.AccentPurple else WhatIfColors.TextSecondary) }
+                    )
+                    Tab(
+                        selected = currentTab == WhatIfTab.SAVED,
+                        onClick = { viewModel.switchTab(WhatIfTab.SAVED) },
+                        text = { Text("Saved", color = if (currentTab == WhatIfTab.SAVED) WhatIfColors.AccentPurple else WhatIfColors.TextSecondary) }
+                    )
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
             when (val currentState = state) {
                 is WhatIfState.Idle -> {
-                    InputScreen(
-                        showName = showName,
-                        whatIfPrompt = whatIfPrompt,
-                        onShowNameChange = viewModel::updateShowName,
-                        onPromptChange = viewModel::updateWhatIfPrompt,
-                        onGenerate = {
-                            focusManager.clearFocus()
-                            viewModel.generate()
-                        }
-                    )
+                    if (currentTab == WhatIfTab.CREATE) {
+                        InputScreen(
+                            showName = showName,
+                            whatIfPrompt = whatIfPrompt,
+                            onShowNameChange = viewModel::updateShowName,
+                            onPromptChange = viewModel::updateWhatIfPrompt,
+                            onGenerate = {
+                                focusManager.clearFocus()
+                                viewModel.generate()
+                            }
+                        )
+                    } else {
+                        SavedStoriesScreen(
+                            stories = stories,
+                            onResume = viewModel::resumeStory
+                        )
+                    }
                 }
                 is WhatIfState.Loading -> {
                     LoadingScreen()
@@ -132,11 +172,10 @@ fun WhatIfScreen(
                     StoryScreen(
                         response = currentState.response,
                         audioState = audioState,
-                        currentPreviewChoiceId = currentPreviewChoiceId,
                         onPlayNarration = { viewModel.playNarration(currentState.response) },
                         onStopAudio = { viewModel.stopAudio() },
-                        onPlayChoicePreview = viewModel::playChoicePreview,
-                        onChooseOption = viewModel::chooseOption
+                        onChooseOption = viewModel::chooseOption,
+                        onRestart = { viewModel.reset() }
                     )
                 }
                 is WhatIfState.Error -> {
@@ -508,14 +547,68 @@ private fun LoadingScreen() {
 }
 
 @Composable
+private fun SavedStoriesScreen(
+    stories: List<tn.esprit.MOVIQ.Models.SavedScenario>,
+    onResume: (tn.esprit.MOVIQ.Models.SavedScenario) -> Unit
+) {
+    if (stories.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Default.MenuBook, contentDescription = null, tint = WhatIfColors.TextSecondary.copy(alpha = 0.3f), modifier = Modifier.size(64.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+                Text("No saved stories yet", color = WhatIfColors.TextSecondary.copy(alpha = 0.6f))
+            }
+        }
+    } else {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(vertical = 16.dp)
+        ) {
+            items(stories.size) { index ->
+                val story = stories[index]
+                Surface(
+                    modifier = Modifier.fillMaxWidth().clickable { onResume(story) },
+                    shape = RoundedCornerShape(16.dp),
+                    color = WhatIfColors.DarkSurface
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(story.showName, color = WhatIfColors.AccentPurple, fontSize = 12.sp)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(story.title, color = WhatIfColors.TextPrimary, fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = if (story.isEnded) Color.Green.copy(alpha = 0.2f) else Color.Blue.copy(alpha = 0.2f)
+                            ) {
+                                Text(
+                                    if (story.isEnded) "Completed" else "In Progress",
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    fontSize = 10.sp,
+                                    color = WhatIfColors.TextPrimary.copy(alpha = 0.7f)
+                                )
+                            }
+                        }
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = WhatIfColors.TextSecondary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun StoryScreen(
     response: WhatIfResponse,
     audioState: AudioPlaybackState,
-    currentPreviewChoiceId: String?,
     onPlayNarration: () -> Unit,
     onStopAudio: () -> Unit,
-    onPlayChoicePreview: (WhatIfChoice) -> Unit,
-    onChooseOption: (WhatIfChoice) -> Unit
+    onChooseOption: (WhatIfChoice) -> Unit,
+    onRestart: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -544,24 +637,42 @@ private fun StoryScreen(
         }
 
         // Choices
+        // Choices or The End
         item {
-            Text(
-                "Choose your path:",
-                color = WhatIfColors.TextSecondary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium
-            )
+            if (response.isEnded == true) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("THE END", fontSize = 32.sp, fontWeight = FontWeight.Black, color = WhatIfColors.TextPrimary)
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Button(
+                        onClick = onRestart,
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = WhatIfColors.AccentPurple)
+                    ) {
+                        Text("Start New Story", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
+            } else {
+                Text(
+                    "Choose your path:",
+                    color = WhatIfColors.TextSecondary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
 
-        response.choices.forEachIndexed { index, choice ->
-            item {
-                ChoiceCard(
-                    choice = choice,
-                    index = index,
-                    isPreviewPlaying = currentPreviewChoiceId == choice.id,
-                    onPreview = { onPlayChoicePreview(choice) },
-                    onChoose = { onChooseOption(choice) }
-                )
+        if (response.isEnded != true) {
+            response.choices?.forEachIndexed { index, choice ->
+                item {
+                    ChoiceCard(
+                        choice = choice,
+                        index = index,
+                        onChoose = { onChooseOption(choice) }
+                    )
+                }
             }
         }
 
@@ -676,8 +787,6 @@ private fun AudioWaveform() {
 private fun ChoiceCard(
     choice: WhatIfChoice,
     index: Int,
-    isPreviewPlaying: Boolean,
-    onPreview: () -> Unit,
     onChoose: () -> Unit
 ) {
     val gradients = listOf(
@@ -687,6 +796,11 @@ private fun ChoiceCard(
     )
 
     val choiceLabels = listOf("A", "B", "C")
+    
+    // Safely get text or default
+    val choiceText = choice.text ?: "Unknown Choice"
+    val choiceId = choice.id ?: "unknown"
+    val previewLine = choice.previewLine ?: ""
 
     var isPressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
@@ -712,7 +826,7 @@ private fun ChoiceCard(
             .fillMaxWidth()
             .graphicsLayer(scaleX = scale, scaleY = scale)
             .shadow(
-                elevation = if (isPreviewPlaying) 24.dp else 12.dp,
+                elevation = 12.dp,
                 shape = RoundedCornerShape(20.dp),
                 spotColor = gradients[index][0].copy(alpha = glowAlpha)
             )
@@ -730,7 +844,7 @@ private fun ChoiceCard(
                     Brush.horizontalGradient(gradients[index].map { it.copy(alpha = 0.15f) })
                 )
                 .border(
-                    width = if (isPreviewPlaying) 2.dp else 1.dp,
+                    width = 1.dp,
                     brush = Brush.horizontalGradient(gradients[index]),
                     shape = RoundedCornerShape(20.dp)
                 )
@@ -762,46 +876,27 @@ private fun ChoiceCard(
                     Spacer(modifier = Modifier.width(12.dp))
 
                     Text(
-                        choice.text,
+                        choiceText,
                         color = WhatIfColors.TextPrimary,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
                         modifier = Modifier.weight(1f)
                     )
 
-                    // Preview button
-                    IconButton(
-                        onClick = onPreview,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .background(
-                                if (isPreviewPlaying)
-                                    Brush.horizontalGradient(gradients[index])
-                                else
-                                    Brush.horizontalGradient(
-                                        gradients[index].map { it.copy(alpha = 0.3f) }
-                                    ),
-                                CircleShape
-                            )
-                    ) {
-                        Icon(
-                            if (isPreviewPlaying) Icons.Default.VolumeUp else Icons.Default.PlayArrow,
-                            contentDescription = "Preview",
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
-                        )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // Preview line (quote)
-                Text(
-                    "\"${choice.previewLine}\"",
-                    color = WhatIfColors.TextSecondary,
-                    fontSize = 13.sp,
-                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
-                )
+                if (previewLine.isNotBlank()) {
+                    Text(
+                        "\"$previewLine\"",
+                        color = WhatIfColors.TextSecondary,
+                        fontSize = 13.sp,
+                        fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -814,16 +909,17 @@ private fun ChoiceCard(
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        choice.consequence,
-                        color = gradients[index][0],
-                        fontSize = 12.sp
-                    )
+                    choice.consequence?.let {
+                        Text(
+                            it,
+                            color = gradients[index][0],
+                            fontSize = 12.sp
+                        )
+                    }
                 }
             }
         }
     }
-}
 
 @Composable
 private fun ErrorScreen(
