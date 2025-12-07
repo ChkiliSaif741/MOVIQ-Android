@@ -103,6 +103,7 @@ fun MovieRouletteScreen(
     val preferenceInsights by viewModel.preferenceInsights.collectAsState()
     val aiRecommendations by viewModel.aiRecommendations.collectAsState()
     val isLoadingRecommendations by viewModel.isLoadingRecommendations.collectAsState()
+    val aiRecommendationsErrorMessage by viewModel.aiRecommendationsErrorMessage.collectAsState()
     val watchlistMessage by viewModel.watchlistMessage.collectAsState()
 
     // Snackbar pour les messages
@@ -544,6 +545,8 @@ fun MovieRouletteScreen(
             PopCornSurpriseBox(
                 preferenceInsights = preferenceInsights,
                 recommendedMovies = if (isLoadingRecommendations) emptyList() else aiRecommendations,
+                isLoadingRecommendations = isLoadingRecommendations,
+                errorMessage = aiRecommendationsErrorMessage,
                 onDismiss = {
                     println("🔙 MovieRouletteScreen: Fermeture de la Surprise Box")
                     showSurpriseBox = false
@@ -1786,13 +1789,13 @@ fun CooldownView(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
-                text = "Analyse terminée !",
+                text = "Analysis Complete!",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             Text(
-                text = "Vous avez swipé 20 films.\nMOVIQ a analysé vos préférences.",
+                text = "You've swiped 20 movies.\nMOVIQ has analyzed your preferences.",
                 fontSize = 14.sp,
                 color = Color.White.copy(alpha = 0.8f),
                 textAlign = TextAlign.Center
@@ -1807,7 +1810,7 @@ fun CooldownView(
             modifier = Modifier.padding(top = 4.dp)
         ) {
             Text(
-                text = "Prochaine session dans :",
+                text = "Next session in:",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.6f)
@@ -1834,7 +1837,7 @@ fun CooldownView(
             modifier = Modifier.fillMaxWidth().height(48.dp)
         ) {
             Text(
-                text = "Voir mon profil ciné",
+                text = "View my cinema profile",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.Black
@@ -1858,7 +1861,7 @@ fun CooldownView(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "Voir mes suggestions",
+                text = "View my suggestions",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White
@@ -1873,7 +1876,7 @@ fun CooldownView(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = "Retour à l'accueil",
+                text = "Back to home",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.6f)

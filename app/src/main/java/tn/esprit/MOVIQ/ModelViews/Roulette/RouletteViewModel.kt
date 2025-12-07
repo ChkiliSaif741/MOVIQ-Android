@@ -380,6 +380,60 @@ class RouletteViewModel(
             addMovieToWatchlist(movie.id, movie.title)
         }
         
+        // ⚡ OPTIMISATION : Afficher immédiatement le film préchargé si disponible
+        val preloaded = _nextMovie.value
+        if (preloaded != null && preloaded.id != swipedMovieId) {
+            // Afficher le film préchargé instantanément
+            _currentMovie.value = preloaded
+            _nextMovie.value = null
+            resetSwipeState()
+            
+            // Arrêter l'animation immédiatement
+            isSwiping = false
+            _isLoading.value = false
+            
+            // Appeler l'API en arrière-plan pour enregistrer le swipe et précharger
+            viewModelScope.launch(Dispatchers.IO) {
+                val token = tokenManager.getAccessToken() ?: return@launch
+                
+                rouletteService.swipeMovie(token, swipedMovieId, action).fold(
+                    onSuccess = { next ->
+                        // Précharger le film suivant
+                        if (next != null) {
+                            _nextMovie.value = next
+                        } else {
+                            loadNextMovieAsync(excluding = listOf(swipedMovieId, preloaded.id))
+                        }
+                        
+                        // Load insights if we have enough swipes
+                        if (_totalSwipes.value >= 20 && _preferenceInsights.value == null) {
+                            loadPreferenceInsights()
+                        }
+                    },
+                    onFailure = { error ->
+                        println("⚠️ Erreur lors de l'enregistrement du swipe en arrière-plan: ${error.message}")
+                        
+                        // Vérifier le cooldown même en cas d'erreur
+                        if (error is tn.esprit.MOVIQ.Models.RouletteCooldownException) {
+                            _showCooldown.value = true
+                            _currentMovie.value = null
+                            _nextMovie.value = null
+                            if (_totalSwipes.value < 20) _totalSwipes.value = 20
+                            startCooldownTimer(error.info)
+                            if (_preferenceInsights.value == null) loadPreferenceInsights()
+                        } else {
+                            // Précharger quand même un film
+                            loadNextMovieAsync(excluding = listOf(swipedMovieId, preloaded.id))
+                        }
+                    }
+                )
+            }
+            
+            return
+        }
+        
+        // Pas de film préchargé, utiliser l'ancienne méthode (attendre l'API)
+        
         viewModelScope.launch {
             val token = tokenManager.getAccessToken() ?: run {
                 isSwiping = false
@@ -703,6 +757,9 @@ class RouletteViewModel(
     private val _isLoadingRecommendations = MutableStateFlow(false)
     val isLoadingRecommendations: StateFlow<Boolean> = _isLoadingRecommendations.asStateFlow()
     
+    private val _aiRecommendationsErrorMessage = MutableStateFlow<String?>(null)
+    val aiRecommendationsErrorMessage: StateFlow<String?> = _aiRecommendationsErrorMessage.asStateFlow()
+    
     // Cache pour l'ID de la watchlist "watchlist" pour éviter de la recréer
     private var cachedWatchlistId: String? = null
     
@@ -753,7 +810,7 @@ class RouletteViewModel(
     fun addMovieToWatchlist(movieId: String, movieTitle: String? = null) {
         viewModelScope.launch(Dispatchers.IO) {
             val token = tokenManager.getAccessToken() ?: run {
-                _watchlistMessage.value = "Erreur: Vous devez être connecté"
+                _watchlistMessage.value = "Error: You must be logged in"
                 return@launch
             }
             
@@ -770,15 +827,15 @@ class RouletteViewModel(
                             watchlistId = watchlistId
                         )
                     )
-                    val title = movieTitle ?: "Film"
-                    _watchlistMessage.value = "✅ $title ajouté à 'Ma Watchlist'"
+                    val title = movieTitle ?: "Movie"
+                    _watchlistMessage.value = "✅ $title added to 'My Watchlist'"
                     println("✅ Film ajouté à la watchlist 'watchlist' (ID: $watchlistId)")
                 } else {
-                    _watchlistMessage.value = "❌ Impossible d'ajouter le film"
+                    _watchlistMessage.value = "❌ Unable to add the movie"
                     println("❌ Impossible d'obtenir l'ID de la watchlist")
                 }
             } catch (e: Exception) {
-                _watchlistMessage.value = "❌ Erreur: ${e.message}"
+                _watchlistMessage.value = "❌ Error: ${e.message}"
                 println("❌ Erreur lors de l'ajout à la watchlist: ${e.message}")
             }
         }
@@ -791,14 +848,17 @@ class RouletteViewModel(
     fun loadAIRecommendations(limit: Int = 5) {
         viewModelScope.launch {
             _isLoadingRecommendations.value = true
+            _aiRecommendationsErrorMessage.value = null
             val token = tokenManager.getAccessToken() ?: run {
                 _isLoadingRecommendations.value = false
+                _aiRecommendationsErrorMessage.value = "Erreur: Vous devez être connecté"
                 return@launch
             }
             
             rouletteService.getAIRecommendations(token, limit).fold(
                 onSuccess = { movies ->
                     _aiRecommendations.value = movies
+                    _aiRecommendationsErrorMessage.value = null
                     _isLoadingRecommendations.value = false
                     println("✅ Recommandations IA chargées: ${movies.size} films")
                     if (movies.isNotEmpty()) {
@@ -811,6 +871,16 @@ class RouletteViewModel(
                     println("❌ Erreur lors du chargement des recommandations: ${error.message}")
                     _aiRecommendations.value = emptyList()
                     _isLoadingRecommendations.value = false
+                    
+                    // Définir un message d'erreur approprié
+                    val errorMessage = when {
+                        error.message?.contains("404") == true || 
+                        error.message?.contains("Pas assez de données") == true ||
+                        error.message?.contains("insufficient") == true -> 
+                            "Vous n'avez pas encore assez de données pour les recommandations personnalisées.\nContinuez à swiper pour que MOVIQ apprenne vos préférences! (Minimum 5 swipes analysés)"
+                        else -> "Erreur lors du chargement des recommandations: ${error.message}"
+                    }
+                    _aiRecommendationsErrorMessage.value = errorMessage
                 }
             )
         }

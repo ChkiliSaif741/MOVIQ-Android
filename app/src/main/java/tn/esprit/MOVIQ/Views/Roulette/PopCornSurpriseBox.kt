@@ -53,6 +53,8 @@ import kotlin.random.Random
 fun PopCornSurpriseBox(
     preferenceInsights: PreferenceInsights?,
     recommendedMovies: List<Movie>,
+    isLoadingRecommendations: Boolean = false,
+    errorMessage: String? = null,
     onDismiss: () -> Unit,
     onAddToWatchlist: (Movie) -> Unit,
     watchlistMessage: String? = null,
@@ -164,7 +166,7 @@ if (animationState >= AnimationState.EXPLODING) {
 
                 if (recommendedMovies.isNotEmpty()) {
                     Text(
-                        text = "🍿 Tes films de la soirée",
+                        text = "🍿 Tonight's Movies",
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
@@ -183,10 +185,43 @@ if (animationState >= AnimationState.EXPLODING) {
                             )
                         }
                     }
+                } else if (isLoadingRecommendations) {
+                    // État de chargement
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = Color.White)
+                    }
+                } else if (errorMessage != null) {
+                    // Message d'erreur
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            Icons.Filled.AutoAwesome,
+                            contentDescription = "recommandations",
+                            tint = Color.Yellow.copy(alpha = 0.7f),
+                            modifier = Modifier.size(40.dp)
+                        )
+                        Text(
+                            text = errorMessage,
+                            fontSize = 15.sp,
+                            color = Color.White.copy(alpha = 0.8f),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                    }
                 } else {
                     // Afficher un message si aucune recommandation n'est disponible
                     Text(
-                        text = "Chargement des recommandations...",
+                        text = "Loading recommendations...",
                         fontSize = 16.sp,
                         color = Color.White.copy(alpha = 0.7f),
                         modifier = Modifier.padding(vertical = 16.dp)
@@ -227,7 +262,7 @@ if (animationState >= AnimationState.EXPLODING) {
         // Notification de watchlist au-dessus de tout
         watchlistMessage?.let { message ->
             // Extraire le titre du film du message
-            val title = message.replace("✅ ", "").replace(" ajouté à 'Ma Watchlist'", "")
+            val title = message.replace("✅ ", "").replace(" added to 'My Watchlist'", "")
             
             var notificationVisible by remember { mutableStateOf(true) }
             
@@ -290,7 +325,7 @@ if (animationState >= AnimationState.EXPLODING) {
                         )
                         Column {
                             Text(
-                                text = "Ajouté à Ma Watchlist",
+                                text = "Added to My Watchlist",
                                 color = Color.White,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold
