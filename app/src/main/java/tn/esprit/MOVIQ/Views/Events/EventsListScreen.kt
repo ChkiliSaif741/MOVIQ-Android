@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
+import androidx.compose.ui.platform.LocalContext
 import tn.esprit.MOVIQ.Models.*
 import tn.esprit.MOVIQ.ModelViews.Events.EventsViewModel
 import tn.esprit.MOVIQ.Views.VideoBackground
@@ -298,7 +301,9 @@ fun EventsListScreen(
                             else -> emptyList()
                         }
 
-                        if (eventsToShow.isEmpty()) {
+                        val filteredEvents = eventsToShow.filter { it.name.isNotBlank() }
+
+                        if (filteredEvents.isEmpty()) {
                             EmptyStateView()
                         } else {
                             LazyColumn(
@@ -306,7 +311,7 @@ fun EventsListScreen(
                                 contentPadding = PaddingValues(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(20.dp)
                             ) {
-                                items(eventsToShow) { event ->
+                                items(filteredEvents) { event ->
                                     PremiumEventCard(
                                         event = event,
                                         onClick = {
@@ -395,6 +400,19 @@ private fun PremiumEventCard(
 ) {
     var isPressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (isPressed) 0.97f else 1f, label = "scale")
+    
+    // Helper to sanitize URL properly using URI to handle special chars like 'é'
+    fun getValidUrl(url: String?): String? {
+        if (url.isNullOrBlank()) return null
+        val trimmed = url.trim()
+        return try {
+            // This encodes non-ASCII characters while preserving the URI structure
+            java.net.URI(trimmed).toASCIIString()
+        } catch (e: Exception) {
+            // Fallback to basic replacement if URI parsing fails
+            trimmed.replace(" ", "%20")
+        }
+    }
 
     Card(
         modifier = Modifier
@@ -414,19 +432,67 @@ private fun PremiumEventCard(
         Column {
             // 🖼️ Banner Image with Gradient Overlay
             Box(modifier = Modifier.height(200.dp)) {
-                if (event.bannerUrl != null && event.bannerUrl.isNotBlank()) {
-                    AsyncImage(
-                        model = event.bannerUrl,
+                val validUrl = getValidUrl(event.bannerUrl)
+                
+                if (validUrl != null) {
+                    SubcomposeAsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(validUrl)
+                            .crossfade(true)
+                            .listener(
+                                onError = { _, result ->
+                                    android.util.Log.e("ImageError", "Failed to load: $validUrl", result.throwable)
+                                }
+                            )
+                            .build(),
                         contentDescription = event.name,
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Crop,
+                        loading = {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color(0xFF2D2D3A)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(
+                                    color = Color.White.copy(alpha = 0.5f),
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        },
+                        error = {
+                             Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color(0xFF2D2D3A)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(
+                                        imageVector = Icons.Default.BrokenImage,
+                                        contentDescription = "Image Error",
+                                        tint = Color.White.copy(alpha = 0.3f),
+                                        modifier = Modifier.size(32.dp)
+                                    )
+                                }
+                            }
+                        }
                     )
                 } else {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color(0xFF2D2D3A))
-                    )
+                            .background(Color(0xFF2D2D3A)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Image,
+                            contentDescription = "No Image",
+                            tint = Color.White.copy(alpha = 0.2f),
+                            modifier = Modifier.size(40.dp)
+                        )
+                    }
                 }
                 
                 // Gradient Overlay
@@ -486,7 +552,7 @@ private fun PremiumEventCard(
                     .padding(20.dp)
             ) {
                 Text(
-                    text = event.name,
+                    text = if(event.name.isBlank()) "Unknown Event" else event.name,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
@@ -533,7 +599,7 @@ private fun PremiumEventCard(
                 Spacer(modifier = Modifier.height(12.dp))
                 
                 Text(
-                    text = event.description,
+                    text = if(event.description.isBlank()) "No description available." else event.description,
                     color = Color.Gray,
                     fontSize = 14.sp,
                     maxLines = 2,
