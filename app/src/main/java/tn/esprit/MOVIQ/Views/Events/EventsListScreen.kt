@@ -201,6 +201,24 @@ fun EventsListScreen(
                         color = Color(0xFF2196F3),
                         onClick = { viewModel.loadAllEvents(EventType.CESAR) }
                     )
+                    PremiumFilterChip(
+                        selected = selectedEventType == EventType.CANNES,
+                        label = "Cannes",
+                        color = Color(0xFFFFD700),
+                        onClick = { viewModel.loadAllEvents(EventType.CANNES) }
+                    )
+                    PremiumFilterChip(
+                        selected = selectedEventType == EventType.VENICE,
+                        label = "Venice",
+                        color = Color(0xFFD32F2F),
+                        onClick = { viewModel.loadAllEvents(EventType.VENICE) }
+                    )
+                    PremiumFilterChip(
+                        selected = selectedEventType == EventType.BERLIN,
+                        label = "Berlin",
+                        color = Color(0xFFB71C1C),
+                        onClick = { viewModel.loadAllEvents(EventType.BERLIN) }
+                    )
                 }
 
                 // Modern Tabs

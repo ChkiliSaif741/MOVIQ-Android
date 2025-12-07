@@ -25,7 +25,16 @@ enum class EventType {
     GOLDEN_GLOBES,
     
     @SerialName("César")
-    CESAR
+    CESAR,
+
+    @SerialName("Festival de Cannes")
+    CANNES,
+
+    @SerialName("Mostra de Venise")
+    VENICE,
+
+    @SerialName("Berlinale")
+    BERLIN
 }
 
 @Serializable
