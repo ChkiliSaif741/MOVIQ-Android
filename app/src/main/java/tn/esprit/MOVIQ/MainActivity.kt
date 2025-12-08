@@ -114,10 +114,15 @@ import tn.esprit.MOVIQ.ModelViews.MemeViewModel
 import tn.esprit.MOVIQ.Views.Community.ManualMemeEditorScreen
 import tn.esprit.MOVIQ.Views.Community.MemesScreen
 import tn.esprit.MOVIQ.Views.Community.WhatIfScreen
+import tn.esprit.MOVIQ.ui.theme.PlanoraTheme
 
 import tn.esprit.MOVIQ.utils.CustomBottomNavigationBar
 import tn.esprit.MOVIQ.utils.CustomTopAppBar
+import tn.esprit.MOVIQ.utils.KtorConfig
+import tn.esprit.MOVIQ.utils.TokenManager
+import tn.esprit.MOVIQ.utils.ViewModelFactory
 import tn.esprit.MOVIQ.viewmodels.games.EmojiMovieGamePlayViewModel
+import tn.esprit.MOVIQ.viewmodels.games.LeaderboardViewModel
 import tn.esprit.MOVIQ.viewmodels.games.LocalMultiplayerViewModel
 
 class MainActivity : ComponentActivity() {
@@ -992,7 +997,7 @@ class MainActivity : ComponentActivity() {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
-
+                            }
 
                             // 🎯 VISUAL QUIZ
                             composable("visualQuiz") {
