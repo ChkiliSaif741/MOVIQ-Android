@@ -201,7 +201,7 @@ object KtorConfig {
             // Add base URL to all requests
             url {
                 protocol = URLProtocol.HTTP
-                host = "172.18.9.143"
+                host = "10.152.163.228"
                 port = 3000
             }
         }

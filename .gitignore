@@ -2,6 +2,7 @@
 .gradle
 /local.properties
 /.idea/caches
+/.idea/deploymentTargetSelector.xml
 /.idea/libraries
 /.idea/modules.xml
 /.idea/workspace.xml
@@ -13,7 +14,7 @@
 .externalNativeBuild
 .cxx
 local.properties
-.idea/
+.idea/*
 gradle/caches/
 gradle/daemon/
 gradle/wrapper/dists/
