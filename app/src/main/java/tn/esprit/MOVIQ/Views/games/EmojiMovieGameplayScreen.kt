@@ -98,7 +98,7 @@ fun EmojiMovieGameplayScreen(
             vm.showSummary -> {
                 EmojiGameSummary(
                     totalRounds = totalRounds,
-                    score = vm.score,
+                    score = vm.totalGameScore,
                     results = vm.results,
                     onPlayAgain = {
                         vm.loadQuestions(
@@ -186,13 +186,49 @@ private fun EmojiGamePlayContent(
             Spacer(modifier = Modifier.weight(1f))
 
             Text(
-                "Score: ${vm.score}",
+                "Score: ${vm.totalGameScore}",
                 color = Color.White,
                 fontSize = 16.sp
             )
         }
 
-        Spacer(modifier = Modifier.height(50.dp))
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // -----------------------------
+        // TIMER PROGRESS BAR
+        // -----------------------------
+        if (vm.timeRemaining > 0) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Time: ${vm.timeRemaining}s",
+                        color = if (vm.timeRemaining <= 5) Color(0xFFE53935) else Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "⏱️",
+                        fontSize = 20.sp
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = vm.timeRemaining / 30f,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp)),
+                    color = if (vm.timeRemaining <= 5) Color(0xFFE53935) else Color(0xFFD178FF),
+                    trackColor = Color.White.copy(alpha = 0.2f)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
 
         // -----------------------------
         // EMOJI CARD — auto-wrapping & resizing
@@ -226,7 +262,7 @@ private fun EmojiGamePlayContent(
                     fontSize = 16.sp
                 )
             },
-            enabled = !vm.isCheckingAnswer, // disable while validating
+            enabled = !vm.isAnswerSubmitted, // disable after submitting
             singleLine = true,
             textStyle = LocalTextStyle.current.copy(
                 color = Color.White,
@@ -249,11 +285,17 @@ private fun EmojiGamePlayContent(
         Spacer(modifier = Modifier.height(22.dp))
 
         // -----------------------------
-        // SUBMIT BUTTON
+        // SUBMIT/NEXT BUTTON
         // -----------------------------
         Button(
-            onClick = vm::submitAnswer,
-            enabled = vm.userAnswer.isNotBlank() && !vm.isAnswerSubmitted && !vm.isCheckingAnswer,
+            onClick = {
+                if (vm.isAnswerSubmitted) {
+                    vm.nextRound(totalRounds)
+                } else {
+                    vm.submitAnswer()
+                }
+            },
+            enabled = if (vm.isAnswerSubmitted) true else vm.userAnswer.isNotBlank(),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(54.dp),
@@ -274,52 +316,32 @@ private fun EmojiGamePlayContent(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-
-                if (vm.isCheckingAnswer) {
-                    CircularProgressIndicator(
-                        color = Color.White,
-                        strokeWidth = 2.5.dp,
-                        modifier = Modifier.size(26.dp)
-                    )
-                } else {
-                    Text(
-                        "Submit",
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp
-                    )
+                val buttonText = when {
+                    vm.isAnswerSubmitted -> if (vm.currentIndex + 1 >= totalRounds) "Finish" else "Next"
+                    else -> "Submit"
                 }
+                Text(
+                    buttonText,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp
+                )
             }
         }
 
         // -----------------------------
-        // FEEDBACK SECTION
+        // FEEDBACK SECTION (Simplified)
         // -----------------------------
         if (vm.isAnswerSubmitted) {
-            Spacer(modifier = Modifier.height(26.dp))
-
-            if (vm.lastAnswerCorrect == true) {
-                FeedbackCard("Correct! 🎉", Color(0xFF4CAF50))
-            } else {
-                FeedbackCard(
-                    "Wrong ❌\nCorrect answer: ${question?.answer ?: "?"}",
-                    Color(0xFFE53935)
-                )
-            }
-
             Spacer(modifier = Modifier.height(20.dp))
 
-            Button(
-                onClick = { vm.nextRound(totalRounds) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp),
-                shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.15f))
-            ) {
-                val isLast = vm.currentIndex + 1 >= totalRounds
-                Text(if (isLast) "See Results" else "Next", color = Color.White)
-            }
+            // Simple feedback text
+            Text(
+                text = if (vm.lastAnswerCorrect == true) "✅ Correct!" else "❌ Wrong!",
+                color = if (vm.lastAnswerCorrect == true) Color(0xFF4CAF50) else Color(0xFFE53935),
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
@@ -327,7 +349,7 @@ private fun EmojiGamePlayContent(
 
 @Composable
 fun AutoResizedEmojiText(text: String) {
-    var fontSize by remember { mutableStateOf(70.sp) }
+    var fontSize by remember { mutableStateOf(50.sp) }  // Smaller starting size for more emojis
 
     BoxWithConstraints(
         modifier = Modifier.fillMaxWidth(),
@@ -400,8 +422,9 @@ private fun EmojiGameSummary(
     onPlayAgain: () -> Unit,
     onBack: () -> Unit
 ) {
+    val correctCount = results.count { it.isCorrect }
     val accuracy = if (totalRounds > 0) {
-        (score.toFloat() / totalRounds.toFloat()) * 100f
+        (correctCount.toFloat() / totalRounds.toFloat()) * 100f
     } else 0f
 
     Column(
@@ -444,7 +467,7 @@ private fun EmojiGameSummary(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "$score / $totalRounds",
+                    text = "$score Points", // Display points properly
                     color = Color.White,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold
@@ -453,7 +476,7 @@ private fun EmojiGameSummary(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "Accuracy: ${accuracy.toInt()}%",
+                    text = "Accuracy: ${accuracy.toInt()}% ($correctCount/$totalRounds)",
                     color = Color.White.copy(alpha = 0.85f),
                     fontSize = 16.sp
                 )

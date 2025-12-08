@@ -239,7 +239,7 @@ private fun SuggestionHeader(navController: NavController) {
             )
         }
         
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "Suggestion",
                 fontSize = 24.sp,
@@ -251,6 +251,19 @@ private fun SuggestionHeader(navController: NavController) {
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = 0.7f)
+            )
+        }
+        
+        // 📊 Stats Button
+        IconButton(
+            onClick = { navController.navigate("stats") },
+            modifier = Modifier.size(40.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.BarChart,
+                contentDescription = "Statistics",
+                tint = Color.White,
+                modifier = Modifier.size(24.dp)
             )
         }
     }

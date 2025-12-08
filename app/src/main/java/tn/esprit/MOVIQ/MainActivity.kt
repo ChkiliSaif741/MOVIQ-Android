@@ -70,18 +70,19 @@ import tn.esprit.MOVIQ.Views.WelcomeScreen
 import tn.esprit.MOVIQ.Views.games.EmojiMovieGameplayScreen
 import tn.esprit.MOVIQ.Views.games.EmojiMovieStartScreen
 import tn.esprit.MOVIQ.Views.games.GamesScreen
+import tn.esprit.MOVIQ.Views.games.LeaderboardScreen
 import tn.esprit.MOVIQ.Views.games.LocalMultiplayerGameScreen
 import tn.esprit.MOVIQ.Views.games.LocalMultiplayerPlayersScreen
 import tn.esprit.MOVIQ.Views.games.LocalMultiplayerSettingsScreen
 import tn.esprit.MOVIQ.Views.games.MiniGamesScreen
+import tn.esprit.MOVIQ.Views.games.MultiplayerSelectionScreen
+import tn.esprit.MOVIQ.Views.games.OnlineMultiplayerScreen
 import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
-import tn.esprit.MOVIQ.ui.theme.PlanoraTheme
-import tn.esprit.MOVIQ.utils.KtorConfig
-import tn.esprit.MOVIQ.utils.TokenManager
-import tn.esprit.MOVIQ.utils.ViewModelFactory
 import tn.esprit.MOVIQ.Views.solo.SoloDifficultyScreen
 import tn.esprit.MOVIQ.Views.solo.SoloQuizScreen
 import tn.esprit.MOVIQ.Views.solo.SoloQuizSummaryScreen
+import tn.esprit.MOVIQ.Views.games.ReplaySceneScreen
+import tn.esprit.MOVIQ.Views.games.UnscrambleTitleScreen
 import tn.esprit.MOVIQ.Views.visual.VisualQuizScreen
 import tn.esprit.MOVIQ.viewmodels.games.MiniGamesViewModel
 import tn.esprit.MOVIQ.Views.Recommendation.SuggestionScreen
@@ -113,10 +114,15 @@ import tn.esprit.MOVIQ.ModelViews.MemeViewModel
 import tn.esprit.MOVIQ.Views.Community.ManualMemeEditorScreen
 import tn.esprit.MOVIQ.Views.Community.MemesScreen
 import tn.esprit.MOVIQ.Views.Community.WhatIfScreen
+import tn.esprit.MOVIQ.ui.theme.PlanoraTheme
 
 import tn.esprit.MOVIQ.utils.CustomBottomNavigationBar
 import tn.esprit.MOVIQ.utils.CustomTopAppBar
+import tn.esprit.MOVIQ.utils.KtorConfig
+import tn.esprit.MOVIQ.utils.TokenManager
+import tn.esprit.MOVIQ.utils.ViewModelFactory
 import tn.esprit.MOVIQ.viewmodels.games.EmojiMovieGamePlayViewModel
+import tn.esprit.MOVIQ.viewmodels.games.LeaderboardViewModel
 import tn.esprit.MOVIQ.viewmodels.games.LocalMultiplayerViewModel
 
 class MainActivity : ComponentActivity() {
@@ -278,10 +284,12 @@ class MainActivity : ComponentActivity() {
                                 showAnimatedBack = false
                                 GoogleAuthWebView(
                                     navController = navController,
-                                    authUrl = tn.esprit.MOVIQ.utils.GoogleAuthHelper.getGoogleAuthUrl(),
+                                    authUrl = GoogleAuthHelper.getGoogleAuthUrl(),
                                     appViewModel = appViewModel
                                 )
                             }
+
+                            // ✅ Home
                             composable("home") {
                                 showBottomBar = true
                                 showTopBar = false
@@ -408,10 +416,7 @@ class MainActivity : ComponentActivity() {
                             showBottomBar = false
                             showTopBar = false
                             showAnimatedBack = true
-                            val viewModel: RecommendationViewModel = viewModel(
-                                factory = ViewModelFactory(KtorConfig.client, tokenManager)
-                            )
-                            StatsScreen(navController, viewModel)
+                            StatsScreen(navController)
                         }
 
                         composable("watchlist") {
@@ -496,8 +501,10 @@ class MainActivity : ComponentActivity() {
                                 else -> {
                                     MovieRouletteScreen(
                                         onNavigateBack = {
-                                            viewModel.resetSwipes()
-                                            navController.popBackStack()
+                                            navController.navigate("Discover") {
+                                                popUpTo("Discover") { inclusive = false }
+                                                launchSingleTop = true
+                                            }
                                         },
                                         onNavigateToDetails = { movieId: String ->
                                             navController.navigate("movieDetail/$movieId")
@@ -507,6 +514,9 @@ class MainActivity : ComponentActivity() {
                                         viewModelFactory = factory,
                                         onShowSummary = {
                                             showSummary = true
+                                        },
+                                        onShowPreferences = {
+                                            showPreferences = true
                                         }
                                     )
                                 }
@@ -834,10 +844,26 @@ class MainActivity : ComponentActivity() {
                                         "Emoji Movie" -> navController.navigate("emoji_movie_start")
                                         "Visual Quiz" -> navController.navigate("visualQuiz")
                                         "Mini Games" -> navController.navigate("mini_games")
-                                        "Multiplayer" -> navController.navigate("multiplayer_local_players")
+                                        "Multiplayer" -> navController.navigate("multiplayer_selection")
+                                        "ranking" -> navController.navigate("leaderboard")
                                         else -> {}
                                     }
                                 })
+                            }
+
+                            // 🏆 LEADERBOARD
+                            composable("leaderboard") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                val leaderboardVm: LeaderboardViewModel = viewModel()
+
+                                LeaderboardScreen(
+                                    onBack = { navController.popBackStack() },
+                                    userId = appViewModel.userProfile?.id,
+                                    vm = leaderboardVm
+                                )
                             }
 
                             // 🎬 EMOJI MOVIE START
@@ -873,9 +899,13 @@ class MainActivity : ComponentActivity() {
                                 val difficulty = backStackEntry.arguments?.getString("difficulty") ?: "Easy"
                                 val category = backStackEntry.arguments?.getString("category") ?: "All"
 
-                                val vm: EmojiMovieGamePlayViewModel = viewModel()
+                                // Force ViewModel recreation when user changes
+                                val vm: EmojiMovieGamePlayViewModel = viewModel(
+                                    key = appViewModel.userProfile?.id ?: "guest"
+                                )
 
-                                LaunchedEffect(Unit) {
+                                // Load questions when user profile changes (ensures fresh data on account switch)
+                                LaunchedEffect(appViewModel.userProfile) {
                                     vm.loadQuestions(rounds, difficulty, category)
                                 }
 
@@ -886,8 +916,54 @@ class MainActivity : ComponentActivity() {
                                     category = category,
                                     vm = vm
                                 )
+
+                                // Inject user data immediately when profile is available
+                                LaunchedEffect(appViewModel.userProfile) {
+                                    appViewModel.userProfile?.let { profile ->
+                                        vm.userId = profile.id
+                                        vm.username = profile.username
+                                        Log.d("EmojiGame", "✅ User data injected: ${profile.username} (${profile.id})")
+                                    }
+                                }
                             }
 
+
+                            // 🎮 MULTIPLAYER SELECTION
+                            composable("multiplayer_selection") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                MultiplayerSelectionScreen(
+                                    onBack = { navController.popBackStack() },
+                                    onLocalSelected = { navController.navigate("multiplayer_local_players") },
+                                    onOnlineSelected = { navController.navigate("online_multiplayer") }
+                                )
+                            }
+
+                            // 🎮 ONLINE MULTIPLAYER
+                            composable("online_multiplayer") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                OnlineMultiplayerScreen(
+                                    tokenManager = tokenManager,
+                                    onBack = { navController.popBackStack() }
+                                )
+                            }
+
+                            composable("multiplayer_local_players") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                LocalMultiplayerPlayersScreen(
+                                    vm = localMultiVM,
+                                    onBack = { navController.popBackStack() },
+                                    onNext = { navController.navigate("multiplayer_local_settings") }
+                                )
+                            }
 
                             // 🎨 MANUAL MEME EDITOR
                             composable(
@@ -901,30 +977,18 @@ class MainActivity : ComponentActivity() {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
-                                
+
                                 val templateUrl = java.net.URLDecoder.decode(backStackEntry.arguments?.getString("templateUrl") ?: "", "UTF-8")
                                 val templateName = backStackEntry.arguments?.getString("templateName") ?: ""
                                 val templateId = backStackEntry.arguments?.getString("templateId") ?: ""
                                 val memeViewModel: MemeViewModel = viewModel()
-                                
+
                                 ManualMemeEditorScreen(
                                     navController = navController,
                                     viewModel = memeViewModel,
                                     templateUrl = templateUrl,
                                     templateName = templateName,
                                     templateId = templateId
-                                )
-                            }
-
-                            composable("multiplayer_local_players") {
-                                showBottomBar = false
-                                showTopBar = false
-                                showAnimatedBack = false
-
-                                LocalMultiplayerPlayersScreen(
-                                    vm = localMultiVM,
-                                    onBack = { navController.popBackStack() },
-                                    onNext = { navController.navigate("multiplayer_local_settings") }
                                 )
                             }
 
@@ -952,7 +1016,12 @@ class MainActivity : ComponentActivity() {
 
 
 
-
+                            // 🎯 VISUAL QUIZ
+                            composable("visualQuiz") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+                            }
 
                             // 🎯 VISUAL QUIZ
                             composable("visualQuiz") {
@@ -979,31 +1048,25 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
 
-                            // 🔤 UNSCRAMBLE GAME (placeholder)
+                            // 🔤 UNSCRAMBLE GAME
                             composable("unscramble") {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
 
-                                // TODO: Replace with real UnscrambleScreen
-                                Text(
-                                    text = "Unscramble game coming soon...",
-                                    color = Color.White,
-                                    modifier = Modifier.fillMaxSize().padding(32.dp)
+                                UnscrambleTitleScreen(
+                                    onBack = { navController.popBackStack() }
                                 )
                             }
 
-                            // 🔁 REPLAY SCENE GAME (placeholder)
+                            // 🔁 REPLAY SCENE GAME
                             composable("replayScene") {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
 
-                                // TODO: Replace with real ReplaySceneScreen
-                                Text(
-                                    text = "Replay Scene game coming soon...",
-                                    color = Color.White,
-                                    modifier = Modifier.fillMaxSize().padding(32.dp)
+                                ReplaySceneScreen(
+                                    onBack = { navController.popBackStack() }
                                 )
                             }
 

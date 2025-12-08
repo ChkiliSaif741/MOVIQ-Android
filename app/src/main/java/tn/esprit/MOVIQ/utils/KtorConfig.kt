@@ -88,6 +88,9 @@ object KtorConfig {
                                 EventType.OSCARS -> "Oscars"
                                 EventType.GOLDEN_GLOBES -> "Golden Globes"
                                 EventType.CESAR -> "César"
+                                EventType.CANNES -> "Festival de Cannes"
+                                EventType.VENICE -> "Mostra de Venise"
+                                EventType.BERLIN -> "Berlinale"
                             }
                             out.value(frenchValue)
                         }
@@ -99,6 +102,9 @@ object KtorConfig {
                             "Oscars" -> EventType.OSCARS
                             "Golden Globes" -> EventType.GOLDEN_GLOBES
                             "César" -> EventType.CESAR
+                            "Festival de Cannes" -> EventType.CANNES
+                            "Mostra de Venise" -> EventType.VENICE
+                            "Berlinale" -> EventType.BERLIN
                             else -> null
                         }
                     }
@@ -195,7 +201,7 @@ object KtorConfig {
             // Add base URL to all requests
             url {
                 protocol = URLProtocol.HTTP
-                host = "10.141.65.198"
+                host = "10.152.163.228"
                 port = 3000
             }
         }

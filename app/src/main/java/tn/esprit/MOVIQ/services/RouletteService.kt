@@ -15,6 +15,8 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 
+import io.ktor.client.statement.bodyAsText
+
 class RouletteService(private val httpClient: HttpClient) {
     
     private val apiBaseURL = KtorConfig.BASE_URL
@@ -32,22 +34,34 @@ class RouletteService(private val httpClient: HttpClient) {
                 header("Authorization", "Bearer $token")
             }
             
-            // Vérifier le code de statut HTTP AVANT de décoder le body
-            if (response.status.value == 404) {
-                val errorMessage = "Aucun film disponible pour le moment"
-                println("❌ No movies available: 404")
-                return@withContext Result.failure(Exception(errorMessage))
-            }
-            
-            // Vérifier aussi si le status est dans la plage 2xx
-            if (response.status.value !in 200..299) {
-                val errorMessage = "Erreur lors de la récupération du film (status: ${response.status.value})"
-                println("❌ Error fetching next movie: ${response.status.value}")
-                return@withContext Result.failure(Exception(errorMessage))
-            }
-            
+            // Si le backend retourne un cooldown, il peut le faire avec un 200 OK ou 201 Created (si swipe)
+            // Mais pour getNextMovie c'est 200.
             val result: RouletteMovieResponse = response.body()
-            Result.success(result.movie)
+            
+            println("🎬 getNextMovie response - movie: ${result.movie?.id}, cooldown: ${result.cooldown?.active}, status: ${response.status.value}")
+            
+            // VÉRIFIER LE COOLDOWN EN PREMIER (priorité absolue)
+            if (result.cooldown != null && result.cooldown.active) {
+                // Limite atteinte
+                println("❌ Cooldown detected in response - remaining: ${result.cooldown.hours}h ${result.cooldown.minutes}m")
+                return@withContext Result.failure(tn.esprit.MOVIQ.Models.RouletteCooldownException(result.cooldown))
+            }
+
+            if (result.movie != null) {
+                Result.success(result.movie)
+            } else {
+                // Pas de film
+                if (response.status.value == 404) {
+                    Result.failure(Exception("Aucun film disponible pour le moment"))
+                } else if (response.status.value == 200) {
+                    // Status 200 mais pas de movie => probablement un cooldown
+                    // Essayer d'obtenir les infos du cooldown via l'endpoint dédié
+                    println("⚠️ Status 200 sans film - tentative de récupération du cooldown")
+                    Result.failure(Exception("Daily limit reached - fetching cooldown info"))
+                } else {
+                    Result.failure(Exception("Erreur : aucun film retourné"))
+                }
+            }
         } catch (e: Exception) {
             println("❌ Error fetching next movie: ${e.message}")
             // Vérifier si l'erreur contient 404 ou "Not Found"
@@ -71,27 +85,57 @@ class RouletteService(private val httpClient: HttpClient) {
                 setBody(request)
             }
             
-            // Vérifier le code de statut HTTP AVANT de décoder le body
-            if (response.status.value == 404) {
-                val errorMessage = "Aucun film disponible pour le moment"
-                println("❌ No movies available after swipe: 404")
-                return@withContext Result.failure(Exception(errorMessage))
-            }
+            println("🎬 swipeMovie response - status: ${response.status.value}")
             
-            // Vérifier aussi si le status est dans la plage 2xx
-            if (response.status.value !in 200..299) {
-                val errorMessage = "Erreur lors du swipe (status: ${response.status.value})"
-                println("❌ Error swiping movie: ${response.status.value}")
-                return@withContext Result.failure(Exception(errorMessage))
+            // Essayer de parser comme une réponse normale d'abord (peut contenir cooldown)
+            try {
+                val result: RouletteMovieResponse = response.body()
+                
+                // Vérifier le cooldown même sur erreur 400
+                if (result.cooldown != null && result.cooldown.active) {
+                    println("❌ Cooldown detected in swipe response")
+                    return@withContext Result.failure(tn.esprit.MOVIQ.Models.RouletteCooldownException(result.cooldown))
+                }
+                
+                if (result.movie != null) {
+                    Result.success(result.movie)
+                } else {
+                    if (response.status.value == 404) {
+                        Result.failure(Exception("Aucun film disponible pour le moment"))
+                    } else if (response.status.value == 400 || response.status.value == 429) {
+                        // Erreur serveur, vérifier le message
+                        Result.failure(Exception("Daily limit reached"))
+                    } else {
+                        Result.failure(Exception("Erreur : aucun film retourné"))
+                    }
+                }
+            } catch (parseError: Exception) {
+                // Si on ne peut pas parser comme RouletteMovieResponse, vérifier si c'est une erreur
+                if (response.status.value == 400 || response.status.value == 429) {
+                    try {
+                        val errorBody: Map<String, String> = response.body()
+                        val message = errorBody["message"] ?: ""
+                        println("⚠️ Server error response: $message")
+                        
+                        if (message.contains("Limite quotidienne") || message.contains("Daily limit") || message.contains("quota")) {
+                            return@withContext Result.failure(Exception("Daily limit reached - $message"))
+                        }
+                    } catch (e: Exception) {
+                        println("Could not parse error body: ${e.message}")
+                    }
+                }
+                Result.failure(parseError)
             }
-            
-            val result: RouletteMovieResponse = response.body()
-            Result.success(result.movie)
         } catch (e: Exception) {
             println("❌ Error swiping movie: ${e.message}")
-            // Vérifier si l'erreur contient 404 ou "Not Found"
-            val errorMsg = e.message ?: ""
-            if (errorMsg.contains("404") || errorMsg.contains("Not Found") || errorMsg.contains("Aucun film")) {
+             val errorMsg = e.message ?: ""
+            
+            // Vérifier si c'est une erreur de limite quotidienne
+            if (errorMsg.contains("Limite quotidienne") || errorMsg.contains("Daily limit") || errorMsg.contains("quota")) {
+                Result.failure(Exception("Daily limit reached - $errorMsg"))
+            }
+            // Vérifier si c'est une erreur 404 (aucun film disponible)
+            else if (errorMsg.contains("404") || errorMsg.contains("Not Found") || errorMsg.contains("Aucun film")) {
                 Result.failure(Exception("Aucun film disponible pour le moment"))
             } else {
                 Result.failure(e)
@@ -108,7 +152,8 @@ class RouletteService(private val httpClient: HttpClient) {
             }
             
             if (response.status.value !in 200..299) {
-                return@withContext Result.failure(Exception("Erreur lors de la réinitialisation (status: ${response.status.value})"))
+                val errorBody = try { response.bodyAsText() } catch (e: Exception) { "" }
+                return@withContext Result.failure(Exception("Erreur lors de la réinitialisation (status: ${response.status.value}) - $errorBody"))
             }
             
             val result: Map<String, Any> = response.body()
@@ -131,6 +176,25 @@ class RouletteService(private val httpClient: HttpClient) {
             Result.success(result)
         } catch (e: Exception) {
             println("❌ Error fetching stats: ${e.message}")
+            Result.failure(e)
+        }
+    }
+    
+    // MARK: - Get Cooldown Info
+    suspend fun getCooldownInfo(token: String): Result<CooldownInfo> = withContext(Dispatchers.IO) {
+        try {
+            val response = httpClient.get("$apiBaseURL/api/roulette/cooldown-info") {
+                header("Authorization", "Bearer $token")
+            }
+            
+            if (response.status.value == 404) {
+                return@withContext Result.failure(Exception("Pas en cooldown"))
+            }
+            
+            val result: CooldownInfo = response.body()
+            Result.success(result)
+        } catch (e: Exception) {
+            println("❌ Error fetching cooldown info: ${e.message}")
             Result.failure(e)
         }
     }
@@ -172,7 +236,7 @@ class RouletteService(private val httpClient: HttpClient) {
             }
             
             if (response.status.value == 404) {
-                return@withContext Result.failure(Exception("Pas assez de données pour générer des insights. Swipez au moins 10 films."))
+                return@withContext Result.failure(Exception("Pas assez de données pour générer des insights. Swipez au moins 5 films."))
             }
             
             if (response.status.value !in 200..299) {
@@ -197,7 +261,7 @@ class RouletteService(private val httpClient: HttpClient) {
             }
             
             if (response.status.value == 404) {
-                return@withContext Result.failure(Exception("Pas assez de données pour générer des recommandations. Swipez au moins 10 films."))
+                return@withContext Result.failure(Exception("Pas assez de données pour générer des recommandations. Swipez au moins 5 films."))
             }
             
             if (response.status.value !in 200..299) {
