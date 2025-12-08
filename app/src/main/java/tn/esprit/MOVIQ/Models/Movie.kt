@@ -33,6 +33,30 @@ data class CastMember(
 }
 
 @Serializable
+data class GenreCount(
+    val genre: String,
+    val count: Int,
+    val percentage: Double
+)
+
+@Serializable
+data class CareerMilestone(
+    val year: Int,
+    val title: String,
+    val description: String,
+    val type: String // "breakthrough", "award", "peak", "comeback"
+)
+
+@Serializable
+data class DecadeStats(
+    val decade: String, // "1990s", "2000s", etc.
+    val movieCount: Int,
+    val averageRating: Double,
+    val topGenre: String,
+    val bestMovie: String? = null
+)
+
+@Serializable
 data class ActorDetails(
     val id: Int,
     val name: String,
@@ -50,7 +74,11 @@ data class ActorDetails(
     val averageRating: String = "0.0",
     val topGenres: List<String> = emptyList(),
     val profileImages: List<ProfileImage> = emptyList(),
-    val recentMovies: List<ActorMovie> = emptyList()
+    val recentMovies: List<ActorMovie> = emptyList(),
+    // Enhanced statistics
+    val genreDistribution: List<GenreCount> = emptyList(),
+    val careerMilestones: List<CareerMilestone> = emptyList(),
+    val decadeStats: List<DecadeStats> = emptyList()
 )
 
 @Serializable
@@ -207,16 +235,20 @@ data class WatchingHistory(
 // MARK: - Viewing Statistics
 @Serializable
 data class ViewingStatistics(
-    val totalMoviesWatched: Int,
-    val totalHoursWatched: Double,
+    val totalMoviesWatched: Int = 0,
+    val totalHoursWatched: Double = 0.0,
     val favoriteGenre: String? = null,
-    val averageRating: Double,
+    val averageRating: Double = 0.0,
     val dominantMood: String? = null,
     val mostWatchedActor: String? = null,
-    val streakDays: Int,
-    val genreBreakdown: Map<String, Int> = emptyMap(),
-    val moodTrend: Map<String, Int> = emptyMap(),
-    val monthlyWatchedMovies: List<Int> = emptyList()
+    val streakDays: Int = 0,
+    val genreBreakdown: Map<String, Int>? = null,
+    val moodTrend: Map<String, Int>? = null,
+    val monthlyWatchedMovies: List<Int>? = null,
+    // Additional fields from API
+    val totalRecommendations: Int = 0,
+    val likedMovies: Int = 0,
+    val dislikedMovies: Int = 0
 )
 
 // MARK: - Quick Suggestion

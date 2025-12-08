@@ -416,10 +416,7 @@ class MainActivity : ComponentActivity() {
                             showBottomBar = false
                             showTopBar = false
                             showAnimatedBack = true
-                            val viewModel: RecommendationViewModel = viewModel(
-                                factory = ViewModelFactory(KtorConfig.client, tokenManager)
-                            )
-                            StatsScreen(navController, viewModel)
+                            StatsScreen(navController)
                         }
 
                         composable("watchlist") {

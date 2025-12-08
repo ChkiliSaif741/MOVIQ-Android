@@ -38,6 +38,7 @@ android {
     }
     buildFeatures {
         compose = true
+        viewBinding = true
     }
 }
 
@@ -67,6 +68,10 @@ dependencies {
     implementation(libs.androidx.animation.core)
     implementation(libs.androidx.animation)
     ksp(libs.androidx.room.compiler)
+    
+    // Fragment KTX for viewModels() delegate
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
 
     //KTOR Dependency
     implementation(libs.ktor.client.core)
@@ -136,4 +141,19 @@ dependencies {
     implementation("io.coil-kt:coil-gif:2.7.0")
     
     implementation("com.pierfrancescosoffritti.androidyoutubeplayer:core:13.0.0")
+    
+    // Material Design Components
+    implementation("com.google.android.material:material:1.11.0")
+    
+    // ConstraintLayout
+    implementation("androidx.constraintlayout:constraintlayout:2.1.4")
+    
+    // MPAndroidChart for graphs
+    implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
+    
+    // CardView
+    implementation("androidx.cardview:cardview:1.0.0")
+    
+    // RecyclerView
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
 }

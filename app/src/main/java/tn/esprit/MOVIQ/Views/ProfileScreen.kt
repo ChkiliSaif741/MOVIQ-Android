@@ -248,6 +248,16 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                // 📊 Stats Card - NOUVEAU
+                GlassInfoCard(
+                    icon = "bar_chart",
+                    label = "My Statistics",
+                    value = "View details",
+                    onClick = {
+                        navController.navigate("stats")
+                    }
+                )
+                
                 // Followed Actors Card
                 GlassInfoCard(
                     icon = "person",
