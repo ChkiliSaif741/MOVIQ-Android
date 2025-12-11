@@ -3,6 +3,10 @@ package tn.esprit.MOVIQ.Models
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import com.google.gson.annotations.SerializedName
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 @Serializable
 enum class EventStatus {
@@ -289,3 +293,76 @@ data class RefreshResult(
     val status: String,
     val error: String? = null
 )
+
+// MARK: - Event Extension for Date-Based Status
+
+/**
+ * Parse une date string dans différents formats possibles
+ */
+private fun parseDate(dateString: String): Date? {
+    val formats = listOf(
+        "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+        "yyyy-MM-dd'T'HH:mm:ss'Z'",
+        "yyyy-MM-dd"
+    )
+    
+    for (format in formats) {
+        try {
+            val formatter = SimpleDateFormat(format, Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }
+            return formatter.parse(dateString)
+        } catch (e: Exception) {
+            // Continue to next format
+        }
+    }
+    return null
+}
+
+/**
+ * Calcule le statut réel de l'événement basé sur les dates
+ */
+val Event.calculatedStatus: EventStatus
+    get() {
+        val start = parseDate(startDate)
+        val end = parseDate(endDate)
+        
+        if (start == null || end == null) {
+            // Si impossible de parser les dates, retourner le statut de l'API
+            println("⚠️ Unable to parse dates for event: $name")
+            println("   startDate: $startDate")
+            println("   endDate: $endDate")
+            return status ?: EventStatus.UPCOMING
+        }
+        
+        val now = Date()
+        
+        // Pour déboguer
+        val formatter = SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.US)
+        println("🔍 Event: $name")
+        println("   Now: ${formatter.format(now)}")
+        println("   Start: ${formatter.format(start)}")
+        println("   End: ${formatter.format(end)}")
+        
+        return when {
+            now.before(start) -> {
+                println("   ➡️ Status: UPCOMING")
+                EventStatus.UPCOMING
+            }
+            now.after(end) -> {
+                println("   ➡️ Status: FINISHED")
+                EventStatus.FINISHED
+            }
+            else -> {
+                println("   ➡️ Status: ONGOING")
+                EventStatus.ONGOING
+            }
+        }
+    }
+
+/**
+ * Vérifie si l'événement correspond au statut spécifié (basé sur les dates)
+ */
+fun Event.matchesStatus(targetStatus: EventStatus): Boolean {
+    return calculatedStatus == targetStatus
+}

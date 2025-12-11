@@ -139,11 +139,27 @@ fun CustomTopAppBar(navController: NavController) {
                 horizontalAlignment = Alignment.End
             ) {
                 Spacer(modifier = Modifier.height(60.dp))
-                Box(
+                Column(
                     modifier = Modifier
                         .background(Color.White, shape = RoundedCornerShape(10.dp))
                         .shadow(4.dp)
                 ) {
+                    // Bouton Statistiques
+                    TextButton(
+                        onClick = {
+                            navController.navigate("stats")
+                            showMenu = false
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                    ) {
+                        Text(text = "📊 Statistiques", color = Color.Black)
+                    }
+                    
+                    Divider()
+                    
+                    // Bouton Logout
                     TextButton(
                         onClick = {
                             showLogoutDialog = true

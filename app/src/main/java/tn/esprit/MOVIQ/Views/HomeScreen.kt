@@ -139,10 +139,7 @@ fun HomeScreen(
         }
         
         composable("stats") {
-            StatsScreen(
-                navController = recommendationNavController,
-                viewModel = viewModel
-            )
+            StatsScreen(navController = recommendationNavController)
         }
         
         composable("movieDetail/{movieId}") { backStackEntry ->

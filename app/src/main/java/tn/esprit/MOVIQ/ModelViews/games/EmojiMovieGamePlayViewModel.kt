@@ -1,14 +1,7 @@
 package tn.esprit.MOVIQ.viewmodels.games
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.launch
-import tn.esprit.MOVIQ.services.games.EmojiMovieApi
-import tn.esprit.MOVIQ.services.games.EmojiPuzzleDto
-import tn.esprit.MOVIQ.services.games.ValidationResponseDto
-import kotlinx.coroutines.delay
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -39,7 +32,7 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
     // User data for score submission (needed by MainActivity)
     var userId: String? = null
     var username: String? = null
-    
+
     // Game settings (needed by UI)
     var selectedDifficulty: String = "Easy"
         private set
@@ -50,15 +43,15 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
     var questions by mutableStateOf<List<EmojiMovieQuestion>>(emptyList())
         private set
 
-    var questions = mutableListOf<EmojiPuzzleDto>()
+    var currentIndex by mutableStateOf(0)
         private set
 
-    var currentIndex by mutableStateOf(0)
     var userAnswer by mutableStateOf("")
+        private set
 
     var score by mutableStateOf(0)
         private set
-    
+
     // Alias for backward compatibility with UI
     val totalGameScore: Int
         get() = score
@@ -70,17 +63,24 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
         private set
 
     var isAnswerSubmitted by mutableStateOf(false)
+        private set
 
     var lastAnswerCorrect by mutableStateOf<Boolean?>(null)
-    var showConfetti by mutableStateOf(false)
+        private set
 
-    var score by mutableStateOf(0)
     var showSummary by mutableStateOf(false)
+        private set
+
+    var showConfetti by mutableStateOf(false)
+        private set
+
+    var results by mutableStateOf<List<EmojiMovieAnswerResult>>(emptyList())
+        private set
 
     // Timer state
     var timeRemaining by mutableStateOf(30)
         private set
-    
+
     private var timerJob: Job? = null
 
     init {
@@ -91,21 +91,21 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
         // Save settings
         selectedDifficulty = difficulty
         selectedCategory = category
-        
+
         viewModelScope.launch {
             isLoading = true
-            
+
             try {
                 println("🔥 Loading questions from backend: rounds=$rounds, difficulty=$difficulty, category=$category")
-                
+
                 val response = EmojiMovieApi.generateQuestions(
                     rounds = rounds,
                     difficulty = difficulty,
                     category = category
                 )
-                
+
                 println("✅ Received ${response.size} questions from backend")
-                
+
                 // Convert EmojiPuzzleDto to EmojiMovieQuestion
                 questions = response.map { dto ->
                     EmojiMovieQuestion(
@@ -113,7 +113,7 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
                         answer = dto.answer
                     )
                 }
-                
+
                 // Reset game state
                 currentIndex = 0
                 userAnswer = ""
@@ -124,14 +124,14 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
                 showSummary = false
                 showConfetti = false
                 results = emptyList()
-                
+
                 // Start timer for first question
                 startTimer()
-                
+
             } catch (e: Exception) {
                 println("❌ Error loading questions: ${e.message}")
                 e.printStackTrace()
-                
+
                 // Fallback to sample questions if API fails
                 questions = listOf(
                     EmojiMovieQuestion("🦁👑🌍🎵", "The Lion King"),
@@ -149,24 +149,24 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
                 showSummary = false
                 showConfetti = false
                 results = emptyList()
-                
+
                 startTimer()
             } finally {
                 isLoading = false
             }
         }
     }
-    
+
     private fun startTimer() {
         timerJob?.cancel()
         timeRemaining = 30
-        
+
         timerJob = viewModelScope.launch {
             while (timeRemaining > 0 && !isAnswerSubmitted && !isCheckingAnswer) {
                 delay(1000)
                 timeRemaining--
             }
-            
+
             // Auto-submit when time runs out
             if (timeRemaining == 0 && !isAnswerSubmitted && !isCheckingAnswer) {
                 submitAnswer()
@@ -178,21 +178,18 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
         userAnswer = input
     }
 
-    // ------------------------------------
-    // VALIDATE USER ANSWER
-    // ------------------------------------
     fun submitAnswer() {
         if (userAnswer.isBlank() || isAnswerSubmitted || isCheckingAnswer) return
 
         viewModelScope.launch {
             isCheckingAnswer = true
-            
+
             // Stop timer while checking
             timerJob?.cancel()
-            
+
             val question = questions[currentIndex]
             var correct = false
-            
+
             try {
                 // If answer is blank (e.g. timeout), it's wrong
                 if (userAnswer.isBlank()) {
@@ -214,7 +211,7 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
                 // Fallback to local check
                 correct = normalize(userAnswer) == normalize(question.answer)
             }
-            
+
             var questionScore = 0
 
             if (correct) {
@@ -240,11 +237,19 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
         }
     }
 
+    private fun normalize(v: String) = v.trim().lowercase()
 
+    private fun triggerConfetti() {
+        showConfetti = true
+    }
+
+    fun clearConfetti() {
+        showConfetti = false
+    }
 
     fun nextRound(totalRounds: Int) {
         timerJob?.cancel()
-        
+
         if (currentIndex + 1 >= totalRounds) {
             submitFinalScore()
             showSummary = true
@@ -253,7 +258,7 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
             userAnswer = ""
             isAnswerSubmitted = false
             lastAnswerCorrect = null
-            
+
             // Start timer for next question
             startTimer()
         }
@@ -261,16 +266,16 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
 
     private fun submitFinalScore() {
         if (userId == null) return
-        
+
         viewModelScope.launch {
             try {
                 val correctCount = results.count { it.isCorrect }
                 val totalTimeTaken = results.sumOf { 30 - it.timeRemaining }
-                val totalTimeBonus = results.sumOf { 
+                val totalTimeBonus = results.sumOf {
                     val timeRatio = it.timeRemaining.toDouble() / 30.0
                     (50.0 * timeRatio).toInt()
                 }
-                
+
                 val difficultyMultiplier = when (selectedDifficulty) {
                     "Easy" -> 1.0
                     "Medium" -> 1.5
@@ -278,7 +283,7 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
                     "Expert" -> 2.5
                     else -> 1.0
                 }
-                
+
                 val submission = ScoreSubmission(
                     userId = userId!!,
                     username = username ?: "Player",
@@ -292,11 +297,11 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
                     correctAnswers = correctCount,
                     totalQuestions = questions.size
                 )
-                
+
                 println("🚀 Submitting score for $userId: $score points")
                 val service = ScoreService()
                 service.submitEmojiScore(submission)
-                
+
             } catch (e: Exception) {
                 e.printStackTrace()
                 println("❌ Error in submitFinalScore: ${e.message}")
@@ -317,22 +322,16 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
             "Expert" -> 2.5
             else -> 1.0
         }
-        
+
         // Base Points: 100 points per correct answer
         val baseScore = 100.0
-        
+
         // Time Bonus: Up to 50 bonus points based on answer speed
         // Formula: 50 * (TimeRemaining / TotalTime 30s)
         val timeRatio = timeRemaining.toDouble() / 30.0
         val timeBonus = 50.0 * timeRatio
-        
+
         val total = (baseScore * difficultyMultiplier) + timeBonus
         return total.toInt()
     }
 }
-
-data class EmojiMovieAnswerResult(
-    val question: EmojiPuzzleDto,
-    val userAnswer: String,
-    val isCorrect: Boolean
-)

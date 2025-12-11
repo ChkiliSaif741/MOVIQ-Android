@@ -114,10 +114,15 @@ import tn.esprit.MOVIQ.ModelViews.MemeViewModel
 import tn.esprit.MOVIQ.Views.Community.ManualMemeEditorScreen
 import tn.esprit.MOVIQ.Views.Community.MemesScreen
 import tn.esprit.MOVIQ.Views.Community.WhatIfScreen
+import tn.esprit.MOVIQ.ui.theme.PlanoraTheme
 
 import tn.esprit.MOVIQ.utils.CustomBottomNavigationBar
 import tn.esprit.MOVIQ.utils.CustomTopAppBar
+import tn.esprit.MOVIQ.utils.KtorConfig
+import tn.esprit.MOVIQ.utils.TokenManager
+import tn.esprit.MOVIQ.utils.ViewModelFactory
 import tn.esprit.MOVIQ.viewmodels.games.EmojiMovieGamePlayViewModel
+import tn.esprit.MOVIQ.viewmodels.games.LeaderboardViewModel
 import tn.esprit.MOVIQ.viewmodels.games.LocalMultiplayerViewModel
 
 class MainActivity : ComponentActivity() {
@@ -411,10 +416,7 @@ class MainActivity : ComponentActivity() {
                             showBottomBar = false
                             showTopBar = false
                             showAnimatedBack = true
-                            val viewModel: RecommendationViewModel = viewModel(
-                                factory = ViewModelFactory(KtorConfig.client, tokenManager)
-                            )
-                            StatsScreen(navController, viewModel)
+                            StatsScreen(navController)
                         }
 
                         composable("watchlist") {
@@ -963,6 +965,33 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
 
+                            // 🎨 MANUAL MEME EDITOR
+                            composable(
+                                route = "manual_meme_editor/{templateUrl}/{templateName}/{templateId}",
+                                arguments = listOf(
+                                    navArgument("templateUrl") { type = NavType.StringType },
+                                    navArgument("templateName") { type = NavType.StringType },
+                                    navArgument("templateId") { type = NavType.StringType }
+                                )
+                            ) { backStackEntry ->
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                val templateUrl = java.net.URLDecoder.decode(backStackEntry.arguments?.getString("templateUrl") ?: "", "UTF-8")
+                                val templateName = backStackEntry.arguments?.getString("templateName") ?: ""
+                                val templateId = backStackEntry.arguments?.getString("templateId") ?: ""
+                                val memeViewModel: MemeViewModel = viewModel()
+
+                                ManualMemeEditorScreen(
+                                    navController = navController,
+                                    viewModel = memeViewModel,
+                                    templateUrl = templateUrl,
+                                    templateName = templateName,
+                                    templateId = templateId
+                                )
+                            }
+
                             composable("multiplayer_local_settings") {
                                 showBottomBar = false
                                 showTopBar = false
@@ -992,7 +1021,7 @@ class MainActivity : ComponentActivity() {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
-
+                            }
 
                             // 🎯 VISUAL QUIZ
                             composable("visualQuiz") {

@@ -101,15 +101,16 @@ class EventsViewModel(
                     println("📋 Event: ${event.name}, Status: ${event.status} (${event.status?.name})")
                 }
                 
-                // Separate by status - use actual status, only include if status matches
+                // Filtrer par statut calculé basé sur les dates
+                // Au lieu de se fier uniquement au statut de l'API, on vérifie les dates
                 _upcomingEvents.value = eventsList.filter { 
-                    it.status == EventStatus.UPCOMING 
+                    it.calculatedStatus == EventStatus.UPCOMING 
                 }
                 _ongoingEvents.value = eventsList.filter { 
-                    it.status == EventStatus.ONGOING 
+                    it.calculatedStatus == EventStatus.ONGOING 
                 }
                 _finishedEvents.value = eventsList.filter { 
-                    it.status == EventStatus.FINISHED 
+                    it.calculatedStatus == EventStatus.FINISHED 
                 }
                 
                 println("📊 Loaded ${eventsList.size} events")
@@ -159,10 +160,14 @@ class EventsViewModel(
                     eventsService.getEventsByStatus(status, token)
                 }
                 
+                // Filtrer côté client par statut calculé basé sur les dates
+                // pour s'assurer que les dates correspondent au statut demandé
+                val filteredEvents = eventsList.filter { it.calculatedStatus == status }
+                
                 when (status) {
-                    EventStatus.UPCOMING -> _upcomingEvents.value = eventsList
-                    EventStatus.ONGOING -> _ongoingEvents.value = eventsList
-                    EventStatus.FINISHED -> _finishedEvents.value = eventsList
+                    EventStatus.UPCOMING -> _upcomingEvents.value = filteredEvents
+                    EventStatus.ONGOING -> _ongoingEvents.value = filteredEvents
+                    EventStatus.FINISHED -> _finishedEvents.value = filteredEvents
                 }
             } catch (e: Exception) {
                 _errorMessage.value = "Erreur lors du chargement: ${e.message}"
