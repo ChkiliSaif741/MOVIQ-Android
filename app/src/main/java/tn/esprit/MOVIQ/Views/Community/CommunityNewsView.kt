@@ -94,8 +94,7 @@ fun CommunityNewsScreen(
                 errorMessage = viewModel.errorMessage,
                 onRetry = { viewModel.fetchArticles() },
                 onReadMore = { article ->
-                    val encodedLink = URLEncoder.encode(article.link, "UTF-8")
-                    navController.navigate("CommunityNewsDetail/$encodedLink")
+                    navController.navigate("CommunityNewsDetail/${article._id}")
                 }
             )
         }
@@ -435,11 +434,11 @@ private fun VideoReviewsContent(
 @Composable
 fun CommunityArticleDetailScreen(
     navController: NavController,
-    articleLink: String,
+    articleId: String,
     viewModel: CommunityArticleDetailViewModel = viewModel()
 ) {
-    LaunchedEffect(articleLink) {
-        viewModel.load(articleLink)
+    LaunchedEffect(articleId) {
+        viewModel.load(articleId)
     }
 
     Scaffold(
