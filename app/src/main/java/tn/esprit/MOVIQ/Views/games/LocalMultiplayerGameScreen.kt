@@ -52,7 +52,6 @@ fun LocalMultiplayerGameScreen(
     ) {
         when {
             vm.isLoading -> LocalGameLoadingScreen()
-
             vm.showSummary -> {
                 LocalMultiplayerSummary(vm = vm, onExit = onExit)
             }

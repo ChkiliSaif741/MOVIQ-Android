@@ -997,7 +997,6 @@ class MainActivity : ComponentActivity() {
 
 
 
-
                             // 🎯 VISUAL QUIZ
                             composable("visualQuiz") {
                                 showBottomBar = false
