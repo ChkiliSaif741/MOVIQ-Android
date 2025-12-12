@@ -363,7 +363,8 @@ private fun VideoReviewsContent(
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MoviqColors.PurpleGradientStart
-            )
+            ),
+            enabled = viewModel.selectedMovie != null
         ) {
             Text("Search Reviews", fontWeight = FontWeight.Bold)
         }
