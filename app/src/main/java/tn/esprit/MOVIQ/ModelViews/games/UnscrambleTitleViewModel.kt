@@ -10,23 +10,38 @@ import kotlinx.coroutines.withContext
 import tn.esprit.MOVIQ.services.games.UnscrambleTitleApi
 import tn.esprit.MOVIQ.services.games.UnscrambleQuestion
 
+data class LetterTile(
+    val letter: String,
+    val originalIndex: Int,
+    val isUsed: Boolean = false
+)
+
 class UnscrambleTitleViewModel : ViewModel() {
 
     var questions by mutableStateOf<List<UnscrambleQuestion>>(emptyList())
     var currentIndex by mutableStateOf(0)
-    var userAnswer by mutableStateOf("")
     var score by mutableStateOf(0)
     var isLoading by mutableStateOf(false)
     var gameFinished by mutableStateOf(false)
     var feedbackMessage by mutableStateOf<String?>(null)
-
     var isCorrect by mutableStateOf(false)
+
+    // Tile-based state
+    var availableLetters by mutableStateOf<List<LetterTile>>(emptyList())
+    var answerSlots by mutableStateOf<List<String?>>(emptyList())
+    var selectedTileIndices by mutableStateOf<Set<Int>>(emptySet())
 
     val currentQuestion: UnscrambleQuestion?
         get() = questions.getOrNull(currentIndex)
 
     val totalQuestions: Int
         get() = questions.size
+
+    val isAnswerComplete: Boolean
+        get() = answerSlots.all { it != null }
+
+    val currentAnswer: String
+        get() = answerSlots.joinToString("") { it ?: "" }.replace(" ", "")
 
     fun loadQuestions(difficulty: String = "medium") {
         viewModelScope.launch(Dispatchers.IO) {
@@ -39,12 +54,14 @@ class UnscrambleTitleViewModel : ViewModel() {
                 withContext(Dispatchers.Main) {
                     questions = fetchedQuestions
                     currentIndex = 0
-                    userAnswer = ""
                     score = 0
                     gameFinished = false
                     feedbackMessage = null
                     isCorrect = false
                     isLoading = false
+                    
+                    // Initialize tiles for first question
+                    initializeTilesForCurrentQuestion()
                 }
             } catch (e: Exception) {
                 Log.e("UnscrambleVM", "Error loading questions", e)
@@ -55,16 +72,101 @@ class UnscrambleTitleViewModel : ViewModel() {
         }
     }
 
-    fun updateAnswer(text: String) {
-        userAnswer = text
+    private fun initializeTilesForCurrentQuestion() {
+        val question = currentQuestion ?: return
+        
+        // Create letter tiles from available letters
+        availableLetters = question.availableLetters.mapIndexed { index, letter ->
+            LetterTile(letter, index, false)
+        }
+        
+        // Create answer slots including space markers for multi-word titles
+        val slots = mutableListOf<String?>()
+        question.correctTitle.forEach { char ->
+            if (char == ' ') {
+                slots.add(" ") // Space marker (non-editable)
+            } else {
+                slots.add(null) // Empty slot for letter
+            }
+        }
+        answerSlots = slots
+        
+        selectedTileIndices = emptySet()
+    }
+
+    fun selectLetter(tileIndex: Int) {
+        if (tileIndex !in selectedTileIndices) {
+            // Find the next empty slot (skip space markers)
+            val nextEmptySlotIndex = answerSlots.indexOfFirst { it == null }
+            
+            if (nextEmptySlotIndex != -1) {
+                // Add letter to the slot
+                answerSlots = answerSlots.toMutableList().apply {
+                    this[nextEmptySlotIndex] = availableLetters[tileIndex].letter
+                }
+                
+                // Mark tile as used
+                availableLetters = availableLetters.toMutableList().apply {
+                    this[tileIndex] = this[tileIndex].copy(isUsed = true)
+                }
+                
+                selectedTileIndices = selectedTileIndices + tileIndex
+            }
+        }
+    }
+
+    fun removeLetter(slotIndex: Int) {
+        val letter = answerSlots[slotIndex]
+        // Don't allow removing space markers
+        if (letter == null || letter == " ") return
+        
+        // Find the tile index that was used for this slot
+        val tileIndex = availableLetters.indexOfFirst { 
+            it.letter == letter && it.isUsed && it.originalIndex in selectedTileIndices
+        }
+        
+        if (tileIndex != -1) {
+            // Remove letter from slot and shift remaining letters left (skipping spaces)
+            answerSlots = answerSlots.toMutableList().apply {
+                this[slotIndex] = null
+                // Shift letters left, preserving space markers
+                var writeIndex = slotIndex
+                for (readIndex in (slotIndex + 1) until size) {
+                    if (this[readIndex] != " " && this[readIndex] != null) {
+                        // Find next empty slot
+                        while (writeIndex < size && this[writeIndex] != null) {
+                            writeIndex++
+                        }
+                        if (writeIndex < size) {
+                            this[writeIndex] = this[readIndex]
+                            this[readIndex] = null
+                        }
+                    }
+                }
+            }
+            
+            // Mark tile as available again
+            availableLetters = availableLetters.toMutableList().apply {
+                this[tileIndex] = this[tileIndex].copy(isUsed = false)
+            }
+            
+            selectedTileIndices = selectedTileIndices - availableLetters[tileIndex].originalIndex
+        }
+    }
+
+    fun clearAnswer() {
+        answerSlots = answerSlots.map { if (it == " ") " " else null }
+        availableLetters = availableLetters.map { it.copy(isUsed = false) }
+        selectedTileIndices = emptySet()
     }
 
     fun submitAnswer() {
         viewModelScope.launch(Dispatchers.IO) {
             val question = currentQuestion ?: return@launch
+            val answer = currentAnswer
             
             try {
-                val result = UnscrambleTitleApi.validateAnswer(userAnswer, question.correctTitle)
+                val result = UnscrambleTitleApi.validateAnswer(answer, question.correctTitle)
                 
                 withContext(Dispatchers.Main) {
                     isCorrect = result.correct
@@ -84,9 +186,9 @@ class UnscrambleTitleViewModel : ViewModel() {
     fun nextQuestion() {
         if (currentIndex < totalQuestions - 1) {
             currentIndex++
-            userAnswer = ""
             feedbackMessage = null
             isCorrect = false
+            initializeTilesForCurrentQuestion()
         } else {
             gameFinished = true
         }
