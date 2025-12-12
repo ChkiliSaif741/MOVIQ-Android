@@ -20,6 +20,8 @@ class UnscrambleTitleViewModel : ViewModel() {
     var gameFinished by mutableStateOf(false)
     var feedbackMessage by mutableStateOf<String?>(null)
 
+    var isCorrect by mutableStateOf(false)
+
     val currentQuestion: UnscrambleQuestion?
         get() = questions.getOrNull(currentIndex)
 
@@ -41,6 +43,7 @@ class UnscrambleTitleViewModel : ViewModel() {
                     score = 0
                     gameFinished = false
                     feedbackMessage = null
+                    isCorrect = false
                     isLoading = false
                 }
             } catch (e: Exception) {
@@ -64,11 +67,10 @@ class UnscrambleTitleViewModel : ViewModel() {
                 val result = UnscrambleTitleApi.validateAnswer(userAnswer, question.correctTitle)
                 
                 withContext(Dispatchers.Main) {
+                    isCorrect = result.correct
                     if (result.correct) {
                         score += 300
                         feedbackMessage = "Correct! ${question.correctTitle}"
-                        // Wait a bit then go next? Or manual next?
-                        // For simplicity, let's just show feedback and user clicks next
                     } else {
                         feedbackMessage = "Incorrect. It was ${question.correctTitle}"
                     }
@@ -84,8 +86,13 @@ class UnscrambleTitleViewModel : ViewModel() {
             currentIndex++
             userAnswer = ""
             feedbackMessage = null
+            isCorrect = false
         } else {
             gameFinished = true
         }
+    }
+
+    fun restartGame() {
+        loadQuestions()
     }
 }

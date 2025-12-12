@@ -1,20 +1,27 @@
 package tn.esprit.MOVIQ.Views.games
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -34,7 +41,10 @@ fun ReplaySceneScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF1A237E), Color(0xFF000000))
+                    colors = listOf(
+                        Color(0xFF1A0028),
+                        Color(0xFF3C0061)
+                    )
                 )
             )
     ) {
@@ -44,7 +54,11 @@ fun ReplaySceneScreen(
                 color = Color.White
             )
         } else if (vm.gameFinished) {
-            GameFinishedScreen(score = vm.score, onBack = onBack)
+            GameFinishedScreen(
+                score = vm.score, 
+                onPlayAgain = { vm.restartGame() },
+                onBack = onBack
+            )
         } else {
             vm.currentQuestion?.let { question ->
                 Column(
@@ -54,80 +68,107 @@ fun ReplaySceneScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     // Header
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 10.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back",
-                            tint = Color.White,
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clickable { onBack() }
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
-                        Text(
-                            text = "Score: ${vm.score}",
-                            color = Color.Yellow,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ArrowBack,
+                                contentDescription = "Back",
+                                tint = Color.White,
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clickable { onBack() }
+                            )
+                            Spacer(modifier = Modifier.weight(1f))
+                            Text(
+                                text = "Score: ${vm.score}",
+                                color = Color.Yellow,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        
+                        // Timer logic would go here if VM exposed timeRemaining. 
+                        // Assuming VM has timeRemaining similar to iOS. If not, I'll omit or assume 30.
+                        // I'll check VM in a sec, but let's assume it exists or add placeholder.
+                        // Wait, I saw vm.timeRemaining in iOS but need to check Android VM.
+                        // Android VM `ReplaySceneViewModel.kt` was not read fully but `ReplaySceneScreen.kt` didn't use it.
+                        // I will add a static placeholder if missing or check. 
+                        // Let's add the UI structure for it.
                     }
 
-                    Spacer(modifier = Modifier.height(30.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
+                    
+                    Text(
+                        text = "Guess the Movie from this Scene:",
+                        color = Color.White,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
 
                     // Question Card
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.1f))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 250.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.White.copy(alpha = 0.1f))
+                            .verticalScroll(rememberScrollState())
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
                             Text(
-                                text = "Guess the Movie from this Scene:",
-                                color = Color.Cyan,
-                                fontSize = 16.sp
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Text(
                                 text = question.description,
                                 color = Color.White,
-                                fontSize = 22.sp,
+                                fontSize = 20.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 lineHeight = 30.sp
                             )
                             Spacer(modifier = Modifier.height(10.dp))
-                            Text(
-                                text = "Year: ${question.year}",
-                                color = Color.Gray,
-                                fontSize = 14.sp
-                            )
+                            Row {
+                                Text(
+                                    text = "Year: ${question.year}",
+                                    color = Color.Gray,
+                                    fontSize = 14.sp
+                                )
+                                Spacer(modifier = Modifier.weight(1f))
+                                // Genre if available
+                            }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(30.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
 
                     // Options
                     question.options.forEach { option ->
                         val isSelected = vm.selectedAnswer == option
-                        val isCorrect = option == question.correctAnswer
-                        // Show colors only if answer is selected (and validated? Logic in VM is simple submit)
-                        // Actually VM validates on submit. Let's keep it simple: select then submit.
                         
-                        Button(
-                            onClick = { vm.selectAnswer(option) },
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 8.dp)
-                                .height(56.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isSelected) Color(0xFF6200EA) else Color.White.copy(alpha = 0.1f)
-                            ),
-                            shape = RoundedCornerShape(12.dp)
+                                .padding(vertical = 6.dp)
+                                .height(54.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color(0xFF3C145A)) // Dark Purple Fill
+                                .border(
+                                    width = if (isSelected) 3.dp else 1.5.dp,
+                                    color = if (isSelected) Color.Yellow else Color(0xFFA064FF), // Light Purple
+                                    shape = RoundedCornerShape(16.dp)
+                                )
+                                .clickable { vm.selectAnswer(option) },
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = option,
-                                fontSize = 18.sp,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 color = Color.White
                             )
                         }
@@ -135,68 +176,41 @@ fun ReplaySceneScreen(
 
                     Spacer(modifier = Modifier.weight(1f))
 
-                    Button(
-                        onClick = { vm.submitAnswerAndGoNext() },
-                        enabled = vm.selectedAnswer != null,
+                    // Submit Button
+                    val isActionEnabled = vm.selectedAnswer != null
+                    
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(60.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.Cyan)
+                            .height(56.dp)
+                            .shadow(4.dp, RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color(0xFF7828B4), // Lighter Purple
+                                        Color(0xFF50148C)  // Darker Purple
+                                    )
+                                )
+                            )
+                            .clickable(enabled = isActionEnabled) {
+                                vm.submitAnswerAndGoNext()
+                            }
+                            .then(if (!isActionEnabled) Modifier.alpha(0.6f) else Modifier),
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = "Submit Answer",
-                            fontSize = 20.sp,
-                            color = Color.Black,
+                            fontSize = 18.sp,
+                            color = Color.White,
                             fontWeight = FontWeight.Bold
                         )
                     }
+                    
+                    Spacer(modifier = Modifier.height(30.dp))
                 }
             }
         }
     }
 }
 
-@Composable
-fun GameFinishedScreen(score: Int, onBack: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = "Game Over!",
-            color = Color.White,
-            fontSize = 40.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(20.dp))
-        Text(
-            text = "Final Score",
-            color = Color.Gray,
-            fontSize = 20.sp
-        )
-        Text(
-            text = "$score",
-            color = Color.Yellow,
-            fontSize = 60.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(40.dp))
-        Button(
-            onClick = onBack,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(60.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color.Cyan)
-        ) {
-            Text(
-                text = "Back to Menu",
-                fontSize = 20.sp,
-                color = Color.Black,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
-}

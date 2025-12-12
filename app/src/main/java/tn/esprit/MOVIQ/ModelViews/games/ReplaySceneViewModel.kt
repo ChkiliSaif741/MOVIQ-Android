@@ -81,4 +81,7 @@ class ReplaySceneViewModel : ViewModel() {
             }
         }
     }
+    fun restartGame() {
+        loadQuestions()
+    }
 }
