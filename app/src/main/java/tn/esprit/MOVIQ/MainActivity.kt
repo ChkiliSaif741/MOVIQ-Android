@@ -72,7 +72,8 @@ import tn.esprit.MOVIQ.Views.games.EmojiMovieStartScreen
 import tn.esprit.MOVIQ.Views.games.GamesScreen
 import tn.esprit.MOVIQ.Views.games.LeaderboardScreen
 import tn.esprit.MOVIQ.Views.games.LocalMultiplayerGameScreen
-import tn.esprit.MOVIQ.Views.games.LocalMultiplayerPlayersScreen
+
+import tn.esprit.MOVIQ.Views.games.LocalMultiplayerFlowScreen
 import tn.esprit.MOVIQ.Views.games.LocalMultiplayerSettingsScreen
 import tn.esprit.MOVIQ.Views.games.MiniGamesScreen
 import tn.esprit.MOVIQ.Views.games.MultiplayerSelectionScreen
@@ -936,7 +937,7 @@ class MainActivity : ComponentActivity() {
 
                                 MultiplayerSelectionScreen(
                                     onBack = { navController.popBackStack() },
-                                    onLocalSelected = { navController.navigate("multiplayer_local_players") },
+                                    onLocalSelected = { navController.navigate("multiplayer_local_flow") },
                                     onOnlineSelected = { navController.navigate("online_multiplayer") }
                                 )
                             }
@@ -953,17 +954,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
 
-                            composable("multiplayer_local_players") {
-                                showBottomBar = false
-                                showTopBar = false
-                                showAnimatedBack = false
 
-                                LocalMultiplayerPlayersScreen(
-                                    vm = localMultiVM,
-                                    onBack = { navController.popBackStack() },
-                                    onNext = { navController.navigate("multiplayer_local_settings") }
-                                )
-                            }
 
                             // 🎨 MANUAL MEME EDITOR
                             composable(
@@ -992,36 +983,20 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
 
-                            composable("multiplayer_local_settings") {
+                            composable("multiplayer_local_flow") {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
-
-                                LocalMultiplayerSettingsScreen(
+                                
+                                LocalMultiplayerFlowScreen(
                                     vm = localMultiVM,
-                                    onBack = { navController.popBackStack() },
-                                    onStartGame = {
-                                        navController.navigate("multiplayer_local_gameplay")
-                                    }
-                                )
-                            }
-
-                            composable("multiplayer_local_gameplay") {
-                                // Use the shared LocalMultiplayerViewModel (declared above)
-                                LocalMultiplayerGameScreen(
-                                    vm = localMultiVM,
-                                    onExit = { navController.popBackStack("multiplayer_local_players", false) }
+                                    onBack = { navController.popBackStack() }
                                 )
                             }
 
 
 
-                            // 🎯 VISUAL QUIZ
-                            composable("visualQuiz") {
-                                showBottomBar = false
-                                showTopBar = false
-                                showAnimatedBack = false
-                            }
+
 
                             // 🎯 VISUAL QUIZ
                             composable("visualQuiz") {
