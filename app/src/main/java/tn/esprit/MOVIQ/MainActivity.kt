@@ -89,6 +89,7 @@ import tn.esprit.MOVIQ.Views.games.ReplaySceneScreen
 import tn.esprit.MOVIQ.Views.games.UnscrambleTitleScreen
 import tn.esprit.MOVIQ.Views.visual.VisualQuizScreen
 import tn.esprit.MOVIQ.ModelViews.games.UnscrambleTitleViewModel
+import tn.esprit.MOVIQ.ModelViews.games.ReplaySceneViewModel
 import tn.esprit.MOVIQ.viewmodels.games.MiniGamesViewModel
 import tn.esprit.MOVIQ.Views.Recommendation.SuggestionScreen
 import tn.esprit.MOVIQ.Views.Recommendation.ChatbotScreen
@@ -1049,13 +1050,25 @@ class MainActivity : ComponentActivity() {
                             }
 
                             // 🔁 REPLAY SCENE GAME
+                            // 🔁 REPLAY SCENE GAME
                             composable("replayScene") {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
 
+                                val vm: ReplaySceneViewModel = viewModel()
+
+                                // Inject user data
+                                LaunchedEffect(appViewModel.userProfile) {
+                                    appViewModel.userProfile?.let { profile ->
+                                        vm.userId = profile.id
+                                        vm.username = profile.username
+                                    }
+                                }
+
                                 ReplaySceneScreen(
-                                    onBack = { navController.popBackStack() }
+                                    onBack = { navController.popBackStack() },
+                                    vm = vm
                                 )
                             }
 

@@ -38,7 +38,7 @@ fun CollectionScreen(
 
     // User's owned card IDs
     val ownedCardIds = remember(viewModel.profile) {
-        viewModel.profile?.collectionCards?.map { it.id }?.toSet() ?: emptySet()
+        viewModel.profile?.collectionCards?.map { it.cardId }?.toSet() ?: emptySet()
     }
 
     // Selected card for dialog

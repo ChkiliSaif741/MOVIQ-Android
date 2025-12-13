@@ -529,8 +529,6 @@ private fun EmojiGameSummary(
                 )
             }
         }
-            }
-        }
 
         Spacer(modifier = Modifier.height(20.dp))
 

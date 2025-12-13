@@ -59,8 +59,14 @@ data class GamificationProfile(
     val equippedBadge: Badge?,
     val badges: List<Badge>,
     val achievements: List<Achievement>,
-    val collectionCards: List<Card>,
+    val collectionCards: List<UserCard>,
     val collectionCount: Int
+)
+
+data class UserCard(
+    val cardId: String,
+    val acquiredAt: String,
+    val isNew: Boolean
 )
 
 data class UserStats(

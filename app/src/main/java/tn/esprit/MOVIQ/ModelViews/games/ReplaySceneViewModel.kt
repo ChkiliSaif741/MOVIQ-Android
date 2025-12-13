@@ -96,29 +96,51 @@ class ReplaySceneViewModel : ViewModel() {
         }
     }
 
+    var isAnswerCorrect by mutableStateOf<Boolean?>(null)
+
     fun submitAnswerAndGoNext() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch {
+            if (isAnswerCorrect != null) return@launch // Prevent double submission
+
             val question = currentQuestion ?: return@launch
             val answer = selectedAnswer ?: return@launch
 
+            // Optimistic check or API check? 
+            // Since we use API to validate, we do it in IO but strict UI updates on Main
             try {
-                val result = ReplaySceneApi.validateAnswer(answer, question.correctAnswer)
-                
-                withContext(Dispatchers.Main) {
-                    if (result.correct) {
-                        score += 300
-                    }
-                    
-                    if (currentIndex < totalQuestions - 1) {
-                        currentIndex++
-                        selectedAnswer = null
-                    } else {
-                        gameFinished = true
-                        submitFinalScore()
-                    }
+                val result = withContext(Dispatchers.IO) {
+                    ReplaySceneApi.validateAnswer(answer, question.correctAnswer)
                 }
+                
+                isAnswerCorrect = result.correct
+                
+                if (result.correct) {
+                    score += 300
+                }
+                
+                // Show feedback for 1.5 seconds
+                kotlinx.coroutines.delay(1500)
+                
+                if (currentIndex < totalQuestions - 1) {
+                    currentIndex++
+                    selectedAnswer = null
+                    isAnswerCorrect = null
+                } else {
+                    gameFinished = true
+                    submitFinalScore()
+                }
+                
             } catch (e: Exception) {
-                Log.e("ReplaySceneVM", "Error validating answer", e)
+                Log.e("ReplaySceneVM", "Error validating", e)
+                // In case of error, maybe just advance or show error?
+                // For now, let's force advance to avoid getting stuck
+                if (currentIndex < totalQuestions - 1) {
+                    currentIndex++
+                    selectedAnswer = null
+                    isAnswerCorrect = null
+                } else {
+                    gameFinished = true
+                }
             }
         }
     }
