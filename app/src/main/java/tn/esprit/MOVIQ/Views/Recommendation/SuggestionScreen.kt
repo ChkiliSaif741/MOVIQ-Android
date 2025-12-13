@@ -432,7 +432,9 @@ private fun TopSuggestionForYou(
     navController: NavController,
     httpClient: io.ktor.client.HttpClient = tn.esprit.MOVIQ.utils.KtorConfig.client
 ) {
-    val factory = tn.esprit.MOVIQ.utils.ViewModelFactory(httpClient)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val tokenManager = remember { tn.esprit.MOVIQ.utils.TokenManager(context) }
+    val factory = tn.esprit.MOVIQ.utils.ViewModelFactory(httpClient, tokenManager)
     val watchlistViewModel: tn.esprit.MOVIQ.ModelViews.Recommendation.WatchlistViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = factory)
     var showAddToWatchlistDialog by remember { mutableStateOf(false) }
     

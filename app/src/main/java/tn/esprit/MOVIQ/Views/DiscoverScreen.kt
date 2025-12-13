@@ -202,11 +202,11 @@ private fun DiscoverGrid(navController: NavController, isAppeared: Boolean) {
                 modifier = Modifier.weight(1f)
             )
             DiscoverCard(
-                icon = Icons.Default.Chat,
-                title = "AI Assistant",
-                subtitle = "Personalized advice",
-                gradient = gradients[1],
-                onClick = { navController.navigate("chatbot") },
+                icon = Icons.Default.PhotoCamera,
+                title = "Analysis",
+                subtitle = "Image recognition",
+                gradient = gradients[2],
+                onClick = { navController.navigate("vision") },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -217,19 +217,19 @@ private fun DiscoverGrid(navController: NavController, isAppeared: Boolean) {
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             DiscoverCard(
-                icon = Icons.Default.PhotoCamera,
-                title = "Analysis",
-                subtitle = "Image recognition",
-                gradient = gradients[2],
-                onClick = { navController.navigate("vision") },
-                modifier = Modifier.weight(1f)
-            )
-            DiscoverCard(
                 icon = Icons.Default.BarChart,
                 title = "Statistics",
                 subtitle = "Your trends",
                 gradient = gradients[3],
                 onClick = { navController.navigate("stats") },
+                modifier = Modifier.weight(1f)
+            )
+            DiscoverCard(
+                icon = Icons.Default.PlaylistPlay,
+                title = "Watchlist",
+                subtitle = "My playlists",
+                gradient = gradients[4],
+                onClick = { navController.navigate("watchlist") },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -240,34 +240,11 @@ private fun DiscoverGrid(navController: NavController, isAppeared: Boolean) {
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             DiscoverCard(
-                icon = Icons.Default.PlaylistPlay,
-                title = "Watchlist",
-                subtitle = "My playlists",
-                gradient = gradients[4],
-                onClick = { navController.navigate("watchlist") },
-                modifier = Modifier.weight(1f)
-            )
-            DiscoverCard(
                 icon = Icons.Default.Public,
                 title = "Globe",
                 subtitle = "Explore by country",
                 gradient = gradients[5],
                 onClick = { navController.navigate("globe") },
-                modifier = Modifier.weight(1f)
-            )
-        }
-        
-        // Row 4
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            DiscoverCard(
-                icon = Icons.Default.Circle,
-                title = "AI Roulette",
-                subtitle = "Holographic wheel",
-                gradient = gradients[6],
-                onClick = { navController.navigate("ai_roulette") },
                 modifier = Modifier.weight(1f)
             )
             DiscoverCard(
@@ -280,7 +257,7 @@ private fun DiscoverGrid(navController: NavController, isAppeared: Boolean) {
             )
         }
         
-        // Row 5
+        // Row 4
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -303,7 +280,7 @@ private fun DiscoverGrid(navController: NavController, isAppeared: Boolean) {
             )
         }
         
-        // Row 6
+        // Row 5
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -325,6 +302,8 @@ private fun DiscoverGrid(navController: NavController, isAppeared: Boolean) {
                 modifier = Modifier.weight(1f)
             )
         }
+        
+
     }
 }
 
