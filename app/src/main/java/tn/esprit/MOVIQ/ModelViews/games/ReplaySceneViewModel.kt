@@ -56,6 +56,46 @@ class ReplaySceneViewModel : ViewModel() {
         }
     }
 
+    // Gamification
+    var gamificationResult by mutableStateOf<tn.esprit.MOVIQ.Models.gamification.GamificationGameResult?>(null)
+        private set
+        
+    var userId: String? = null
+    var username: String? = null
+
+    fun submitFinalScore() {
+        if (userId == null) return
+
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val submission = tn.esprit.MOVIQ.Models.games.ScoreSubmission(
+                    userId = userId!!,
+                    username = username ?: "Player",
+                    gameMode = "replay-scene",
+                    totalScore = score,
+                    difficulty = "Medium",
+                    baseScore = score,
+                    difficultyMultiplier = 1.0,
+                    timeBonus = 0,
+                    timeTaken = 0.0,
+                    correctAnswers = score / 300,
+                    totalQuestions = questions.size
+                )
+
+                val service = tn.esprit.MOVIQ.services.games.ScoreService()
+                val response = service.submitEmojiScore(submission)
+
+                withContext(Dispatchers.Main) {
+                    if (response != null) {
+                        gamificationResult = response.gamification
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
     fun submitAnswerAndGoNext() {
         viewModelScope.launch(Dispatchers.IO) {
             val question = currentQuestion ?: return@launch
@@ -74,6 +114,7 @@ class ReplaySceneViewModel : ViewModel() {
                         selectedAnswer = null
                     } else {
                         gameFinished = true
+                        submitFinalScore()
                     }
                 }
             } catch (e: Exception) {
@@ -83,5 +124,6 @@ class ReplaySceneViewModel : ViewModel() {
     }
     fun restartGame() {
         loadQuestions()
+        gamificationResult = null
     }
 }

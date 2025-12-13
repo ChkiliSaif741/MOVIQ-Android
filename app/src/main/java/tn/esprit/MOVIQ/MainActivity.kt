@@ -82,6 +82,9 @@ import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
 import tn.esprit.MOVIQ.Views.solo.SoloDifficultyScreen
 import tn.esprit.MOVIQ.Views.solo.SoloQuizScreen
 import tn.esprit.MOVIQ.Views.solo.SoloQuizSummaryScreen
+import tn.esprit.MOVIQ.Views.gamification.AchievementsScreen
+import tn.esprit.MOVIQ.Views.gamification.CollectionScreen
+import tn.esprit.MOVIQ.Views.gamification.BadgeSelectionScreen
 import tn.esprit.MOVIQ.Views.games.ReplaySceneScreen
 import tn.esprit.MOVIQ.Views.games.UnscrambleTitleScreen
 import tn.esprit.MOVIQ.Views.visual.VisualQuizScreen
@@ -1114,6 +1117,34 @@ class MainActivity : ComponentActivity() {
                                     onBackToGames = {
                                         navController.popBackStack("Games", false)
                                     }
+                                )
+                            }
+                            // 🎮 GAMIFICATION
+                            composable("achievements") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = true
+                                tn.esprit.MOVIQ.Views.gamification.AchievementsScreen(
+                                    onBack = { navController.popBackStack() },
+                                    viewModel = viewModel() // Ensure ViewModel is available or created
+                                )
+                            }
+                            composable("collection") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = true
+                                tn.esprit.MOVIQ.Views.gamification.CollectionScreen(
+                                    onBack = { navController.popBackStack() },
+                                    viewModel = viewModel()
+                                )
+                            }
+                            composable("badges") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = true
+                                tn.esprit.MOVIQ.Views.gamification.BadgeSelectionScreen(
+                                    onBack = { navController.popBackStack() },
+                                    viewModel = viewModel()
                                 )
                             }
                         }

@@ -58,6 +58,7 @@ fun UnscrambleTitleScreen(
         } else if (vm.gameFinished) {
             GameFinishedScreen(
                 score = vm.score,
+                gamificationResult = vm.gamificationResult,
                 onPlayAgain = { vm.restartGame() },
                 onBack = onBack
             )
@@ -420,6 +421,7 @@ fun Modifier.alpha(alpha: Float) = this.then(Modifier.graphicsLayer(alpha = alph
 @Composable
 fun GameFinishedScreen(
     score: Int,
+    gamificationResult: tn.esprit.MOVIQ.Models.gamification.GamificationGameResult?,
     onPlayAgain: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -458,6 +460,11 @@ fun GameFinishedScreen(
                 fontSize = 64.sp,
                 fontWeight = FontWeight.Bold
             )
+        }
+
+        if (gamificationResult != null) {
+            Spacer(modifier = Modifier.height(20.dp))
+            tn.esprit.MOVIQ.Components.GamificationResultView(result = gamificationResult)
         }
 
         Spacer(modifier = Modifier.weight(1f))

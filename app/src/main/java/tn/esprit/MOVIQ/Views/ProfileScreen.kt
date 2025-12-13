@@ -257,6 +257,36 @@ fun ProfileScreen(
                         navController.navigate("stats")
                     }
                 )
+
+                // 🏆 Achievements
+                GlassInfoCard(
+                    icon = "award",
+                    label = "Achievements",
+                    value = "View all",
+                    onClick = {
+                        navController.navigate("achievements")
+                    }
+                )
+
+                // 🃏 Collection
+                GlassInfoCard(
+                    icon = "cards",
+                    label = "My Collection",
+                    value = "View cards",
+                    onClick = {
+                        navController.navigate("collection")
+                    }
+                )
+
+                // 🛡️ Badges
+                GlassInfoCard(
+                    icon = "shield",
+                    label = "My Badges",
+                    value = "Equip badge",
+                    onClick = {
+                        navController.navigate("badges")
+                    }
+                )
                 
                 // Followed Actors Card
                 GlassInfoCard(
@@ -440,6 +470,10 @@ fun getIconEmoji(icon: String): String {
         "movie" -> "🎬"
         "language" -> "🌐"
         "tv" -> "📺"
+        "award" -> "🏆"
+        "cards" -> "🃏"
+        "shield" -> "🛡️"
+        "bar_chart" -> "📊"
         else -> "ℹ️"
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.airbnb.lottie.compose.*
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import tn.esprit.MOVIQ.ModelViews.games.SoloQuizSummaryViewModel
 import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
@@ -30,7 +31,7 @@ fun SoloQuizSummaryScreen(
     timeSpentSeconds: Int,
     difficulty: String,
     userId: String,
-    viewModel: SoloQuizSummaryViewModel = SoloQuizSummaryViewModel(),
+    viewModel: SoloQuizSummaryViewModel = viewModel(),
     onRetry: () -> Unit = {},
     onBackToGames: () -> Unit = {}
 ) {
@@ -173,7 +174,18 @@ fun SoloQuizSummaryScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(40.dp))
+
+            
+            // -----------------------------------------------------
+            // GAMIFICATION FEEDBACK
+            // -----------------------------------------------------
+            val gamificationResult = viewModel.gamificationResult
+            if (gamificationResult != null) {
+                Spacer(modifier = Modifier.height(24.dp))
+                tn.esprit.MOVIQ.Components.GamificationResultView(result = gamificationResult)
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
 
             // -----------------------------------------------------
             // 🔄 RETRY

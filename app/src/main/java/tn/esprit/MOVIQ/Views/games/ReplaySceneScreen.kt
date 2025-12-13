@@ -56,6 +56,7 @@ fun ReplaySceneScreen(
         } else if (vm.gameFinished) {
             GameFinishedScreen(
                 score = vm.score, 
+                gamificationResult = vm.gamificationResult,
                 onPlayAgain = { vm.restartGame() },
                 onBack = onBack
             )

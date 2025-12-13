@@ -264,6 +264,9 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
         }
     }
 
+    var gamificationResult by mutableStateOf<tn.esprit.MOVIQ.Models.gamification.GamificationGameResult?>(null)
+        private set
+
     private fun submitFinalScore() {
         if (userId == null) return
 
@@ -300,7 +303,12 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
 
                 println("🚀 Submitting score for $userId: $score points")
                 val service = ScoreService()
-                service.submitEmojiScore(submission)
+                val response = service.submitEmojiScore(submission)
+
+                if (response != null) {
+                    println("✅ Score submitted successfully")
+                    gamificationResult = response.gamification
+                }
 
             } catch (e: Exception) {
                 e.printStackTrace()

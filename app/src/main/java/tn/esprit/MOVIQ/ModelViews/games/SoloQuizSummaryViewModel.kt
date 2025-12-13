@@ -1,14 +1,24 @@
 package tn.esprit.MOVIQ.ModelViews.games
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
-import tn.esprit.MOVIQ.Models.games.ScoreRequest
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import tn.esprit.MOVIQ.Models.games.CreateScoreDto
 import tn.esprit.MOVIQ.services.games.ScoreService
+import tn.esprit.MOVIQ.utils.TokenManager
+import tn.esprit.MOVIQ.Models.gamification.GamificationGameResult
 
-class SoloQuizSummaryViewModel : ViewModel() {
+class SoloQuizSummaryViewModel(application: Application) : AndroidViewModel(application) {
 
     private val service = ScoreService()
+    private val tokenManager = TokenManager(application)
+
+    var gamificationResult by mutableStateOf<GamificationGameResult?>(null)
+        private set
 
     fun submitScore(
         userId: String,
@@ -20,19 +30,33 @@ class SoloQuizSummaryViewModel : ViewModel() {
     ) {
         viewModelScope.launch {
             try {
-                val request = ScoreRequest(
-                    userId = userId,
+                val token = tokenManager.getAccessToken()
+                if (token == null) {
+                    println("❌ No access token found for score submission")
+                    return@launch
+                }
+                
+                val finalUserId = tokenManager.getUserId() ?: userId
+
+                val dto = CreateScoreDto(
+                    userId = finalUserId,
+                    username = "Player",
+                    gameMode = "solo-quiz",
+                    totalScore = score,
                     difficulty = difficulty,
-                    score = score,
-                    correctCount = correctCount,
-                    totalQuestions = totalQuestions,
-                    timeSpentSeconds = timeSpentSeconds
+                    baseScore = score,
+                    difficultyMultiplier = 1.0,
+                    timeBonus = 0,
+                    timeTaken = timeSpentSeconds,
+                    correctAnswers = correctCount,
+                    totalQuestions = totalQuestions
                 )
 
-                val success = service.submitScore(request)
+                val response = service.submitScore(token, dto)
 
-                if (success) {
-                    println("✅ SCORE SAVED SUCCESSFULLY")
+                if (response != null) {
+                    println("✅ SCORE SAVED BETTER: Response ID ${response.id}")
+                    gamificationResult = response.gamification
                 } else {
                     println("❌ FAILED TO SAVE SCORE")
                 }

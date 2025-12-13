@@ -183,6 +183,53 @@ class UnscrambleTitleViewModel : ViewModel() {
         }
     }
 
+    // Gamification & Scoring
+    var gamificationResult by mutableStateOf<tn.esprit.MOVIQ.Models.gamification.GamificationGameResult?>(null)
+        private set
+    
+    // Dependencies to be injected or set from UI
+    var userId: String? = null
+    var username: String? = null
+
+    // Helper for submission
+    fun submitFinalScore() {
+        if (userId == null) return
+
+        viewModelScope.launch {
+            try {
+                // Calculate score based on correct answers
+                // Assuming simple scoring for now as game logic tracks total score
+                
+                val submission = tn.esprit.MOVIQ.Models.games.ScoreSubmission(
+                    userId = userId!!,
+                    username = username ?: "Player",
+                    gameMode = "unscramble-title",
+                    totalScore = score,
+                    difficulty = "Medium", // Or track actual difficulty
+                    baseScore = score,
+                    difficultyMultiplier = 1.0,
+                    timeBonus = 0,
+                    timeTaken = 0.0, // Track time if possible
+                    correctAnswers = score / 300, // Approx based on 300 pts per question
+                    totalQuestions = questions.size
+                )
+
+                println("🚀 Submitting Unscramble score for $userId: $score points")
+                val service = tn.esprit.MOVIQ.services.games.ScoreService()
+                val response = service.submitEmojiScore(submission) // Reuse generic submission or ensure proper endpoint
+
+                if (response != null) {
+                    println("✅ Unscramble Score submitted successfully")
+                    gamificationResult = response.gamification
+                }
+
+            } catch (e: Exception) {
+                e.printStackTrace()
+                println("❌ Error in submitFinalScore: ${e.message}")
+            }
+        }
+    }
+
     fun nextQuestion() {
         if (currentIndex < totalQuestions - 1) {
             currentIndex++
@@ -191,10 +238,12 @@ class UnscrambleTitleViewModel : ViewModel() {
             initializeTilesForCurrentQuestion()
         } else {
             gameFinished = true
+            submitFinalScore()
         }
     }
 
     fun restartGame() {
         loadQuestions()
+        gamificationResult = null
     }
 }

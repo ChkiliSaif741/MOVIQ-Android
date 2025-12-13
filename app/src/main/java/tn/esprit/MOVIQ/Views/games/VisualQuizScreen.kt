@@ -111,6 +111,7 @@ fun VisualQuizScreen(
                 VisualQuizSummary(
                     score = viewModel.score,
                     total = viewModel.maxQuestions,
+                    gamificationResult = viewModel.gamificationResult,
                     onRestart = { viewModel.resetQuiz() },
                     onQuit = onQuit
                 )
@@ -253,6 +254,7 @@ fun AnswerButton(
 fun VisualQuizSummary(
     score: Int,
     total: Int,
+    gamificationResult: tn.esprit.MOVIQ.Models.gamification.GamificationGameResult?,
     onRestart: () -> Unit,
     onQuit: () -> Unit
 ) {
@@ -299,6 +301,23 @@ fun VisualQuizSummary(
                     fontSize = 48.sp,
                     fontWeight = FontWeight.Black
                 )
+                
+                // GAMIFICATION RESULTS
+                if (gamificationResult != null) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
+                    Spacer(modifier = Modifier.height(16.dp))
+                    
+                    tn.esprit.MOVIQ.Components.GamificationResultView(result = gamificationResult)
+                } else {
+                     // Loading gamification...
+                     Spacer(modifier = Modifier.height(16.dp))
+                     CircularProgressIndicator(
+                         modifier = Modifier.size(24.dp),
+                         color = Color(0xFFB86BFF),
+                         strokeWidth = 2.dp
+                     )
+                }
             }
         }
 

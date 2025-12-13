@@ -100,6 +100,7 @@ fun EmojiMovieGameplayScreen(
                     totalRounds = totalRounds,
                     score = vm.totalGameScore,
                     results = vm.results,
+                    gamificationResult = vm.gamificationResult,
                     onPlayAgain = {
                         vm.loadQuestions(
                             totalRounds,
@@ -419,6 +420,7 @@ private fun EmojiGameSummary(
     totalRounds: Int,
     score: Int,
     results: List<EmojiMovieAnswerResult>,
+    gamificationResult: tn.esprit.MOVIQ.Models.gamification.GamificationGameResult?,
     onPlayAgain: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -505,6 +507,18 @@ private fun EmojiGameSummary(
                             )
                     )
                 }
+        
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // -----------------------------
+        // GAMIFICATION FEEDBACK
+        // -----------------------------
+        // -----------------------------
+        // GAMIFICATION FEEDBACK
+        // -----------------------------
+        if (gamificationResult != null) {
+            tn.esprit.MOVIQ.Components.GamificationResultView(result = gamificationResult)
+        }
             }
         }
 

@@ -1,8 +1,28 @@
 package tn.esprit.MOVIQ.Models.games
 
-import kotlinx.serialization.Serializable
+import tn.esprit.MOVIQ.Models.gamification.GamificationGameResult
 
-@Serializable
+data class CreateScoreDto(
+    val userId: String,
+    val username: String,
+    val gameMode: String,
+    val totalScore: Int,
+    val difficulty: String,
+    val baseScore: Int,
+    val difficultyMultiplier: Double,
+    val timeBonus: Int,
+    val timeTaken: Int,
+    val correctAnswers: Int,
+    val totalQuestions: Int
+)
+
+data class ScoreResponse(
+    val id: String,
+    val userId: String,
+    val totalScore: Int,
+    val gamification: GamificationGameResult?
+)
+
 data class ScoreSubmission(
     val userId: String,
     val username: String,
@@ -12,37 +32,25 @@ data class ScoreSubmission(
     val baseScore: Int,
     val difficultyMultiplier: Double,
     val timeBonus: Int,
-    val timeTaken: Double? = null,
+    val timeTaken: Double,
     val correctAnswers: Int,
     val totalQuestions: Int
 )
 
-@Serializable
 data class LeaderboardEntry(
-    val rank: Int = 0,
-    val userId: String = "",
-    val username: String = "Unknown",
-    val totalScore: Int = 0,
-    val gamesPlayed: Int = 0,
-    val bestScore: Int = 0,
-    val lastPlayed: String = ""
-)
-
-@Serializable
-data class UserStats(
-    val userId: String = "",
-    val username: String? = null,
-    val totalScore: Int = 0,
-    val gamesPlayed: Int = 0,
-    val averageScore: Int = 0,
-    val bestScore: Int = 0,
-    val totalCorrectAnswers: Int = 0,
-    val totalQuestions: Int = 0,
-    val accuracy: Int = 0
-)
-
-@Serializable
-data class UserRankResponse(
     val userId: String,
-    val rank: Int?
+    val username: String,
+    val totalScore: Int,
+    val rank: Int,
+    val avatarUrl: String? = null,
+    val gamesPlayed: Int = 0
+)
+
+// Renamed to distinguish from Gamification UserStats if needed, or kept as UserStats
+data class UserStats(
+    val userId: String,
+    val totalScore: Int,
+    val gamesPlayed: Int,
+    val rank: Int,
+    val highestScore: Int
 )
