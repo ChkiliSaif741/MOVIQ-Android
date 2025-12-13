@@ -215,3 +215,81 @@ fun ReplaySceneScreen(
     }
 }
 
+@Composable
+fun GameFinishedScreen(
+    score: Int,
+    gamificationResult: tn.esprit.MOVIQ.Models.GamificationResult?,
+    onPlayAgain: () -> Unit,
+    onBack: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(20.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = "Final Score",
+                color = Color.White.copy(alpha = 0.7f),
+                fontSize = 18.sp
+            )
+            Text(
+                text = "$score",
+                color = Color.White,
+                fontSize = 64.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            // XP Display
+            if (gamificationResult != null) {
+                SimpleXpDisplay(xp = gamificationResult.xpGained)
+            }
+        }
+
+        if (gamificationResult != null) {
+            var showRewardDialog by remember { mutableStateOf(true) }
+            
+            if (showRewardDialog) {
+                GamificationRewardDialog(
+                    result = gamificationResult,
+                    onDismiss = { showRewardDialog = false }
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Button(
+                onClick = onPlayAgain,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7828B4)),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Text("Play Again", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            }
+            OutlinedButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                border = BorderStroke(2.dp, Color(0xFFA064FF)),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Text("Back to Home", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFFA064FF))
+            }
+        }
+    }
+}
+```

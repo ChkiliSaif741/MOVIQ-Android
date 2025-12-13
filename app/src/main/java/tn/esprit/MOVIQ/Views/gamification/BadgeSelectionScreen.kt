@@ -28,6 +28,8 @@ import coil.compose.AsyncImage
 import tn.esprit.MOVIQ.ModelViews.gamification.GamificationViewModel
 import tn.esprit.MOVIQ.Models.gamification.Badge
 
+import androidx.compose.ui.graphics.Brush
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BadgeSelectionScreen(
@@ -43,52 +45,66 @@ fun BadgeSelectionScreen(
     
     val equippedBadgeId = viewModel.profile?.equippedBadge?.id
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Select Badge", color = Color.White) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.Black,
+                        Color(0xFF3B0A45),
+                        Color(0xFF4B0082)
+                    )
                 )
             )
-        },
-        containerColor = Color(0xFF121212)
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxSize()
-        ) {
-            if (viewModel.isLoading) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Color(0xFFB86BFF))
-                }
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
-                    contentPadding = PaddingValues(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    items(viewModel.allBadges) { badge ->
-                        val isOwned = badge.id in ownedBadgeIds
-                        val isEquipped = badge.id == equippedBadgeId
-                        
-                        BadgeItem(
-                            badge = badge,
-                            isOwned = isOwned,
-                            isEquipped = isEquipped,
-                            onClick = {
-                                if (isOwned && !isEquipped) {
-                                    viewModel.equipBadge(badge.id)
+    ) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text("Select Badge", color = Color.White) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent
+                    )
+                )
+            },
+            containerColor = Color.Transparent
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .padding(padding)
+                    .fillMaxSize()
+            ) {
+                if (viewModel.isLoading) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Color(0xFFB86BFF))
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(3),
+                        contentPadding = PaddingValues(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        items(viewModel.allBadges) { badge ->
+                            val isOwned = badge.id in ownedBadgeIds
+                            val isEquipped = badge.id == equippedBadgeId
+                            
+                            BadgeItem(
+                                badge = badge,
+                                isOwned = isOwned,
+                                isEquipped = isEquipped,
+                                onClick = {
+                                    if (isOwned && !isEquipped) {
+                                        viewModel.equipBadge(badge.id)
+                                    }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }

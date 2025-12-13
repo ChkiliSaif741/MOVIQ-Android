@@ -88,6 +88,7 @@ import tn.esprit.MOVIQ.Views.gamification.BadgeSelectionScreen
 import tn.esprit.MOVIQ.Views.games.ReplaySceneScreen
 import tn.esprit.MOVIQ.Views.games.UnscrambleTitleScreen
 import tn.esprit.MOVIQ.Views.visual.VisualQuizScreen
+import tn.esprit.MOVIQ.ModelViews.games.UnscrambleTitleViewModel
 import tn.esprit.MOVIQ.viewmodels.games.MiniGamesViewModel
 import tn.esprit.MOVIQ.Views.Recommendation.SuggestionScreen
 import tn.esprit.MOVIQ.Views.Recommendation.ChatbotScreen
@@ -1031,8 +1032,19 @@ class MainActivity : ComponentActivity() {
                                 showTopBar = false
                                 showAnimatedBack = false
 
+                                val vm: UnscrambleTitleViewModel = viewModel()
+                                
+                                // Inject user data
+                                LaunchedEffect(appViewModel.userProfile) {
+                                    appViewModel.userProfile?.let { profile ->
+                                        vm.userId = profile.id
+                                        vm.username = profile.username
+                                    }
+                                }
+
                                 UnscrambleTitleScreen(
-                                    onBack = { navController.popBackStack() }
+                                    onBack = { navController.popBackStack() },
+                                    vm = vm
                                 )
                             }
 

@@ -3,7 +3,11 @@ package tn.esprit.MOVIQ.Components
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +31,7 @@ fun GamificationResultView(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .height(320.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(
                 Brush.verticalGradient(
@@ -37,9 +42,12 @@ fun GamificationResultView(
                 )
             )
             .padding(20.dp),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.TopCenter
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.verticalScroll(rememberScrollState())
+        ) {
             
             // 1. XP GAIN ANIMATION
             XpGainAnimation(xpGained = result.xpGained)
@@ -112,6 +120,96 @@ fun XpGainAnimation(xpGained: Int) {
 }
 
 @Composable
+fun GamificationRewardDialog(
+    result: GamificationGameResult,
+    onDismiss: () -> Unit
+) {
+    // Only show if there's something interesting to show (Level up, card, or achievement)
+    val hasRewards = result.levelUp || result.droppedCard != null || result.achievementsUnlocked.isNotEmpty()
+    if (!hasRewards) return
+
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xFF3B0A45),
+                            Color(0xFF4B0082)
+                        )
+                    )
+                )
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState())
+            ) {
+                Text(
+                    text = "Congratulation! 🎉",
+                    color = Color.White,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                // 1. LEVEL UP
+                if (result.levelUp) {
+                    LevelUpAnimation(level = result.currentLevel)
+                }
+
+                // 2. DROPS
+                if (result.droppedCard != null) {
+                    Text("New Card Found! 🃏", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
+                    Text(
+                        result.droppedCard.title, 
+                        color = Color(0xFFFFD700), 
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                }
+
+                // 3. ACHIEVEMENTS
+                if (result.achievementsUnlocked.isNotEmpty()) {
+                    Text("Achievements Unlocked! 🏅", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
+                    result.achievementsUnlocked.forEach {
+                         Text(
+                             it.title, 
+                             color = Color(0xFFD0BCFF), 
+                             fontSize = 18.sp, 
+                             fontWeight = FontWeight.SemiBold,
+                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                         )
+                    }
+                }
+
+                Button(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD700)),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                ) {
+                    Text("Collect", color = Color.Black, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SimpleXpDisplay(xp: Int) {
+    Text(
+        text = "+$xp XP",
+        color = Color.White,
+        fontSize = 22.sp,
+        fontWeight = FontWeight.Bold
+    )
+}
+
+@Composable
 fun LevelUpAnimation(level: Int) {
     val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.confetti))
     val progress by animateLottieCompositionAsState(
@@ -124,7 +222,7 @@ fun LevelUpAnimation(level: Int) {
         LottieAnimation(
             composition = composition,
             progress = { progress },
-            modifier = Modifier.size(200.dp)
+            modifier = Modifier.size(150.dp)
         )
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -132,18 +230,12 @@ fun LevelUpAnimation(level: Int) {
                 text = "LEVEL UP!",
                 color = Color(0xFFFFD700),
                 fontWeight = FontWeight.Black,
-                fontSize = 28.sp,
-                style = androidx.compose.ui.text.TextStyle(
-                     shadow = androidx.compose.ui.graphics.Shadow(
-                         color = Color.Black,
-                         blurRadius = 4f
-                     )
-                )
+                fontSize = 24.sp
             )
             Text(
                 text = "Level $level",
                 color = Color.White,
-                fontSize = 20.sp,
+                fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
             )
         }

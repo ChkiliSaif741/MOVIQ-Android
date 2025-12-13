@@ -302,13 +302,10 @@ fun VisualQuizSummary(
                     fontWeight = FontWeight.Black
                 )
                 
-                // GAMIFICATION RESULTS
+                // GAMIFICATION RESULTS (XP Text)
                 if (gamificationResult != null) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
-                    Spacer(modifier = Modifier.height(16.dp))
-                    
-                    tn.esprit.MOVIQ.Components.GamificationResultView(result = gamificationResult)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    tn.esprit.MOVIQ.Components.SimpleXpDisplay(xp = gamificationResult.xpGained)
                 } else {
                      // Loading gamification...
                      Spacer(modifier = Modifier.height(16.dp))
@@ -318,6 +315,18 @@ fun VisualQuizSummary(
                          strokeWidth = 2.dp
                      )
                 }
+            }
+        }
+        
+        // RESULT POPUP
+        if (gamificationResult != null) {
+            var showRewardDialog by remember { mutableStateOf(true) }
+            
+            if (showRewardDialog) {
+                tn.esprit.MOVIQ.Components.GamificationRewardDialog(
+                    result = gamificationResult,
+                    onDismiss = { showRewardDialog = false }
+                )
             }
         }
 

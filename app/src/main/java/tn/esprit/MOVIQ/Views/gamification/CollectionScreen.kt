@@ -44,57 +44,71 @@ fun CollectionScreen(
     // Selected card for dialog
     var selectedCard by remember { mutableStateOf<Card?>(null) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("My Collection", color = Color.White) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.Black,
+                        Color(0xFF3B0A45),
+                        Color(0xFF4B0082)
+                    )
                 )
             )
-        },
-        containerColor = Color(0xFF121212)
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxSize()
-        ) {
-            // Summary Stats
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${ownedCardIds.size} / ${viewModel.allCards.size} Cards Collected",
-                    color = Color.Gray
+    ) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text("My Collection", color = Color.White) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent
+                    )
                 )
-            }
-
-            if (viewModel.isLoading) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Color(0xFFB86BFF))
-                }
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 100.dp),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+            },
+            containerColor = Color.Transparent
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .padding(padding)
+                    .fillMaxSize()
+            ) {
+                // Summary Stats
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    items(viewModel.allCards) { card ->
-                        val isOwned = card.id in ownedCardIds
-                        CardItem(card = card, isOwned = isOwned, onClick = {
-                            if (isOwned) selectedCard = card
-                        })
+                    Text(
+                        text = "${ownedCardIds.size} / ${viewModel.allCards.size} Cards Collected",
+                        color = Color.Gray
+                    )
+                }
+
+                if (viewModel.isLoading) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Color(0xFFB86BFF))
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 100.dp),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(viewModel.allCards) { card ->
+                            val isOwned = card.id in ownedCardIds
+                            CardItem(card = card, isOwned = isOwned, onClick = {
+                                if (isOwned) selectedCard = card
+                            })
+                        }
                     }
                 }
             }

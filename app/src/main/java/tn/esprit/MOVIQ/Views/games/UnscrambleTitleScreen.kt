@@ -460,11 +460,22 @@ fun GameFinishedScreen(
                 fontSize = 64.sp,
                 fontWeight = FontWeight.Bold
             )
+            
+            // XP Display
+            if (gamificationResult != null) {
+                tn.esprit.MOVIQ.Components.SimpleXpDisplay(xp = gamificationResult.xpGained)
+            }
         }
 
         if (gamificationResult != null) {
-            Spacer(modifier = Modifier.height(20.dp))
-            tn.esprit.MOVIQ.Components.GamificationResultView(result = gamificationResult)
+            var showRewardDialog by remember { mutableStateOf(true) }
+            
+            if (showRewardDialog) {
+                tn.esprit.MOVIQ.Components.GamificationRewardDialog(
+                    result = gamificationResult,
+                    onDismiss = { showRewardDialog = false }
+                )
+            }
         }
 
         Spacer(modifier = Modifier.weight(1f))

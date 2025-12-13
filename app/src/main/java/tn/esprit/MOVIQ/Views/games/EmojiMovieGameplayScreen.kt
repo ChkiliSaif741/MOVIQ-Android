@@ -485,6 +485,12 @@ private fun EmojiGameSummary(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
+                // XP Display (White)
+                if (gamificationResult != null) {
+                    tn.esprit.MOVIQ.Components.SimpleXpDisplay(xp = gamificationResult.xpGained)
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+
                 // Accuracy bar
                 Box(
                     modifier = Modifier
@@ -507,17 +513,21 @@ private fun EmojiGameSummary(
                             )
                     )
                 }
-        
-        Spacer(modifier = Modifier.height(16.dp))
+            }
+        }
 
         // -----------------------------
-        // GAMIFICATION FEEDBACK
-        // -----------------------------
-        // -----------------------------
-        // GAMIFICATION FEEDBACK
+        // GAMIFICATION POPUP
         // -----------------------------
         if (gamificationResult != null) {
-            tn.esprit.MOVIQ.Components.GamificationResultView(result = gamificationResult)
+            var showRewardDialog by remember { mutableStateOf(true) }
+            
+            if (showRewardDialog) {
+                tn.esprit.MOVIQ.Components.GamificationRewardDialog(
+                    result = gamificationResult,
+                    onDismiss = { showRewardDialog = false }
+                )
+            }
         }
             }
         }
