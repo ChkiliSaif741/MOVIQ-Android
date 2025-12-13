@@ -282,7 +282,8 @@ private fun SearchSection(viewModel: SeriesRecapViewModel) {
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MoviqColors.PurpleGradientStart
-            )
+            ),
+            enabled = viewModel.selectedSeries != null
         ) {
             Text("Find Recaps", fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }

@@ -127,7 +127,7 @@ fun CommunityFeedView(
                         PostCard(
                             post = post,
                             onLikeToggle = { viewModel.toggleLike(post) },
-                            onShareToggle = { /* Handled internally by PostCard */ },
+
                             onPostClick = { navController.navigate("post/${post.id}") }
                         )
 

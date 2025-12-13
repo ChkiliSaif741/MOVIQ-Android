@@ -811,15 +811,14 @@ class MainActivity : ComponentActivity() {
                                 AiCreateCharacterScreen(navController)
                             }
                             composable(
-                                route = "CommunityNewsDetail/{link}",
-                                arguments = listOf(navArgument("link") { type = NavType.StringType })
+                                route = "CommunityNewsDetail/{articleId}",
+                                arguments = listOf(navArgument("articleId") { type = NavType.StringType })
                             ) { entry ->
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
-                                val encodedLink = entry.arguments?.getString("link") ?: ""
-                                val articleLink = java.net.URLDecoder.decode(encodedLink, "UTF-8")
-                                CommunityArticleDetailScreen(navController, articleLink)
+                                val articleId = entry.arguments?.getString("articleId") ?: ""
+                                CommunityArticleDetailScreen(navController, articleId)
                             }
                             composable(
                                 route = "post/{postId}",
