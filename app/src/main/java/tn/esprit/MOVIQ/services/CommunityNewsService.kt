@@ -10,7 +10,9 @@ import kotlinx.serialization.Serializable
 import tn.esprit.MOVIQ.utils.KtorConfig
 
 // Models for community news articles
+@Serializable
 data class CommunityArticle(
+    val _id: String,
     val title: String,
     val link: String,
     val image: String?
@@ -33,25 +35,25 @@ class CommunityNewsService {
     private val baseUrl = KtorConfig.BASE_URL
 
     suspend fun getArticles(): List<CommunityArticle> {
-        return client.get("$baseUrl/community-scraping/articles").body()
+        val articles: List<CommunityArticle> = client.get("$baseUrl/community-scraping/articles").body()
+        return articles.map { article ->
+            article.copy(image = resolveImageUrl(article.image))
+        }
     }
 
-    suspend fun getArticleDetail(link: String): CommunityArticleDetail? {
+    suspend fun getArticleDetail(id: String): CommunityArticleDetail? {
         return try {
-            val response: ArticleDetailResponseDTO = client.post("$baseUrl/community-scraping/articles/details") {
-                contentType(ContentType.Application.Json)
-                setBody(mapOf("data" to link))
-            }.body()
+            val response: ArticleDetailDTO = client.get("$baseUrl/community-scraping/articles/$id").body()
 
             CommunityArticleDetail(
-                title = response.article.title,
+                title = response.title,
                 subheadline = null,
-                author = response.article.author?.name,
-                authorAvatar = response.article.author?.avatar,
-                publishDate = response.article.datePublished,
-                publishDateFormatted = response.article.datePublishedFormatted,
-                content = response.article.content.text,
-                contentImages = response.article.media.contentImages
+                author = response.details.author?.name,
+                authorAvatar = resolveImageUrl(response.details.author?.avatar),
+                publishDate = response.publishedAt,
+                publishDateFormatted = response.publishedAt?.take(10),
+                content = response.details.content.text,
+                contentImages = response.details.media.contentImages.map { resolveImageUrl(it) ?: it }
             )
         } catch (e: Exception) {
             e.printStackTrace()
@@ -59,39 +61,45 @@ class CommunityNewsService {
         }
     }
 
-    // DTOs
-    @Serializable
-    private data class ArticleDetailResponseDTO(
-        val article: ArticleDetailDTO
-    )
-
-    @Serializable
-    private data class ArticleDetailDTO(
-        val title: String,
-        val author: AuthorDTO?,
-        val datePublished: String?,
-        val datePublishedFormatted: String?,
-        val content: ContentDTO,
-        val media: MediaDTO
-    )
-
-    @Serializable
-    private data class AuthorDTO(
-        val name: String?,
-        val avatar: String?
-    )
-
-    @Serializable
-    private data class ContentDTO(
-        val text: String
-    )
-    
-    @Serializable
-    private data class MediaDTO(
-        val contentImages: List<String>
-    )
+    private fun resolveImageUrl(path: String?): String? {
+        if (path == null) return null
+        if (path.startsWith("http")) return path
+        if (path.startsWith("/")) return "$baseUrl$path"
+        return path
+    }
 
     companion object {
         val shared = CommunityNewsService()
     }
 }
+
+// DTOs matching the backend response
+@Serializable
+data class ArticleDetailDTO(
+    val title: String,
+    val publishedAt: String?,
+    val details: ArticleContentDTO
+)
+
+@Serializable
+data class ArticleContentDTO(
+    val author: ArticleAuthorDTO?,
+    val content: ArticleTextDTO,
+    val media: ArticleMediaDTO
+)
+
+@Serializable
+data class ArticleAuthorDTO(
+    val name: String?,
+    val avatar: String?
+)
+
+@Serializable
+data class ArticleTextDTO(
+    val text: String
+)
+
+@Serializable
+data class ArticleMediaDTO(
+    val contentImages: List<String>
+)

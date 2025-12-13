@@ -126,10 +126,7 @@ fun RecommendationNavigation(
         }
         
         composable("stats") {
-            StatsScreen(
-                navController = recommendationNavController,
-                viewModel = viewModel
-            )
+            StatsScreen(navController = recommendationNavController)
         }
         
         composable("movieDetail/{movieId}") { backStackEntry ->
@@ -422,12 +419,7 @@ fun NavGraphBuilder.addRecommendationNavigation(
     }
 
     composable("stats") {
-        val parentEntry = remember(it) { navController.getBackStackEntry("recommendations") }
-        val viewModel: RecommendationViewModel = viewModel(parentEntry, factory = factory)
-        StatsScreen(
-            navController = navController,
-            viewModel = viewModel
-        )
+        StatsScreen(navController = navController)
     }
 
     composable("movieDetail/{movieId}") { backStackEntry ->

@@ -882,8 +882,6 @@ private fun ChoiceCard(
                         fontSize = 15.sp,
                         modifier = Modifier.weight(1f)
                     )
-
-                    }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -920,6 +918,7 @@ private fun ChoiceCard(
             }
         }
     }
+}
 
 @Composable
 private fun ErrorScreen(

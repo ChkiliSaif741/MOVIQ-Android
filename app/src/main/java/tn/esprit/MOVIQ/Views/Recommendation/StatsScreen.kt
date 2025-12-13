@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import tn.esprit.MOVIQ.Models.ViewingStatistics
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
@@ -37,7 +38,7 @@ import kotlin.math.sin
 @Composable
 fun StatsScreen(
     navController: NavController,
-    viewModel: RecommendationViewModel
+    viewModel: StatsViewModel = viewModel()
 ) {
     val viewingStats by viewModel.viewingStats.collectAsState()
     
@@ -165,6 +166,26 @@ fun StatsContentPremium(navController: NavController, stats: ViewingStatistics) 
                         }
                     }
                 }
+            } else if (userStats != null) {
+                // Main Stats Grid
+                item {
+                    MainStatsGrid(stats = userStats!!)
+                }
+
+                // Activity Chart
+                item {
+                    ActivitySection(activityData = activityData)
+                }
+
+                // Genre Distribution
+                item {
+                    GenreSection(genreData = genreData)
+                }
+
+                // Top Actors
+                item {
+                    TopActorsSection(topActors = topActors)
+                }
             }
         }
     }
@@ -205,6 +226,7 @@ fun PremiumHeader(navController: NavController) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
+        // Back button
         IconButton(
             onClick = { navController.popBackStack() },
             modifier = Modifier
@@ -477,7 +499,7 @@ fun PremiumCardContainer(
                 fontSize = 16.sp
             )
         }
-        
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -665,6 +687,14 @@ fun MoodWaveChart(moods: Map<String, Int>) {
                     )
                 }
             }
+
+            // Icon
+            Icon(
+                imageVector = Icons.Default.Star,
+                contentDescription = null,
+                tint = medalColor,
+                modifier = Modifier.size(24.dp)
+            )
         }
     }
 }

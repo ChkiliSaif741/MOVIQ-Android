@@ -178,9 +178,9 @@ fun RecommendationHomeScreen(
                         delayMillis = 300,
                         content = {
                             if (viewingStats != null)
-                                StatisticsSection(viewingStats!!, isAppeared)
+                                StatisticsSection(viewingStats!!, navController, isAppeared)
                             else
-                                StatisticsPlaceholder(isAppeared)
+                                StatisticsPlaceholder(navController, isAppeared)
                         }
                     )
                 }
@@ -766,7 +766,7 @@ private fun QuickActionCard(
 }
 
 @Composable
-private fun StatisticsSection(stats: ViewingStatistics, isAppeared: Boolean) {
+private fun StatisticsSection(stats: ViewingStatistics, navController: NavController, isAppeared: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -778,25 +778,54 @@ private fun StatisticsSection(stats: ViewingStatistics, isAppeared: Boolean) {
                 .fillMaxWidth()
                 .padding(bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Icon(
-                imageVector = Icons.Default.TrendingUp,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = Color(0xFF00BCD4)
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.TrendingUp,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = Color(0xFF00BCD4)
+                )
 
-            Text(
-                text = "Your Statistics",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
+                Text(
+                    text = "Your Statistics",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+            
+            // Bouton Voir Plus
+            TextButton(
+                onClick = { navController.navigate("stats") },
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = Color(0xFFAA00FF)
+                )
+            ) {
+                Text(
+                    text = "Voir plus",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Icon(
+                    imageVector = Icons.Default.ArrowForward,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { navController.navigate("stats") }
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = 0.03f))
+                .padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
 
@@ -831,7 +860,7 @@ private fun StatisticsSection(stats: ViewingStatistics, isAppeared: Boolean) {
 }
 
 @Composable
-private fun StatisticsPlaceholder(isAppeared: Boolean) {
+private fun StatisticsPlaceholder(navController: NavController, isAppeared: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -843,25 +872,54 @@ private fun StatisticsPlaceholder(isAppeared: Boolean) {
                 .fillMaxWidth()
                 .padding(bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Icon(
-                imageVector = Icons.Default.TrendingUp,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = Color(0xFF00BCD4)
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.TrendingUp,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = Color(0xFF00BCD4)
+                )
 
-            Text(
-                text = "Your Statistics",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
+                Text(
+                    text = "Your Statistics",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+            
+            // Bouton Voir Plus
+            TextButton(
+                onClick = { navController.navigate("stats") },
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = Color(0xFFAA00FF)
+                )
+            ) {
+                Text(
+                    text = "Voir plus",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Icon(
+                    imageVector = Icons.Default.ArrowForward,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { navController.navigate("stats") }
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = 0.03f))
+                .padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             EnhancedStatCard(
