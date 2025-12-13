@@ -46,6 +46,9 @@ import androidx.media3.common.Tracks
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import org.json.JSONObject
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
@@ -1656,6 +1659,7 @@ private fun TrailerPlayer(
     httpClient: io.ktor.client.HttpClient = tn.esprit.MOVIQ.utils.KtorConfig.client
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     var showPlayer by remember { mutableStateOf(false) }
     val videoKey = trailer.key
     
@@ -1856,7 +1860,28 @@ private fun TrailerPlayer(
                     exoPlayer?.release()
                     exoPlayer = null
                 }
+            }
+
+            // Handle lifecycle events
+            DisposableEffect(exoPlayer, lifecycleOwner) {
+                val player = exoPlayer
+                if (player != null) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        when (event) {
+                            Lifecycle.Event.ON_PAUSE -> {
+                                player.pause()
                             }
+                            else -> {}
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose {
+                        lifecycleOwner.lifecycle.removeObserver(observer)
+                    }
+                } else {
+                    onDispose { }
+                }
+            }
                             
             // Start playback after surface is ready
             LaunchedEffect(exoPlayer, isLoading) {

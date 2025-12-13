@@ -214,8 +214,8 @@ data class ViewingStatistics(
     val dominantMood: String? = null,
     val mostWatchedActor: String? = null,
     val streakDays: Int,
-    val genreBreakdown: Map<String, Int> = emptyMap(),
-    val moodTrend: Map<String, Int> = emptyMap(),
+    val genreBreakdown: Map<String, Int>? = emptyMap(),
+    val moodTrend: Map<String, Int>? = emptyMap(),
     val monthlyWatchedMovies: List<Int> = emptyList()
 )
 
