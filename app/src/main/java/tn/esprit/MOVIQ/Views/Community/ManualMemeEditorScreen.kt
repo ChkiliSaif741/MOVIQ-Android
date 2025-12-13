@@ -517,11 +517,6 @@ fun ManualMemeEditorScreen(
                             updateItem(id) { it.copy(scale = scale) }
                         }
                     },
-                    onRotationChange = { rotation ->
-                        selectedItemId?.let { id ->
-                            updateItem(id) { it.copy(rotation = rotation) }
-                        }
-                    },
                     onDelete = { deleteSelectedItem() }
                 )
             }
@@ -858,7 +853,6 @@ private fun BottomToolbar(
     surfaceColor: Color,
     onColorChange: (Color) -> Unit,
     onScaleChange: (Float) -> Unit,
-    onRotationChange: (Float) -> Unit,
     onDelete: () -> Unit
 ) {
     val colors = listOf(
@@ -912,28 +906,6 @@ private fun BottomToolbar(
                 onValueChange = { onScaleChange(it) },
                 valueRange = NormalizedTextItem.MIN_SCALE..NormalizedTextItem.MAX_SCALE,
                 steps = 20,
-                colors = SliderDefaults.colors(
-                    thumbColor = accentColor,
-                    activeTrackColor = accentColor,
-                    inactiveTrackColor = Color.Gray.copy(alpha = 0.3f)
-                )
-            )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            // Rotation slider
-            Text(
-                "Rotation: ${selectedItem.rotation.toInt()}°",
-                color = accentColor,
-                fontSize = 12.sp
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            
-            Slider(
-                value = selectedItem.rotation,
-                onValueChange = { onRotationChange(it) },
-                valueRange = -180f..180f,
-                steps = 36,
                 colors = SliderDefaults.colors(
                     thumbColor = accentColor,
                     activeTrackColor = accentColor,

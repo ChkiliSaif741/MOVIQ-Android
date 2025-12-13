@@ -1,7 +1,6 @@
 package tn.esprit.MOVIQ.Views.Community.Components
 
-import android.content.Context
-import android.content.Intent
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,8 +8,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.Favorite
+
+
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -41,7 +42,7 @@ import java.util.*
 fun PostCard(
     post: Post,
     onLikeToggle: () -> Unit,
-    onShareToggle: () -> Unit,
+
     onPostClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -134,8 +135,7 @@ fun PostCard(
             // Interactions
             InteractionRow(
                 post = post,
-                onLikeToggle = onLikeToggle,
-                onShareToggle = { sharePost(context, post) }
+                onLikeToggle = onLikeToggle
             )
         }
     }
@@ -355,8 +355,7 @@ private fun MediaContent(
 @Composable
 private fun InteractionRow(
     post: Post,
-    onLikeToggle: () -> Unit,
-    onShareToggle: () -> Unit
+    onLikeToggle: () -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -415,25 +414,6 @@ private fun InteractionRow(
             }
         }
         
-        // Share
-        Icon(
-            imageVector = Icons.Default.Send,
-            contentDescription = "Share",
-            modifier = Modifier
-                .size(20.dp)
-                .clickable(onClick = onShareToggle),
-            tint = Color.White.copy(alpha = 0.7f)
-        )
-        
-        Spacer(modifier = Modifier.weight(1f))
-        
-        // Bookmark
-        Icon(
-            imageVector = Icons.Outlined.Bookmark,
-            contentDescription = "Bookmark",
-            modifier = Modifier.size(22.dp),
-            tint = Color.White.copy(alpha = 0.8f)
-        )
     }
 }
 
@@ -450,59 +430,4 @@ private fun formatCount(count: Int): String {
     }
 }
 
-private fun sharePost(context: Context, post: Post) {
-    val shareText = buildString {
-        // Post content
-        appendLine(post.content)
-        appendLine()
-        
-        // Add hashtags
-        if (post.parsedTags.isNotEmpty()) {
-            appendLine(post.parsedTags.joinToString(" ") { "#$it" })
-            appendLine()
-        }
-        
-        // Add movie info if available
-        post.movieData?.let { movie ->
-            appendLine("🎬 ${movie.title}")
-            if (movie.genres.isNotEmpty()) {
-                appendLine("Genre: ${movie.genres.joinToString(", ")}")
-            }
-            appendLine()
-        }
-        
-        // Add author info
-        appendLine("Shared from MOVIQ by @${post.user.username ?: "user"}")
-        
-        // Add media URL if available
-        post.mediaURL?.let { 
-            appendLine()
-            appendLine("Media: $it")
-        }
-    }
-    
-    val sendIntent = Intent().apply {
-        action = Intent.ACTION_SEND
-        
-        // If there's media, try to include it
-        if (post.mediaURL != null) {
-            type = when (post.mediaType) {
-                MediaType.IMAGE, MediaType.GIF -> "image/*"
-                MediaType.VIDEO -> "video/*"
-                else -> "text/plain"
-            }
-            // Note: For remote URLs, we're sharing the text with URL
-            // For actual media sharing, we'd need to download and cache locally
-            putExtra(Intent.EXTRA_TEXT, shareText)
-        } else {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, shareText)
-        }
-        
-        // Add app branding
-        putExtra(Intent.EXTRA_TITLE, "Share from MOVIQ")
-    }
-    
-    val shareIntent = Intent.createChooser(sendIntent, "Share post via")
-    context.startActivity(shareIntent)
-}
+

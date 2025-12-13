@@ -68,38 +68,38 @@ class CommunityNewsService {
         return path
     }
 
-    // DTOs
-    @Serializable
-    private data class ArticleDetailDTO(
-        val title: String,
-        val details: ArticleDetailsDTO,
-        val publishedAt: String? = null
-    )
-
-    @Serializable
-    private data class ArticleDetailsDTO(
-        val content: ContentDTO,
-        val author: AuthorDTO?,
-        val media: MediaDTO
-    )
-
-    @Serializable
-    private data class AuthorDTO(
-        val name: String?,
-        val avatar: String?
-    )
-
-    @Serializable
-    private data class ContentDTO(
-        val text: String
-    )
-    
-    @Serializable
-    private data class MediaDTO(
-        val contentImages: List<String>
-    )
-
     companion object {
         val shared = CommunityNewsService()
     }
 }
+
+// DTOs matching the backend response
+@Serializable
+data class ArticleDetailDTO(
+    val title: String,
+    val publishedAt: String?,
+    val details: ArticleContentDTO
+)
+
+@Serializable
+data class ArticleContentDTO(
+    val author: ArticleAuthorDTO?,
+    val content: ArticleTextDTO,
+    val media: ArticleMediaDTO
+)
+
+@Serializable
+data class ArticleAuthorDTO(
+    val name: String?,
+    val avatar: String?
+)
+
+@Serializable
+data class ArticleTextDTO(
+    val text: String
+)
+
+@Serializable
+data class ArticleMediaDTO(
+    val contentImages: List<String>
+)
