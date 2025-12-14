@@ -33,6 +33,7 @@ import androidx.navigation.NavController
 import tn.esprit.MOVIQ.Models.ViewingStatistics
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
 import tn.esprit.MOVIQ.ModelViews.StatsViewModel
+import tn.esprit.MOVIQ.ModelViews.TimePeriod
 import kotlin.math.cos
 import kotlin.math.sin
 
