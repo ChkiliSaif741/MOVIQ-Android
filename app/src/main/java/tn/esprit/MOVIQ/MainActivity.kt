@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -36,8 +37,12 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.ModelViews.AppViewModel
 import tn.esprit.MOVIQ.ModelViews.handleGoogleAuthCallback
@@ -1163,13 +1168,30 @@ class MainActivity : ComponentActivity() {
                 // Server Error Overlay (Global)
                 val hasServerError by tn.esprit.MOVIQ.utils.GlobalUiState.hasServerError.collectAsState()
                 
+                // Observe Transient Errors
+                LaunchedEffect(Unit) {
+                     tn.esprit.MOVIQ.utils.GlobalUiState.errorEvent.collect { message: String ->
+                         snackbarHostState.showSnackbar(message)
+                     }
+                }
+                
                 if (hasServerError) {
                     tn.esprit.MOVIQ.Views.ServerErrorScreen(
                         onRetry = {
                             tn.esprit.MOVIQ.utils.GlobalUiState.setServerError(false)
                             appViewModel.checkAuthentication() // Try to reconnect
+                        },
+                        onBack = {
+                            // Dismiss the error screen safely, potentially exit if it's critical
+                            // For now, just hide the screen so they can maybe access offline mode or cached data
+                            tn.esprit.MOVIQ.utils.GlobalUiState.setServerError(false)
                         }
                     )
+                }
+                
+                // Custom Snackbar Host for Global Errors
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    tn.esprit.MOVIQ.Views.GlobalErrorSnackbar(hostState = snackbarHostState)
                 }
 
                 // Offline overlay on TOP of everything (last in Box)

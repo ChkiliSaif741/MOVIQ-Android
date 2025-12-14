@@ -25,7 +25,8 @@ import tn.esprit.MOVIQ.ui.theme.MoviqColors
 
 @Composable
 fun ServerErrorScreen(
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onBack: () -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -128,22 +129,20 @@ fun ServerErrorScreen(
                     .height(56.dp)
                     .background(
                         brush = Brush.horizontalGradient(
-                            colors = listOf(
-                                Color(0xFFA259FF),
-                                Color(0xFF7B2CBF)
-                            )
+                            colors = listOf(Color(0xFFFF4CAB), Color(0xFFFF9F0A))
                         ),
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedCornerShape(28.dp)
                     )
                     .border(
                         width = 1.dp,
                         color = Color.White.copy(alpha = 0.2f),
-                        shape = RoundedCornerShape(16.dp)
-                    )
+                        shape = RoundedCornerShape(28.dp)
+                    ),
+                shape = RoundedCornerShape(28.dp)
             ) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
@@ -159,6 +158,21 @@ fun ServerErrorScreen(
                         color = Color.White
                     )
                 }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Back Button
+            androidx.compose.material3.TextButton(
+                onClick = onBack,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Go Back",
+                    fontSize = 16.sp,
+                    color = Color.White.copy(alpha = 0.7f),
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
     }

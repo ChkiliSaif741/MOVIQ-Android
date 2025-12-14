@@ -200,14 +200,20 @@ object KtorConfig {
                 if (statusCode >= 500) {
                     println("❌ Global Validator: Server Error $statusCode detected")
                     GlobalUiState.setServerError(true)
+                } else if (statusCode >= 400) {
+                    // Show styled snackbar for client errors (but don't block app)
+                    GlobalUiState.showTransientError("Request failed ($statusCode). Please check your input.")
                 }
             }
 
             handleResponseExceptionWithRequest { cause, _ ->
                 println("❌ Global Validator: Exception detected: ${cause.message}")
                 val msg = cause.message ?: ""
-                if (msg.contains("ConnectException") || msg.contains("SocketTimeout") || msg.contains("refused")) {
+                if (msg.contains("ConnectException") || msg.contains("SocketTimeout") || msg.contains("refused") || msg.contains("UnknownHost")) {
                      GlobalUiState.setServerError(true)
+                } else {
+                     // Other network/parsing errors
+                     GlobalUiState.showTransientError("Error: ${msg.take(50)}...")
                 }
             }
         }
