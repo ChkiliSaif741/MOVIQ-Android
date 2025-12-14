@@ -15,12 +15,12 @@
           <targets>
             <Target type="DEFAULT_BOOT">
               <handle>
-                <DeviceId pluginId="PhysicalDevice" identifier="serial=RF8X20QF5MW" />
+                <DeviceId pluginId="PhysicalDevice" identifier="serial=059662509U002510" />
               </handle>
             </Target>
             <Target type="DEFAULT_BOOT">
               <handle>
-                <DeviceId pluginId="LocalEmulator" identifier="path=/Users/chkilisaif/.android/avd/Pixel_7_Pro.avd" />
+                <DeviceId pluginId="PhysicalDevice" identifier="serial=RF8X20QF5MW" />
               </handle>
             </Target>
           </targets>

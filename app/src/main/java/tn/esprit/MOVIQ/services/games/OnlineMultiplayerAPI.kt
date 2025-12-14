@@ -17,7 +17,8 @@ object OnlineMultiplayerAPI {
         userName: String,
         difficulty: String,
         category: String,
-        rounds: Int
+        rounds: Int,
+        isPrivate: Boolean = false
     ): MatchStatusResponse {
         val response: HttpResponse = client.post("/online-match/find-or-create") {
             contentType(ContentType.Application.Json)
@@ -27,13 +28,34 @@ object OnlineMultiplayerAPI {
                     userName = userName,
                     difficulty = difficulty,
                     category = category,
-                    rounds = rounds
+                    rounds = rounds,
+                    isPrivate = isPrivate
                 )
             )
         }
 
         val json = response.bodyAsText()
 
+        return gson.fromJson(json, MatchStatusResponse::class.java)
+    }
+
+    suspend fun joinPrivateMatch(
+        userId: String,
+        userName: String,
+        joinCode: String
+    ): MatchStatusResponse {
+        val response: HttpResponse = client.post("/online-match/join-private") {
+            contentType(ContentType.Application.Json)
+            setBody(
+                JoinPrivateMatchRequest(
+                    userId = userId,
+                    userName = userName,
+                    joinCode = joinCode
+                )
+            )
+        }
+
+        val json = response.bodyAsText()
         return gson.fromJson(json, MatchStatusResponse::class.java)
     }
 

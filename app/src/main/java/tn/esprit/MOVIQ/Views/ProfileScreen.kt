@@ -35,15 +35,26 @@ import tn.esprit.MOVIQ.R
 import tn.esprit.MOVIQ.ui.theme.PrimaryPurple
 import tn.esprit.MOVIQ.utils.KtorConfig
 
+import tn.esprit.MOVIQ.ModelViews.gamification.GamificationViewModel
+
 @Composable
 fun ProfileScreen(
     navController: NavController,
-    appViewModel: AppViewModel
+    appViewModel: AppViewModel,
+    gamificationViewModel: GamificationViewModel // Inject GamificationViewModel
 ) {
     val scope = rememberCoroutineScope()
     var isLoggingOut by remember { mutableStateOf(false) }
     
     val userProfile = appViewModel.userProfile
+    
+    // Load gamification data
+    LaunchedEffect(Unit) {
+        if (gamificationViewModel.profile == null) {
+            gamificationViewModel.loadData()
+        }
+    }
+    val gamificationProfile = gamificationViewModel.profile
 
     Box(modifier = Modifier.fillMaxSize()) {
 
@@ -117,6 +128,40 @@ fun ProfileScreen(
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
+
+                // 🏅 Equipped Badge (New Addition)
+                gamificationProfile?.equippedBadge?.let { badge ->
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        if (badge.iconUrl.startsWith("http")) {
+                            Image(
+                                painter = rememberAsyncImagePainter(model = badge.iconUrl),
+                                contentDescription = "Badge Icon",
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .clip(CircleShape)
+                            )
+                        } else {
+                            Text(
+                                text = badge.iconUrl,
+                                fontSize = 24.sp,
+                                modifier = Modifier.padding(end = 4.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = badge.name,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color.White
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // Email
                 Text(

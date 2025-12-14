@@ -342,7 +342,8 @@ class MainActivity : ComponentActivity() {
                                 showBottomBar = true
                                 showTopBar = false
                                 showAnimatedBack = false
-                                ProfileScreen(navController, appViewModel)
+                                val gamificationViewModel: tn.esprit.MOVIQ.ModelViews.gamification.GamificationViewModel = viewModel()
+                                ProfileScreen(navController, appViewModel, gamificationViewModel)
                             }
                             composable("followedActors") {
                                 showBottomBar = false

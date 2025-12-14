@@ -11,9 +11,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,6 +31,10 @@ import com.airbnb.lottie.compose.*
 import kotlinx.coroutines.delay
 import tn.esprit.MOVIQ.R
 import tn.esprit.MOVIQ.ModelViews.games.OnlineMultiplayerViewModel
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.barcode.common.Barcode
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun OnlineMultiplayerMatchmakingScreen(
@@ -41,9 +47,20 @@ fun OnlineMultiplayerMatchmakingScreen(
     val selectedDifficulty by viewModel.selectedDifficulty.collectAsState()
     val selectedCategory by viewModel.selectedCategory.collectAsState()
 
+    var showFriendsDialog by remember { mutableStateOf(false) }
+
+    val joinCode by viewModel.joinCode.collectAsState()
+
     // Animation cycle
     val animations = listOf(R.raw.fire, R.raw.idea, R.raw.money)
     var animIndex by remember { mutableStateOf(0) }
+
+    // Auto-open if private match is active
+    LaunchedEffect(joinCode) {
+        if (joinCode != null) {
+            showFriendsDialog = true
+        }
+    }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -169,34 +186,56 @@ fun OnlineMultiplayerMatchmakingScreen(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            // Find Match Button
-            Button(
-                onClick = { viewModel.findMatch() },
-                enabled = !isLoading,
+            // Buttons Row
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 24.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isLoading) {
-                        Color.White.copy(alpha = 0.2f)
-                    } else {
-                        Color(0xFF40B8FF)
-                    }
-                ),
-                shape = RoundedCornerShape(18.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = Color.White,
-                        strokeWidth = 2.dp
-                    )
-                } else {
+                // Find Random Match
+                Button(
+                    onClick = { viewModel.findMatch(isPrivate = false) },
+                    enabled = !isLoading,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isLoading) Color.White.copy(alpha = 0.2f) else Color(0xFF40B8FF)
+                    ),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(
+                            text = "Find Match",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            maxLines = 1
+                        )
+                    }
+                }
+
+                // Play with Friends
+                Button(
+                    onClick = { showFriendsDialog = true },
+                    enabled = !isLoading,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isLoading) Color.White.copy(alpha = 0.2f) else Color(0xFF9C27B0)
+                    ),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
                     Text(
-                        text = "Find Match",
-                        fontSize = 16.sp,
+                        text = "Play with Friends",
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(vertical = 14.dp)
+                        modifier = Modifier.padding(vertical = 12.dp),
+                        maxLines = 1
                     )
                 }
             }
@@ -208,6 +247,232 @@ fun OnlineMultiplayerMatchmakingScreen(
                     fontSize = 13.sp,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
+            }
+        }
+
+        // Full Screen Overlay for Play with Friends
+        AnimatedVisibility(
+            visible = showFriendsDialog,
+            enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(),
+            exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut()
+        ) {
+            PlayWithFriendsScreen(
+                viewModel = viewModel,
+                onBack = { showFriendsDialog = false }
+            )
+        }
+    }
+}
+
+@Composable
+fun PlayWithFriendsScreen(
+    viewModel: OnlineMultiplayerViewModel,
+    onBack: () -> Unit
+) {
+    var isHostMode by remember { mutableStateOf(true) }
+    var joinCodeInput by remember { mutableStateOf("") }
+    val joinCode by viewModel.joinCode.collectAsState()
+    val matchStatus by viewModel.matchStatus.collectAsState()
+    val context = LocalContext.current
+    
+    // Auto-create private match when entering Host Mode
+    LaunchedEffect(isHostMode) {
+        if (isHostMode && joinCode == null) {
+             viewModel.findMatch(isPrivate = true)
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF000000), Color(0xFF240027), Color(0xFF3A0067))
+                )
+            )
+            .pointerInput(Unit) {
+                // Consume all touches to prevent interaction with background
+            }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Header
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.Default.ChevronLeft, "Back", tint = Color.White)
+                }
+                Text(
+                    text = "Play with Friends",
+                    color = Color.White,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 16.dp)
+                )
+            }
+
+            // Tabs
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .clip(RoundedCornerShape(25.dp))
+                    .background(Color.White.copy(alpha = 0.1f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .background(if (isHostMode) Color(0xFF9C27B0) else Color.Transparent)
+                        .pointerInput(Unit) {
+                            detectTapGestures { isHostMode = true }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Host", color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .background(if (!isHostMode) Color(0xFF40B8FF) else Color.Transparent)
+                        .pointerInput(Unit) {
+                            detectTapGestures { isHostMode = false }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Join", color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            // Content
+            if (isHostMode) {
+                if (joinCode != null) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.05f)),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(24.dp).fillMaxWidth()
+                        ) {
+                            Text("YOUR CODE", color = Color.Gray, fontSize = 12.sp, letterSpacing = 2.sp)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = joinCode!!,
+                                color = Color(0xFFFFD700),
+                                fontSize = 48.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 6.sp
+                            )
+                            Spacer(modifier = Modifier.height(24.dp))
+                            
+                            // QR Code
+                            androidx.compose.foundation.Image(
+                                painter = coil.compose.rememberAsyncImagePainter(
+                                    model = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${joinCode}"
+                                ),
+                                contentDescription = "QR Code",
+                                modifier = Modifier
+                                    .size(200.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(Color.White)
+                                    .padding(8.dp)
+                            )
+                            
+                            Spacer(modifier = Modifier.height(24.dp))
+                            
+                            if (matchStatus == "waiting") {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text("Waiting for friend to join...", color = Color.White.copy(alpha = 0.7f))
+                                }
+                            }
+                        }
+                    }
+                } else {
+                     CircularProgressIndicator(color = Color.White)
+                }
+            } else {
+                // Join Mode
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Enter your friend's 6-digit code", color = Color.White.copy(alpha = 0.7f))
+                    Spacer(modifier = Modifier.height(16.dp))
+                    
+                    OutlinedTextField(
+                        value = joinCodeInput,
+                        onValueChange = { if (it.length <= 6) joinCodeInput = it },
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 4.sp,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            color = Color.White
+                        ),
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color(0xFF40B8FF),
+                            unfocusedBorderColor = Color.Gray,
+                            cursorColor = Color(0xFF40B8FF)
+                        ),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp)
+                    )
+                    
+                    Spacer(modifier = Modifier.height(24.dp))
+                    
+                    Text("OR", color = Color.Gray, fontSize = 12.sp)
+                    
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    OutlinedButton(
+                        onClick = {
+                             val options = GmsBarcodeScannerOptions.Builder()
+                                .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+                                .build()
+                             val scanner = GmsBarcodeScanning.getClient(context, options)
+                             scanner.startScan()
+                                 .addOnSuccessListener { barcode ->
+                                     barcode.rawValue?.let { code ->
+                                         joinCodeInput = code
+                                         viewModel.joinPrivateGame(code) // Auto join if scanned
+                                     }
+                                 }
+                                 .addOnFailureListener {
+                                     // Handle error
+                                 }
+                        },
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = Color(0xFF40B8FF)
+                        ),
+                        border = BorderStroke(1.dp, Color(0xFF40B8FF)),
+                        modifier = Modifier.height(48.dp)
+                    ) {
+                        Icon(Icons.Filled.QrCode, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Scan QR Code")
+                    }
+                    
+                    Spacer(modifier = Modifier.height(32.dp))
+                    
+                    Button(
+                        onClick = { viewModel.joinPrivateGame(joinCodeInput) },
+                        enabled = joinCodeInput.length == 6,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF40B8FF)),
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Text("Connect", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
     }

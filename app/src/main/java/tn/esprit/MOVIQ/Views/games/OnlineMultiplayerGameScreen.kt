@@ -151,7 +151,7 @@ fun OnlineMultiplayerGameScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = myPlayerName,
+                        text = (myPlayerName as? String) ?: "Player", // Explicit safety against Gson nulls
                         color = Color.White.copy(alpha = 0.8f),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium
@@ -186,7 +186,7 @@ fun OnlineMultiplayerGameScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = opponentName,
+                        text = (opponentName as? String) ?: "Opponent", // Explicit safety
                         color = Color.White.copy(alpha = 0.8f),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium
@@ -336,6 +336,20 @@ fun OnlineMultiplayerGameScreen(
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
+
+                // Error Message
+                val errorMessage by viewModel.errorMessage.collectAsState()
+                errorMessage?.let { error ->
+                    Text(
+                        text = error,
+                        color = Color(0xFFFF5252),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                    )
+                }
 
                 // Submit Button
                 Button(

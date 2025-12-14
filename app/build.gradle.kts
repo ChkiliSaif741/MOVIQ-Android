@@ -156,4 +156,7 @@ dependencies {
     
     // RecyclerView
     implementation("androidx.recyclerview:recyclerview:1.3.2")
+
+    // QR Code Scanner (GMS)
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 }
