@@ -32,6 +32,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import tn.esprit.MOVIQ.Models.ViewingStatistics
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
+import tn.esprit.MOVIQ.ModelViews.StatsViewModel
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -165,26 +166,6 @@ fun StatsContentPremium(navController: NavController, stats: ViewingStatistics) 
                             MonthlyActivityChart(data = stats.monthlyWatchedMovies)
                         }
                     }
-                }
-            } else if (userStats != null) {
-                // Main Stats Grid
-                item {
-                    MainStatsGrid(stats = userStats!!)
-                }
-
-                // Activity Chart
-                item {
-                    ActivitySection(activityData = activityData)
-                }
-
-                // Genre Distribution
-                item {
-                    GenreSection(genreData = genreData)
-                }
-
-                // Top Actors
-                item {
-                    TopActorsSection(topActors = topActors)
                 }
             }
         }
@@ -687,14 +668,6 @@ fun MoodWaveChart(moods: Map<String, Int>) {
                     )
                 }
             }
-
-            // Icon
-            Icon(
-                imageVector = Icons.Default.Star,
-                contentDescription = null,
-                tint = medalColor,
-                modifier = Modifier.size(24.dp)
-            )
         }
     }
 }
