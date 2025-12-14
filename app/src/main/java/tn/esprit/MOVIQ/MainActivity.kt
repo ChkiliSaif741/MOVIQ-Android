@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -16,7 +17,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -114,7 +118,9 @@ import tn.esprit.MOVIQ.ModelViews.MemeViewModel
 import tn.esprit.MOVIQ.Views.Community.ManualMemeEditorScreen
 import tn.esprit.MOVIQ.Views.Community.MemesScreen
 import tn.esprit.MOVIQ.Views.Community.WhatIfScreen
+import tn.esprit.MOVIQ.Views.OfflineScreen
 import tn.esprit.MOVIQ.ui.theme.PlanoraTheme
+import tn.esprit.MOVIQ.utils.ConnectivityObserver
 
 import tn.esprit.MOVIQ.utils.CustomBottomNavigationBar
 import tn.esprit.MOVIQ.utils.CustomTopAppBar
@@ -131,11 +137,13 @@ class MainActivity : ComponentActivity() {
     private var pendingScope: CoroutineScope? = null
     private var pendingSnackbarHostState: SnackbarHostState? = null
     private var pendingAppViewModel: AppViewModel? = null
+    private lateinit var connectivityObserver: ConnectivityObserver
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
         enableEdgeToEdge()
+        connectivityObserver = tn.esprit.MOVIQ.utils.NetworkConnectivityObserver(applicationContext)
 
         setContent {
             PlanoraTheme {
@@ -177,9 +185,14 @@ class MainActivity : ComponentActivity() {
 
                 if (showAnimatedBack) AnimatedBackground()
 
+                // Collect network status
+                val status by connectivityObserver.observe().collectAsState(
+                    initial = ConnectivityObserver.Status.Available
+                )
+
                 Box(modifier = Modifier.fillMaxSize()) {
                     VideoBackground(videoUri)
-
+                    
                     Scaffold(
                         modifier = Modifier.fillMaxSize(),
                         bottomBar = {
@@ -1143,6 +1156,25 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                }
+
+
+
+                // Server Error Overlay (Global)
+                val hasServerError by tn.esprit.MOVIQ.utils.GlobalUiState.hasServerError.collectAsState()
+                
+                if (hasServerError) {
+                    tn.esprit.MOVIQ.Views.ServerErrorScreen(
+                        onRetry = {
+                            tn.esprit.MOVIQ.utils.GlobalUiState.setServerError(false)
+                            appViewModel.checkAuthentication() // Try to reconnect
+                        }
+                    )
+                }
+
+                // Offline overlay on TOP of everything (last in Box)
+                if (status == ConnectivityObserver.Status.Lost || status == ConnectivityObserver.Status.Unavailable) {
+                    OfflineScreen()
                 }
             }
         }

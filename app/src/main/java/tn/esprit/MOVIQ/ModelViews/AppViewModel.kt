@@ -33,6 +33,8 @@ class AppViewModel(
     var userProfile by mutableStateOf<UserProfile?>(null)
         private set
 
+    var hasServerError by mutableStateOf(false)
+
     private var context: Context? = null
 
     fun initialize(context: Context) {
@@ -121,6 +123,11 @@ class AppViewModel(
                 }
             } catch (e: Exception) {
                 println("❌ Error checking authentication: ${e.message}")
+                // Check for server connection issues (simple heuristic)
+                val msg = e.message ?: ""
+                if (msg.contains("ConnectException") || msg.contains("SocketTimeout") || msg.contains("50")) {
+                     hasServerError = true
+                }
                 isAuthenticated = false
                 shouldShowOnboarding = false
             } finally {
