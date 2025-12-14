@@ -1167,14 +1167,6 @@ class MainActivity : ComponentActivity() {
 
                 // Server Error Overlay (Global)
                 val hasServerError by tn.esprit.MOVIQ.utils.GlobalUiState.hasServerError.collectAsState()
-                
-                // Observe Transient Errors
-                LaunchedEffect(Unit) {
-                     tn.esprit.MOVIQ.utils.GlobalUiState.errorEvent.collect { message: String ->
-                         snackbarHostState.showSnackbar(message)
-                     }
-                }
-                
                 if (hasServerError) {
                     tn.esprit.MOVIQ.Views.ServerErrorScreen(
                         onRetry = {
@@ -1182,17 +1174,11 @@ class MainActivity : ComponentActivity() {
                             appViewModel.checkAuthentication() // Try to reconnect
                         },
                         onBack = {
-                            // Dismiss the error screen safely, potentially exit if it's critical
-                            // For now, just hide the screen so they can maybe access offline mode or cached data
                             tn.esprit.MOVIQ.utils.GlobalUiState.setServerError(false)
                         }
                     )
                 }
-                
-                // Custom Snackbar Host for Global Errors
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    tn.esprit.MOVIQ.Views.GlobalErrorSnackbar(hostState = snackbarHostState)
-                }
+
 
                 // Offline overlay on TOP of everything (last in Box)
                 if (status == ConnectivityObserver.Status.Lost || status == ConnectivityObserver.Status.Unavailable) {
