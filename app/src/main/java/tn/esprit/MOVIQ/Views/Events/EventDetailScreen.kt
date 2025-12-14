@@ -31,7 +31,7 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import tn.esprit.MOVIQ.Models.*
 import tn.esprit.MOVIQ.ModelViews.Events.EventsViewModel
-import tn.esprit.MOVIQ.Views.VideoBackground
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,9 +50,6 @@ fun EventDetailScreen(
 
     val event = eventDetails?.event
 
-    // Video Background URI
-    val videoUri = Uri.parse("android.resource://tn.esprit.MOVIQ/raw/background_video")
-
     // Helper to sanitize URL properly
     fun getValidUrl(url: String?): String? {
         if (url.isNullOrBlank()) return null
@@ -65,15 +62,8 @@ fun EventDetailScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // 🎥 Video Background
-        VideoBackground(videoUri)
-
-        // 🌑 Dark Overlay for Readability
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.8f))
-        )
+        // 🌌 Aurora Background
+        AuroraBackground()
 
         if (isLoadingDetails) {
             Box(
