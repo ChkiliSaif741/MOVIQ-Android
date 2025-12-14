@@ -13,6 +13,7 @@ import tn.esprit.MOVIQ.Models.LoginResponse
 import tn.esprit.MOVIQ.Models.LogoutResponse
 import tn.esprit.MOVIQ.Models.OtpSend
 import tn.esprit.MOVIQ.Models.OtpVerify
+import tn.esprit.MOVIQ.Models.RefreshTokenRequest
 import tn.esprit.MOVIQ.Models.Reset
 import tn.esprit.MOVIQ.Models.ResetPassword
 import tn.esprit.MOVIQ.Models.UserLogin
@@ -99,6 +100,36 @@ class AuthService {
 
     suspend fun completeSetup(): Map<String, Any> {
         return client.post("$baseUrl/complete-setup").body()
+    }
+
+    // Token Refresh
+    suspend fun performTokenRefresh(tokenManager: tn.esprit.MOVIQ.utils.TokenManager): Boolean {
+        try {
+            val refreshToken = tokenManager.getRefreshToken() ?: return false
+            println("🔄 Attempting to refresh token with backend...")
+            
+            // Using Data Class to ensure proper JSON serialization
+            val response = client.post("$baseUrl/refresh") {
+                contentType(ContentType.Application.Json)
+                accept(ContentType.Application.Json)
+                setBody(RefreshTokenRequest(refreshToken))
+            }
+
+            if (response.status.value in 200..299) {
+                // Parse new tokens
+                val newTokens = response.body<LoginResponse>() // Assuming LoginResponse contains access/refresh tokens
+                if (newTokens.accessToken != null && newTokens.refreshToken != null) {
+                    tokenManager.saveTokens(newTokens.accessToken, newTokens.refreshToken)
+                    println("✅ Token refresh successful!")
+                    return true
+                }
+            } else {
+                println("❌ Token refresh failed with status: ${response.status.value}")
+            }
+        } catch (e: Exception) {
+            println("❌ Token refresh exception: ${e.message}")
+        }
+        return false
     }
 
     // Google OAuth - returns the authorization URL

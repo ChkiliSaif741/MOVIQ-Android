@@ -22,6 +22,7 @@ import com.google.gson.GsonBuilder
 import com.google.gson.TypeAdapter
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonWriter
+import io.ktor.client.plugins.HttpResponseValidator
 
 object KtorConfig {
     const val BASE_URL = "http://192.168.1.9:3000"
@@ -191,6 +192,30 @@ object KtorConfig {
             connectTimeoutMillis = 30_000
             requestTimeoutMillis = 90_000
             socketTimeoutMillis = 90_000
+        }
+
+        HttpResponseValidator {
+            validateResponse { response ->
+                val statusCode = response.status.value
+                if (statusCode >= 500) {
+                    println("❌ Global Validator: Server Error $statusCode detected")
+                    GlobalUiState.setServerError(true)
+                } else if (statusCode >= 400) {
+                    // Show styled snackbar for client errors (but don't block app)
+                    GlobalUiState.showTransientError("Request failed ($statusCode). Please check your input.")
+                }
+            }
+
+            handleResponseExceptionWithRequest { cause, _ ->
+                println("❌ Global Validator: Exception detected: ${cause.message}")
+                val msg = cause.message ?: ""
+                if (msg.contains("ConnectException") || msg.contains("SocketTimeout") || msg.contains("refused") || msg.contains("UnknownHost")) {
+                     GlobalUiState.setServerError(true)
+                } else {
+                     // Other network/parsing errors
+                     GlobalUiState.showTransientError("Error: ${msg.take(50)}...")
+                }
+            }
         }
 
         defaultRequest {
