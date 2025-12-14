@@ -17,7 +17,14 @@ data class CreateMatchRequest(
     val userName: String,
     val difficulty: String,
     val category: String,
-    val rounds: Int
+    val rounds: Int,
+    val isPrivate: Boolean = false
+)
+
+data class JoinPrivateMatchRequest(
+    val userId: String,
+    val userName: String,
+    val joinCode: String
 )
 
 data class SubmitAnswerRequest(
@@ -36,7 +43,7 @@ data class CancelMatchRequest(
 data class MatchStatusResponse(
     val matchId: String,
     val player1Id: String,
-    val player1Name: String,
+    val player1Name: String?,
     val player1Score: Int,
     val player2Id: String?,
     val player2Name: String?,
@@ -47,7 +54,9 @@ data class MatchStatusResponse(
     val questions: List<EmojiPuzzleDto>,
     val player1Answers: List<PlayerAnswerDto>,
     val player2Answers: List<PlayerAnswerDto>,
-    val winnerId: String?
+    val winnerId: String?,
+    val isPrivate: Boolean = false,
+    val joinCode: String? = null
 )
 
 data class SubmitAnswerResponse(
@@ -74,5 +83,6 @@ data class OnlineMatchState(
     val questions: List<EmojiPuzzleDto> = emptyList(),
     val player1Answers: List<PlayerAnswerDto> = emptyList(),
     val player2Answers: List<PlayerAnswerDto> = emptyList(),
-    val winnerId: String? = null
+    val winnerId: String? = null,
+    val joinCode: String? = null
 )

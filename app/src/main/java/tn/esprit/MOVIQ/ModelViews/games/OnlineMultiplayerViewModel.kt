@@ -38,6 +38,9 @@ class OnlineMultiplayerViewModel(
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
+    private val _joinCode = MutableStateFlow<String?>(null)
+    val joinCode: StateFlow<String?> = _joinCode.asStateFlow()
+
     // Players
     private val _player1Id = MutableStateFlow("")
     val player1Id: StateFlow<String> = _player1Id.asStateFlow()
@@ -131,7 +134,7 @@ class OnlineMultiplayerViewModel(
         _userAnswer.value = answer
     }
 
-    fun findMatch() {
+    fun findMatch(isPrivate: Boolean = false) {
         viewModelScope.launch {
             val userId = tokenManager.getUserId()
             if (userId == null) {
@@ -164,18 +167,20 @@ class OnlineMultiplayerViewModel(
                     userName = userName,
                     difficulty = _selectedDifficulty.value,
                     category = _selectedCategory.value,
-                    rounds = _selectedRounds.value
+                    rounds = _selectedRounds.value,
+                    isPrivate = isPrivate
                 )
 
                 _matchId.value = response.matchId
+                _joinCode.value = response.joinCode
                 _player1Id.value = response.player1Id
-                _player1Name.value = response.player1Name
+                _player1Name.value = response.player1Name ?: "Player 1"
                 _player1Score.value = response.player1Score
                 _player2Id.value = response.player2Id
                 _player2Name.value = response.player2Name
                 _player2Score.value = response.player2Score
                 _currentRound.value = response.currentRound
-                _totalRounds.value = response.totalRounds
+                _totalRounds.value = if (response.totalRounds > 0) response.totalRounds else 5
                 _isPlayer1.value = (response.player1Id == userId)
 
                 if (response.status == "waiting") {
@@ -191,6 +196,66 @@ class OnlineMultiplayerViewModel(
             } catch (e: Exception) {
                 println("❌ ERROR finding match: ${e.message}")
                 _errorMessage.value = "Failed to find match. Please try again."
+                _matchStatus.value = "idle"
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun joinPrivateGame(code: String) {
+        viewModelScope.launch {
+            val userId = tokenManager.getUserId()
+            if (userId == null) {
+                _errorMessage.value = "Please log in"
+                return@launch
+            }
+            
+            _matchStatus.value = "searching"
+            _isLoading.value = true
+            _errorMessage.value = null
+
+            try {
+                val accessToken = tokenManager.getAccessToken()
+                val profile = userService.getUserProfile(accessToken!!)
+                val userName = profile?.username ?: "Player"
+
+                _myPlayerId.value = userId
+                _myPlayerName.value = userName
+
+                // Call Join API
+                val response = OnlineMultiplayerAPI.joinPrivateMatch(
+                    userId = userId,
+                    userName = userName,
+                    joinCode = code
+                )
+
+                _matchId.value = response.matchId
+                _joinCode.value = response.joinCode
+                _player1Id.value = response.player1Id
+                _player1Name.value = response.player1Name ?: "Player 1"
+                _player1Score.value = response.player1Score
+                _player2Id.value = response.player2Id
+                _player2Name.value = response.player2Name
+                _player2Score.value = response.player2Score
+                _currentRound.value = response.currentRound
+                _totalRounds.value = if (response.totalRounds > 0) response.totalRounds else 5
+                _isPlayer1.value = (response.player1Id == userId)
+
+                if (response.status == "waiting") {
+                    _matchStatus.value = "waiting"
+                    startPollingStatus()
+                } else if (response.status == "active") {
+                    println("✅ Private match joined and ACTIVE. Navigation should happen.")
+                    _matchStatus.value = "active"
+                    _questions.value = response.questions
+                    startPollingStatus() // Ensure polling is ON for the game
+                }
+
+                _isLoading.value = false
+
+            } catch (e: Exception) {
+                println("❌ ERROR joining match: ${e.message}")
+                _errorMessage.value = "Invalid code or match not available"
                 _matchStatus.value = "idle"
                 _isLoading.value = false
             }
@@ -249,6 +314,7 @@ class OnlineMultiplayerViewModel(
         _matchStatus.value = response.status
         _player1Score.value = response.player1Score
         _player2Score.value = response.player2Score
+        response.joinCode?.let { _joinCode.value = it }
         
         // Check for round change from server
         if (response.currentRound > _currentRound.value) {
@@ -434,7 +500,7 @@ class OnlineMultiplayerViewModel(
             } catch (e: Exception) {
                 println("❌ ERROR submitting answer: ${e.message}")
                 _isSubmitting.value = false
-                _errorMessage.value = "Failed to submit answer. Please try again."
+                _errorMessage.value = "Submit failed: ${e.message}"
                 // Restart timer if submission failed
                 startTimer() 
             }
@@ -464,6 +530,7 @@ class OnlineMultiplayerViewModel(
     fun reset() {
         stopPollingStatus()
         _matchId.value = null
+        _joinCode.value = null
         _matchStatus.value = "idle"
         _isLoading.value = false
         _errorMessage.value = null

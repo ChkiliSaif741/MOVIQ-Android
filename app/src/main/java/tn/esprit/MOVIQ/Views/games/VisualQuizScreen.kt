@@ -2,6 +2,8 @@ package tn.esprit.MOVIQ.Views.visual
 
 import com.airbnb.lottie.compose.*
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,13 +21,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import tn.esprit.MOVIQ.ModelViews.visual.VisualQuizViewModel
-import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
+
 import tn.esprit.MOVIQ.R
 
 @Composable
 fun MovieLoadingAnimation() {
     val composition by rememberLottieComposition(
-        LottieCompositionSpec.RawRes(R.raw.movie_loading)
+        LottieCompositionSpec.RawRes(R.raw.panda_popcorn)
     )
     val progress by animateLottieCompositionAsState(
         composition = composition,
@@ -54,9 +56,19 @@ fun VisualQuizScreen(
 
     LaunchedEffect(Unit) { viewModel.loadQuestion() }
 
-    Box(Modifier.fillMaxSize()) {
-
-        AnimatedBackground()
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color(0xFF000000),
+                        Color(0xFF240027),
+                        Color(0xFF3A0067)
+                    )
+                )
+            )
+    ) {
 
         Column(
             Modifier
@@ -93,6 +105,18 @@ fun VisualQuizScreen(
             }
 
             Spacer(Modifier.height(20.dp))
+
+            // FINISHED STATE
+            if (viewModel.isQuizFinished) {
+                VisualQuizSummary(
+                    score = viewModel.score,
+                    total = viewModel.maxQuestions,
+                    gamificationResult = viewModel.gamificationResult,
+                    onRestart = { viewModel.resetQuiz() },
+                    onQuit = onQuit
+                )
+                return@Column
+            }
 
             // LOADING STATE
             if (isLoading) {
@@ -223,5 +247,128 @@ fun AnswerButton(
             .padding(18.dp)
     ) {
         Text(text, color = Color.White)
+    }
+}
+
+@Composable
+fun VisualQuizSummary(
+    score: Int,
+    total: Int,
+    gamificationResult: tn.esprit.MOVIQ.Models.gamification.GamificationGameResult?,
+    onRestart: () -> Unit,
+    onQuit: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        // Trophy or Result Icon
+        Text(
+            text = if (score >= total / 2) "🏆" else "🍿",
+            fontSize = 80.sp
+        )
+        
+        Spacer(Modifier.height(24.dp))
+        
+        Text(
+            text = "Quiz Completed!",
+            color = Color.White,
+            fontSize = 32.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(Modifier.height(16.dp))
+        
+        // Score Card
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color.White.copy(alpha = 0.1f))
+                .padding(horizontal = 40.dp, vertical = 24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "Your Score",
+                    color = Color.White.copy(alpha = 0.7f),
+                    fontSize = 16.sp
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "$score / $total",
+                    color = Color(0xFFB86BFF),
+                    fontSize = 48.sp,
+                    fontWeight = FontWeight.Black
+                )
+                
+                // GAMIFICATION RESULTS (XP Text)
+                if (gamificationResult != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    tn.esprit.MOVIQ.Components.SimpleXpDisplay(xp = gamificationResult.xpGained)
+                } else {
+                     // Loading gamification...
+                     Spacer(modifier = Modifier.height(16.dp))
+                     CircularProgressIndicator(
+                         modifier = Modifier.size(24.dp),
+                         color = Color(0xFFB86BFF),
+                         strokeWidth = 2.dp
+                     )
+                }
+            }
+        }
+        
+        // RESULT POPUP
+        if (gamificationResult != null) {
+            var showRewardDialog by remember { mutableStateOf(true) }
+            
+            if (showRewardDialog) {
+                tn.esprit.MOVIQ.Components.GamificationRewardDialog(
+                    result = gamificationResult,
+                    onDismiss = { showRewardDialog = false }
+                )
+            }
+        }
+
+        Spacer(Modifier.height(48.dp))
+
+        // Buttons
+        Button(
+            onClick = onRestart,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(18.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFFB86BFF)
+            )
+        ) {
+            Text(
+                "Play Again",
+                color = Color.White,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        Button(
+            onClick = onQuit,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(18.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color.White.copy(alpha = 0.1f)
+            )
+        ) {
+            Text(
+                "Back to Menu",
+                color = Color.White,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
     }
 }

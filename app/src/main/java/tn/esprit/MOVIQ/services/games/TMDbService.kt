@@ -6,7 +6,7 @@ import io.ktor.client.*
 import io.ktor.client.call.body
 import io.ktor.client.request.*
 import io.ktor.utils.io.charsets.Charsets
-import tn.esprit.MOVIQ.Models.visual.VisualQuizQuestion
+import tn.esprit.MOVIQ.Models.games.VisualQuizQuestion
 
 class TMDbService(
     private val client: HttpClient = HttpClient()

@@ -9,6 +9,7 @@ import tn.esprit.MOVIQ.utils.KtorConfig
 
 data class UnscrambleQuestion(
     val scrambledTitle: String,
+    val availableLetters: List<String>, // Array of letters for tiles
     val correctTitle: String,
     val hint: String,
     val year: Int

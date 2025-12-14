@@ -4,15 +4,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
-import tn.esprit.MOVIQ.Models.visual.VisualQuizQuestion
+import tn.esprit.MOVIQ.Models.gamification.GamificationGameResult
+import tn.esprit.MOVIQ.Models.games.CreateScoreDto
+import tn.esprit.MOVIQ.Models.games.VisualQuizQuestion
+import tn.esprit.MOVIQ.services.games.ScoreService
 import tn.esprit.MOVIQ.services.games.TMDbService
+import tn.esprit.MOVIQ.utils.TokenManager
 
-class VisualQuizViewModel : ViewModel() {
+class VisualQuizViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val service = TMDbService()
+    private val tmdbService = TMDbService()
+    private val scoreService = ScoreService()
+    private val tokenManager = TokenManager(application)
 
     var currentQuestion by mutableStateOf<VisualQuizQuestion?>(null)
         private set
@@ -38,6 +45,9 @@ class VisualQuizViewModel : ViewModel() {
     // Track if quiz is finished
     var isQuizFinished by mutableStateOf(false)
         private set
+        
+    var gamificationResult by mutableStateOf<GamificationGameResult?>(null)
+        private set
 
     fun loadQuestion() {
         viewModelScope.launch {
@@ -47,7 +57,7 @@ class VisualQuizViewModel : ViewModel() {
             isCorrect = null
 
             try {
-                val question = service.generateVisualQuizQuestion(usedMovieIds)
+                val question = tmdbService.generateVisualQuizQuestion(usedMovieIds)
                 if (question != null) {
                     currentQuestion = question
                     // Add the correct movie ID to used set
@@ -76,10 +86,39 @@ class VisualQuizViewModel : ViewModel() {
     fun nextQuestion() {
         if (questionIndex >= maxQuestions) {
             isQuizFinished = true
+            submitScore()
             return
         }
         questionIndex++
         loadQuestion()
+    }
+    
+    private fun submitScore() {
+        viewModelScope.launch {
+            val token = tokenManager.getAccessToken() ?: return@launch
+            val userId = tokenManager.getUserId() ?: "unknown"
+            
+            val dto = CreateScoreDto(
+                userId = userId,
+                username = "Player", // Should fetch from profile if needed
+                gameMode = "visual-quiz",
+                totalScore = score * 10,
+                difficulty = "NORMAL",
+                baseScore = score * 10,
+                difficultyMultiplier = 1.0,
+                timeBonus = 0,
+                timeTaken = 0,
+                correctAnswers = score,
+                totalQuestions = maxQuestions
+            )
+            
+            try {
+                val response = scoreService.submitScore(token, dto)
+                gamificationResult = response?.gamification
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
     }
 
     fun retry() {
@@ -92,6 +131,7 @@ class VisualQuizViewModel : ViewModel() {
         score = 0
         questionIndex = 1
         isQuizFinished = false
+        gamificationResult = null
         currentQuestion = null
         errorMessage = null
         loadQuestion()

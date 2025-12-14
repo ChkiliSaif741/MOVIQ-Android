@@ -81,7 +81,8 @@ import tn.esprit.MOVIQ.Views.games.EmojiMovieStartScreen
 import tn.esprit.MOVIQ.Views.games.GamesScreen
 import tn.esprit.MOVIQ.Views.games.LeaderboardScreen
 import tn.esprit.MOVIQ.Views.games.LocalMultiplayerGameScreen
-import tn.esprit.MOVIQ.Views.games.LocalMultiplayerPlayersScreen
+
+import tn.esprit.MOVIQ.Views.games.LocalMultiplayerFlowScreen
 import tn.esprit.MOVIQ.Views.games.LocalMultiplayerSettingsScreen
 import tn.esprit.MOVIQ.Views.games.MiniGamesScreen
 import tn.esprit.MOVIQ.Views.games.MultiplayerSelectionScreen
@@ -90,9 +91,14 @@ import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
 import tn.esprit.MOVIQ.Views.solo.SoloDifficultyScreen
 import tn.esprit.MOVIQ.Views.solo.SoloQuizScreen
 import tn.esprit.MOVIQ.Views.solo.SoloQuizSummaryScreen
+import tn.esprit.MOVIQ.Views.gamification.AchievementsScreen
+import tn.esprit.MOVIQ.Views.gamification.CollectionScreen
+import tn.esprit.MOVIQ.Views.gamification.BadgeSelectionScreen
 import tn.esprit.MOVIQ.Views.games.ReplaySceneScreen
 import tn.esprit.MOVIQ.Views.games.UnscrambleTitleScreen
 import tn.esprit.MOVIQ.Views.visual.VisualQuizScreen
+import tn.esprit.MOVIQ.ModelViews.games.UnscrambleTitleViewModel
+import tn.esprit.MOVIQ.ModelViews.games.ReplaySceneViewModel
 import tn.esprit.MOVIQ.viewmodels.games.MiniGamesViewModel
 import tn.esprit.MOVIQ.Views.Recommendation.SuggestionScreen
 import tn.esprit.MOVIQ.Views.Recommendation.ChatbotScreen
@@ -354,7 +360,8 @@ class MainActivity : ComponentActivity() {
                                 showBottomBar = true
                                 showTopBar = false
                                 showAnimatedBack = false
-                                ProfileScreen(navController, appViewModel)
+                                val gamificationViewModel: tn.esprit.MOVIQ.ModelViews.gamification.GamificationViewModel = viewModel()
+                                ProfileScreen(navController, appViewModel, gamificationViewModel)
                             }
                             composable("followedActors") {
                                 showBottomBar = false
@@ -953,7 +960,7 @@ class MainActivity : ComponentActivity() {
 
                                 MultiplayerSelectionScreen(
                                     onBack = { navController.popBackStack() },
-                                    onLocalSelected = { navController.navigate("multiplayer_local_players") },
+                                    onLocalSelected = { navController.navigate("multiplayer_local_flow") },
                                     onOnlineSelected = { navController.navigate("online_multiplayer") }
                                 )
                             }
@@ -970,17 +977,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
 
-                            composable("multiplayer_local_players") {
-                                showBottomBar = false
-                                showTopBar = false
-                                showAnimatedBack = false
 
-                                LocalMultiplayerPlayersScreen(
-                                    vm = localMultiVM,
-                                    onBack = { navController.popBackStack() },
-                                    onNext = { navController.navigate("multiplayer_local_settings") }
-                                )
-                            }
 
                             // 🎨 MANUAL MEME EDITOR
                             composable(
@@ -1009,36 +1006,19 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
 
-                            composable("multiplayer_local_settings") {
+                            composable("multiplayer_local_flow") {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
-
-                                LocalMultiplayerSettingsScreen(
+                                
+                                LocalMultiplayerFlowScreen(
                                     vm = localMultiVM,
-                                    onBack = { navController.popBackStack() },
-                                    onStartGame = {
-                                        navController.navigate("multiplayer_local_gameplay")
-                                    }
-                                )
-                            }
-
-                            composable("multiplayer_local_gameplay") {
-                                // Use the shared LocalMultiplayerViewModel (declared above)
-                                LocalMultiplayerGameScreen(
-                                    vm = localMultiVM,
-                                    onExit = { navController.popBackStack("multiplayer_local_players", false) }
+                                    onBack = { navController.popBackStack() }
                                 )
                             }
 
 
 
-                            // 🎯 VISUAL QUIZ
-                            composable("visualQuiz") {
-                                showBottomBar = false
-                                showTopBar = false
-                                showAnimatedBack = false
-                            }
 
                             // 🎯 VISUAL QUIZ
                             composable("visualQuiz") {
@@ -1071,19 +1051,42 @@ class MainActivity : ComponentActivity() {
                                 showTopBar = false
                                 showAnimatedBack = false
 
+                                val vm: UnscrambleTitleViewModel = viewModel()
+                                
+                                // Inject user data
+                                LaunchedEffect(appViewModel.userProfile) {
+                                    appViewModel.userProfile?.let { profile ->
+                                        vm.userId = profile.id
+                                        vm.username = profile.username
+                                    }
+                                }
+
                                 UnscrambleTitleScreen(
-                                    onBack = { navController.popBackStack() }
+                                    onBack = { navController.popBackStack() },
+                                    vm = vm
                                 )
                             }
 
+                            // 🔁 REPLAY SCENE GAME
                             // 🔁 REPLAY SCENE GAME
                             composable("replayScene") {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
 
+                                val vm: ReplaySceneViewModel = viewModel()
+
+                                // Inject user data
+                                LaunchedEffect(appViewModel.userProfile) {
+                                    appViewModel.userProfile?.let { profile ->
+                                        vm.userId = profile.id
+                                        vm.username = profile.username
+                                    }
+                                }
+
                                 ReplaySceneScreen(
-                                    onBack = { navController.popBackStack() }
+                                    onBack = { navController.popBackStack() },
+                                    vm = vm
                                 )
                             }
 
@@ -1157,6 +1160,34 @@ class MainActivity : ComponentActivity() {
                                     onBackToGames = {
                                         navController.popBackStack("Games", false)
                                     }
+                                )
+                            }
+                            // 🎮 GAMIFICATION
+                            composable("achievements") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = true
+                                tn.esprit.MOVIQ.Views.gamification.AchievementsScreen(
+                                    onBack = { navController.popBackStack() },
+                                    viewModel = viewModel() // Ensure ViewModel is available or created
+                                )
+                            }
+                            composable("collection") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = true
+                                tn.esprit.MOVIQ.Views.gamification.CollectionScreen(
+                                    onBack = { navController.popBackStack() },
+                                    viewModel = viewModel()
+                                )
+                            }
+                            composable("badges") {
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = true
+                                tn.esprit.MOVIQ.Views.gamification.BadgeSelectionScreen(
+                                    onBack = { navController.popBackStack() },
+                                    viewModel = viewModel()
                                 )
                             }
                         }

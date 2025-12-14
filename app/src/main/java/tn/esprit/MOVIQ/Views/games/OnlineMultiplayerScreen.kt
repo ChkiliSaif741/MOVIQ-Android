@@ -22,6 +22,7 @@ fun OnlineMultiplayerScreen(
     )
 
     val matchStatus by viewModel.matchStatus.collectAsState()
+    val joinCode by viewModel.joinCode.collectAsState()
     val showResults by viewModel.showResults.collectAsState()
 
     // Start polling if needed when status changes
@@ -63,7 +64,7 @@ fun OnlineMultiplayerScreen(
                     }
                 )
             }
-            matchStatus == "waiting" -> {
+            matchStatus == "waiting" && joinCode == null -> {
                 OnlineMultiplayerWaitingScreen(
                     viewModel = viewModel,
                     onBack = {

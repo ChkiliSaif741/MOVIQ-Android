@@ -1,4 +1,4 @@
-package tn.esprit.MOVIQ.Models.visual
+package tn.esprit.MOVIQ.Models.games
 
 data class VisualQuizQuestion(
     val imageUrl: String,

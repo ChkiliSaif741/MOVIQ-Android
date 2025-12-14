@@ -16,6 +16,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.airbnb.lottie.compose.*
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import tn.esprit.MOVIQ.ModelViews.games.SoloQuizSummaryViewModel
 import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
@@ -30,7 +31,7 @@ fun SoloQuizSummaryScreen(
     timeSpentSeconds: Int,
     difficulty: String,
     userId: String,
-    viewModel: SoloQuizSummaryViewModel = SoloQuizSummaryViewModel(),
+    viewModel: SoloQuizSummaryViewModel = viewModel(),
     onRetry: () -> Unit = {},
     onBackToGames: () -> Unit = {}
 ) {
@@ -143,13 +144,23 @@ fun SoloQuizSummaryScreen(
                 modifier = Modifier
                     .clip(RoundedCornerShape(28.dp))
                     .background(Color.White.copy(alpha = 0.12f))
-                    .padding(horizontal = 40.dp, vertical = 16.dp)
+                    .padding(horizontal = 40.dp, vertical = 16.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "$score pts",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = Color.White
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "$score pts",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = Color.White
+                    )
+                    
+                    // XP Display
+                    val gamificationResult = viewModel.gamificationResult
+                    if (gamificationResult != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        tn.esprit.MOVIQ.Components.SimpleXpDisplay(xp = gamificationResult.xpGained)
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -173,7 +184,24 @@ fun SoloQuizSummaryScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(40.dp))
+
+            
+            // -----------------------------------------------------
+            // GAMIFICATION POPUP
+            // -----------------------------------------------------
+            val gamificationResult = viewModel.gamificationResult
+            if (gamificationResult != null) {
+                var showRewardDialog by remember { mutableStateOf(true) }
+                
+                if (showRewardDialog) {
+                    tn.esprit.MOVIQ.Components.GamificationRewardDialog(
+                        result = gamificationResult,
+                        onDismiss = { showRewardDialog = false }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
 
             // -----------------------------------------------------
             // 🔄 RETRY
