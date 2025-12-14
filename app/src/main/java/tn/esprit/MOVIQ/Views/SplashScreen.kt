@@ -137,8 +137,8 @@ fun SplashScreen(navController: NavHostController, appViewModel: AppViewModel) {
     }
 
     // Navigate based on auth state after splash
-    LaunchedEffect(showSplash, appViewModel.isCheckingAuth, appViewModel.isAuthenticated) {
-        if (!showSplash && !appViewModel.isCheckingAuth) {
+    LaunchedEffect(showSplash, appViewModel.isInitialized, appViewModel.isCheckingAuth, appViewModel.isAuthenticated) {
+        if (!showSplash && appViewModel.isInitialized && !appViewModel.isCheckingAuth) {
             when {
                 // First time launch - show intro onboarding
                 !appViewModel.hasSeenIntroOnboarding -> {

@@ -45,7 +45,7 @@ import coil.compose.AsyncImage
 import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.Models.ViewingStatistics
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
-import tn.esprit.MOVIQ.Views.VideoBackground
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 
 // Composant pour animer l'apparition des sections
 @Composable
@@ -131,9 +131,8 @@ fun RecommendationHomeScreen(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
-        // 🎥 Background video (NO EFFECT)
-        val videoUri = Uri.parse("android.resource://tn.esprit.MOVIQ/raw/background_video")
-        VideoBackground(videoUri)
+        // 🌌 Aurora Background
+        AuroraBackground()
 
         // ❌ NO GRADIENT
         // ❌ NO OVERLAY
@@ -571,11 +570,11 @@ private fun QuickActionGrid(
                 modifier = Modifier.weight(1f)
             )
             QuickActionCard(
-                icon = Icons.Default.Chat,
-                title = "AI Assistant",
-                subtitle = "Personalized advice",
-                gradient = gradients[1],
-                onClick = { navController.navigate("chatbot") },
+                icon = Icons.Default.PhotoCamera,
+                title = "Analysis",
+                subtitle = "Image recognition",
+                gradient = gradients[2],
+                onClick = { navController.navigate("vision") },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -586,14 +585,6 @@ private fun QuickActionGrid(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             QuickActionCard(
-                icon = Icons.Default.PhotoCamera,
-                title = "Analysis",
-                subtitle = "Image recognition",
-                gradient = gradients[2],
-                onClick = { navController.navigate("vision") },
-                modifier = Modifier.weight(1f)
-            )
-            QuickActionCard(
                 icon = Icons.Default.BarChart,
                 title = "Statistics",
                 subtitle = "Your trends",
@@ -601,13 +592,6 @@ private fun QuickActionGrid(
                 onClick = { navController.navigate("stats") },
                 modifier = Modifier.weight(1f)
             )
-        }
-        
-        // Row 3
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
             QuickActionCard(
                 icon = Icons.Default.PlaylistPlay,
                 title = "Watchlist",
@@ -616,17 +600,9 @@ private fun QuickActionGrid(
                 onClick = { navController.navigate("watchlist") },
                 modifier = Modifier.weight(1f)
             )
-            QuickActionCard(
-                icon = Icons.Default.Circle,
-                title = "AI Roulette",
-                subtitle = "Holographic wheel",
-                gradient = listOf(Color(0xFF00FFFF), Color(0xFFCC00FF)),
-                onClick = { navController.navigate("ai_roulette") },
-                modifier = Modifier.weight(1f)
-            )
         }
         
-        // Row 4
+        // Row 3
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -649,7 +625,7 @@ private fun QuickActionGrid(
             )
         }
         
-        // Row 5
+        // Row 4
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -672,7 +648,7 @@ private fun QuickActionGrid(
             )
         }
         
-        // Row 6 - Followed Actors
+        // Row 5
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -685,9 +661,12 @@ private fun QuickActionGrid(
                 onClick = { navController.navigate("followedActors") },
                 modifier = Modifier.weight(1f)
             )
-            // Empty space to maintain grid layout
+            // Empty space to maintain grid layout (if needed for even rows) or use full width if preferred.
+            // Keeping it simple with a spacer for now as per plan.
             Spacer(modifier = Modifier.weight(1f))
         }
+        
+
     }
 }
 

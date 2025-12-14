@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import android.media.MediaPlayer
+import android.net.Uri
 import tn.esprit.MOVIQ.Models.SavedScenario
 import tn.esprit.MOVIQ.Models.WhatIfChoice
 import tn.esprit.MOVIQ.Models.WhatIfResponse
@@ -59,9 +61,10 @@ class WhatIfViewModel(application: Application) : AndroidViewModel(application) 
     private val _currentTab = MutableStateFlow(WhatIfTab.CREATE)
     val currentTab: StateFlow<WhatIfTab> = _currentTab.asStateFlow()
 
-    // Text-to-Speech
+    // Text-to-Speech & Audio Player
     private var tts: TextToSpeech? = null
     private var isTtsReady = false
+    private var mediaPlayer: MediaPlayer? = null
 
     init {
         initializeTTS()
@@ -153,26 +156,64 @@ class WhatIfViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun playNarration(response: WhatIfResponse) {
-        if (!isTtsReady) return
-
         stopAudio()
         _audioState.value = AudioPlaybackState.PLAYING_NARRATION
 
-        // Fetch narration text from URL and speak it
-        viewModelScope.launch {
-            try {
-                val narrationText = fetchTextFromUrl(response.audio.narration)
-                if (narrationText != null) {
-                    speakText(narrationText) {
+        val url = response.audio.narration
+        
+        if (url.endsWith(".mp3", ignoreCase = true)) {
+            // Play MP3 using MediaPlayer
+            playMp3(url) {
+                _audioState.value = AudioPlaybackState.IDLE
+            }
+        } else {
+             // Fallback to TTS (Text-to-Speech)
+            if (!isTtsReady) return
+            
+            viewModelScope.launch {
+                try {
+                    val narrationText = fetchTextFromUrl(url)
+                    if (narrationText != null) {
+                        speakText(narrationText) {
+                            _audioState.value = AudioPlaybackState.IDLE
+                        }
+                    }
+                } catch (e: Exception) {
+                    // Fallback: speak the scene description
+                    speakText(response.scene) {
                         _audioState.value = AudioPlaybackState.IDLE
                     }
                 }
-            } catch (e: Exception) {
-                // Fallback: speak the scene description
-                speakText(response.scene) {
-                    _audioState.value = AudioPlaybackState.IDLE
+            }
+        }
+    }
+    
+    private fun playMp3(url: String, onDone: () -> Unit) {
+        try {
+            mediaPlayer?.release()
+            mediaPlayer = MediaPlayer()
+            
+            val resolvedUrl = resolveUrl(url)
+            Log.d("WhatIfViewModel", "Playing MP3 from: $resolvedUrl")
+            
+            mediaPlayer?.apply {
+                setDataSource(getApplication(), Uri.parse(resolvedUrl))
+                prepareAsync() // Use prepareAsync to prevent UI freezing
+                setOnPreparedListener { 
+                    start() 
+                }
+                setOnCompletionListener {
+                    onDone()
+                }
+                setOnErrorListener { _, what, extra ->
+                    Log.e("WhatIfViewModel", "MediaPlayer error: $what, $extra")
+                    onDone()
+                    true // Handled
                 }
             }
+        } catch (e: Exception) {
+            Log.e("WhatIfViewModel", "Failed to play MP3: ${e.message}")
+            onDone()
         }
     }
 
@@ -191,6 +232,15 @@ class WhatIfViewModel(application: Application) : AndroidViewModel(application) 
 
     fun stopAudio() {
         tts?.stop()
+        try {
+            if (mediaPlayer?.isPlaying == true) {
+                mediaPlayer?.stop()
+            }
+            mediaPlayer?.release()
+            mediaPlayer = null
+        } catch (e: Exception) {
+            Log.e("WhatIfViewModel", "Error stopping MediaPlayer: ${e.message}")
+        }
         _audioState.value = AudioPlaybackState.IDLE
         _currentPreviewChoiceId.value = null
     }
@@ -210,13 +260,7 @@ class WhatIfViewModel(application: Application) : AndroidViewModel(application) 
         return try {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 // Replace localhost with 10.0.2.2 (for emulator) or use the IP from KtorConfig
-                val fixedUrl = if (url.contains("localhost") || url.contains("127.0.0.1")) {
-                     // Extract the IP from KtorConfig.BASE_URL (remove http:// and :3000)
-                     val baseUrl = KtorConfig.BASE_URL.replace("http://", "").split(":")[0]
-                     url.replace("localhost", baseUrl).replace("127.0.0.1", baseUrl)
-                } else {
-                    url
-                }
+                val fixedUrl = resolveUrl(url)
                 
                 android.util.Log.d("WhatIfViewModel", "Fetching text from: $fixedUrl (Original: $url)")
                 java.net.URL(fixedUrl).readText()
@@ -224,6 +268,16 @@ class WhatIfViewModel(application: Application) : AndroidViewModel(application) 
         } catch (e: Exception) {
             Log.e("WhatIfViewModel", "Failed to fetch text: ${e.message}")
             null
+        }
+    }
+
+    private fun resolveUrl(url: String): String {
+        return if (url.contains("localhost") || url.contains("127.0.0.1")) {
+            // Extract the IP from KtorConfig.BASE_URL (remove http:// and :3000)
+            val baseUrl = KtorConfig.BASE_URL.replace("http://", "").split(":")[0]
+            url.replace("localhost", baseUrl).replace("127.0.0.1", baseUrl)
+        } else {
+            url
         }
     }
 
@@ -238,5 +292,7 @@ class WhatIfViewModel(application: Application) : AndroidViewModel(application) 
     override fun onCleared() {
         super.onCleared()
         tts?.shutdown()
+        mediaPlayer?.release()
+        mediaPlayer = null
     }
 }

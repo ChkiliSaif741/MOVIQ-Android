@@ -22,12 +22,12 @@ class CommunityArticleDetailViewModel(
     var errorMessage by mutableStateOf<String?>(null)
         private set
 
-    fun load(link: String) {
+    fun load(articleId: String) {
         viewModelScope.launch {
             try {
                 isLoading = true
                 errorMessage = null
-                detail = newsService.getArticleDetail(link)
+                detail = newsService.getArticleDetail(articleId)
             } catch (e: Exception) {
                 errorMessage = e.message
             } finally {

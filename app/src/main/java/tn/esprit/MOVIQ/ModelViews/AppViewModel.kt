@@ -33,18 +33,17 @@ class AppViewModel(
     var userProfile by mutableStateOf<UserProfile?>(null)
         private set
 
+    var hasServerError by mutableStateOf(false)
+
     private var context: Context? = null
 
-    fun initialize(context: Context) {
-        this.context = context
-        checkIntroOnboardingStatus()
-        checkRememberMeStatus()
-    }
+
 
     private fun checkIntroOnboardingStatus() {
         context?.let { ctx ->
             val sharedPrefs = ctx.getSharedPreferences("MoviqPrefs", Context.MODE_PRIVATE)
             hasSeenIntroOnboarding = sharedPrefs.getBoolean("hasSeenIntroOnboarding", false)
+            println("📱 IntroOnboarding Status: $hasSeenIntroOnboarding")
         }
     }
     
@@ -78,16 +77,37 @@ class AppViewModel(
         }
     }
 
+    var isInitialized by mutableStateOf(false)
+        private set
+
     init {
-        checkAuthentication()
+        // We delay checkAuthentication until after initialize() is called from MainActivity
     }
+
+    fun initialize(context: Context) {
+        this.context = context
+        checkIntroOnboardingStatus()
+        checkRememberMeStatus()
+        isInitialized = true
+        checkAuthentication() // Now safe to check auth
+    }
+
+    // ... (keep checkIntroOnboardingStatus and checkRememberMeStatus as is)
 
     fun checkAuthentication() {
         viewModelScope.launch {
             isCheckingAuth = true
 
             try {
-                val accessToken = tokenManager.getAccessToken()
+                var accessToken = tokenManager.getAccessToken()
+                val refreshToken = tokenManager.getRefreshToken()
+                
+                println("🔐 Auth Check: AccessToken exists? ${!accessToken.isNullOrEmpty()}")
+                println("🔐 Auth Check: RefreshToken exists? ${!refreshToken.isNullOrEmpty()}")
+
+                // 1. Check expiration if we have token logic to do so
+                // For now, we assume if we have an access token, we try to use it.
+                // If it fails with 401, we try refresh.
 
                 if (accessToken.isNullOrEmpty()) {
                     // No token, user needs to login
@@ -96,37 +116,77 @@ class AppViewModel(
                     shouldShowOnboarding = false
                 } else {
                     // Validate token with backend
-                    println("✅ Token found - validating with backend...")
-                    val profile = userService.getUserProfile(accessToken)
-
-                    if (profile != null){
-                        userProfile = profile
-                        // Save userId for later use
-                        tokenManager.saveUserId(profile.id)
-                        println("✅ UserId saved: ${profile.id}")
+                    try {
+                        validateAndLoadProfile(accessToken)
+                    } catch (e: Exception) {
+                        println("❌ Token validation failed: ${e.message}")
                         
-                        if (profile.hasCompletedSetup) {
-                            println("✅ User authenticated and setup complete - navigating to Home")
-                            isAuthenticated = true
-                            shouldShowOnboarding = false
+                        // If 401 OR if we suspect token is invalid, try refresh
+                        val is401 = e.message?.contains("401") == true
+                        val is403 = e.message?.contains("403") == true
+                        
+                        if (is401 || is403) {
+                            println("🔄 Access token expired/invalid ($e), attempting refresh...")
+                            if (authService.performTokenRefresh(tokenManager)) {
+                                // Refresh success, get new token
+                                accessToken = tokenManager.getAccessToken()
+                                if (accessToken != null) {
+                                    println("✅ Refresh successful, retrying profile load...")
+                                    validateAndLoadProfile(accessToken)
+                                } else {
+                                    println("❌ Refresh apparently succeeded but token was null")
+                                    handleAuthFailure(Exception("Refresh succeeded but token is null"))
+                                }
+                            } else {
+                                println("❌ Token refresh failed")
+                                handleAuthFailure(Exception("Token refresh failed"))
+                            }
                         } else {
-                            println("⚠️ User authenticated but setup incomplete - navigating to Onboarding")
-                            isAuthenticated = true
-                            shouldShowOnboarding = true
+                            // Some other error (network etc)
+                            print("⚠️ Non-auth error during validation, treating as logged out for safety or server error")
+                            throw e 
                         }
-                    } else {
-                            isAuthenticated = false
-                            shouldShowOnboarding = false
-                        }
+                    }
                 }
             } catch (e: Exception) {
-                println("❌ Error checking authentication: ${e.message}")
-                isAuthenticated = false
-                shouldShowOnboarding = false
+                handleAuthFailure(e)
             } finally {
                 isCheckingAuth = false
             }
         }
+    }
+
+    private suspend fun validateAndLoadProfile(token: String) {
+        println("✅ Validating token with backend...")
+        val profile = userService.getUserProfile(token)
+
+        if (profile != null) {
+            userProfile = profile
+            tokenManager.saveUserId(profile.id)
+            println("✅ UserId saved: ${profile.id}")
+
+            if (profile.hasCompletedSetup) {
+                println("✅ User authenticated and setup complete")
+                isAuthenticated = true
+                shouldShowOnboarding = false
+            } else {
+                println("⚠️ User authenticated but setup incomplete")
+                isAuthenticated = true
+                shouldShowOnboarding = true
+            }
+        } else {
+            throw Exception("Profile is null")
+        }
+    }
+
+    private fun handleAuthFailure(e: Exception) {
+        println("❌ Auth Error: ${e.message}")
+        val msg = e.message ?: ""
+        if (msg.contains("ConnectException") || msg.contains("SocketTimeout") || msg.contains("50")) {
+            hasServerError = true
+        }
+        isAuthenticated = false
+        shouldShowOnboarding = false
     }
 
     fun onLoginSuccess(profile: UserProfile) {

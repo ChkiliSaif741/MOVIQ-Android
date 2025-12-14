@@ -15,9 +15,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -27,9 +30,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import tn.esprit.MOVIQ.ui.theme.MoviqColors
-
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.EmojiEmotions
+import androidx.compose.material.icons.filled.FormatQuote
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlayCircle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import tn.esprit.MOVIQ.Views.Components.UltraAttractiveCard
+import kotlin.random.Random
 
 @Composable
 fun CommunityHubView(navController: NavController) {
@@ -99,13 +112,13 @@ fun CommunityHubView(navController: NavController) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 CommunityHubCard(
-                    icon = Icons.Filled.Chat,
+                    icon = Icons.Filled.Message,
                     title = "Feed",
                     subtitle = "See what's trending",
                     gradient = Brush.linearGradient(
                         colors = listOf(
-                            MoviqColors.PurpleGradientStart,
-                            MoviqColors.PurpleGradientEnd
+                            Color(0xFF9333EA),
+                            Color(0xFF7E22CE)
                         )
                     ),
                     modifier = Modifier.weight(1f)
@@ -114,12 +127,12 @@ fun CommunityHubView(navController: NavController) {
                 }
 
                 CommunityHubCard(
-                    icon = Icons.Outlined.AutoAwesome,
+                    icon = Icons.Filled.EmojiEmotions,
                     title = "Memes",
                     subtitle = "AI memes from your shows",
                     gradient = Brush.linearGradient(
                         colors = listOf(
-                            Color(0xFF8B5CF6),
+                            Color(0xFF9333EA),
                             Color(0xFFEC4899)
                         )
                     ),
@@ -135,13 +148,13 @@ fun CommunityHubView(navController: NavController) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 CommunityHubCard(
-                    icon = Icons.Outlined.AutoAwesome,
+                    icon = Icons.Filled.AutoAwesome,
                     title = "AI Characters",
                     subtitle = "Chat with your heroes",
                     gradient = Brush.linearGradient(
                         colors = listOf(
-                            Color(0xFF8B5CF6),
-                            Color(0xFF6D28D9)
+                            Color(0xFF9333EA),
+                            Color(0xFF6B21A8)
                         )
                     ),
                     modifier = Modifier.weight(1f)
@@ -150,13 +163,13 @@ fun CommunityHubView(navController: NavController) {
                 }
 
                 CommunityHubCard(
-                    icon = Icons.Outlined.AutoAwesome,
+                    icon = Icons.Filled.Layers,
                     title = "What If?",
                     subtitle = "Explore alternate realities",
                     gradient = Brush.linearGradient(
                         colors = listOf(
-                            Color(0xFFA259FF),
-                            Color(0xFFFF006E)
+                            Color(0xFF9333EA),
+                            Color(0xFFDB2777)
                         )
                     ),
                     modifier = Modifier.weight(1f)
@@ -186,13 +199,13 @@ fun CommunityHubView(navController: NavController) {
                 }
 
                 CommunityHubCard(
-                    icon = Icons.Filled.Textsms,
+                    icon = Icons.Filled.FormatQuote,
                     title = "Quote Detector",
                     subtitle = "Find scene quotes",
                     gradient = Brush.linearGradient(
                         colors = listOf(
                             Color(0xFF10B981),
-                            Color(0xFF059669)
+                            Color(0xFF047857)
                         )
                     ),
                     modifier = Modifier.weight(1f)
@@ -207,7 +220,7 @@ fun CommunityHubView(navController: NavController) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 CommunityHubCard(
-                    icon = Icons.Filled.PlayCircleFilled,
+                    icon = Icons.Filled.PlayArrow,
                     title = "Series Recaps",
                     subtitle = "Catch up quickly",
                     gradient = Brush.linearGradient(
@@ -222,13 +235,13 @@ fun CommunityHubView(navController: NavController) {
                 }
 
                 CommunityHubCard(
-                    icon = Icons.Filled.PlayCircleFilled,
+                    icon = Icons.Filled.PlayCircle,
                     title = "Movie Reviews",
                     subtitle = "Curated video reviews",
                     gradient = Brush.linearGradient(
                         colors = listOf(
-                            Color(0xFFFF006E),
-                            Color(0xFFC0008B)
+                            Color(0xFFDB2777),
+                            Color(0xFF9F1239)
                         )
                     ),
                     modifier = Modifier.weight(1f)
@@ -254,49 +267,28 @@ private fun CommunityHubCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Surface(
-        modifier = modifier
-            .height(160.dp)
-            .shadow(16.dp, RoundedCornerShape(24.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(24.dp),
-        color = Color.Transparent
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(gradient),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-                horizontalAlignment = Alignment.Start
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = Color.White,
-                    modifier = Modifier.size(32.dp)
-                )
-
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = title,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                    Text(
-                        text = subtitle,
-                        fontSize = 13.sp,
-                        color = Color.White.copy(alpha = 0.85f)
-                    )
-                }
-            }
-        }
+    // Extract colors from Brush for UltraAttractiveCard
+    // Using DARK and SATURATED colors for rich appearance
+    val gradientColors = when {
+        // Dark saturated gradients matching the card definitions
+        title.contains("Feed") -> listOf(Color(0xFF9333EA), Color(0xFF7E22CE))
+        title.contains("Memes") -> listOf(Color(0xFF9333EA), Color(0xFFEC4899))
+        title.contains("AI Characters") -> listOf(Color(0xFF9333EA), Color(0xFF6B21A8))
+        title.contains("What If") -> listOf(Color(0xFF9333EA), Color(0xFFDB2777))
+        title.contains("News") -> listOf(Color(0xFF3B82F6), Color(0xFF1E40AF))
+        title.contains("Quote") -> listOf(Color(0xFF10B981), Color(0xFF047857))
+        title.contains("Series") -> listOf(Color(0xFFEC4899), Color(0xFFBE185D))
+        title.contains("Movie") -> listOf(Color(0xFFDB2777), Color(0xFF9F1239))
+        else -> listOf(Color(0xFF9333EA), Color(0xFF7E22CE))
     }
+    
+    // Simply use UltraAttractiveCard for perfect consistency
+    UltraAttractiveCard(
+        icon = icon,
+        title = title,
+        subtitle = subtitle,
+        gradient = gradientColors,
+        onClick = onClick,
+        modifier = modifier
+    )
 }

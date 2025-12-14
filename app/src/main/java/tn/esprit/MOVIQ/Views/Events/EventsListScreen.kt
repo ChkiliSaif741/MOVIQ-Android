@@ -40,7 +40,7 @@ import coil.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
 import tn.esprit.MOVIQ.Models.*
 import tn.esprit.MOVIQ.ModelViews.Events.EventsViewModel
-import tn.esprit.MOVIQ.Views.VideoBackground
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,9 +69,8 @@ fun EventsListScreen(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
-        // 🎥 Background video matching DiscoverScreen
-        val videoUri = Uri.parse("android.resource://tn.esprit.MOVIQ/raw/background_video")
-        VideoBackground(videoUri)
+        // 🌌 Aurora Background
+        AuroraBackground()
 
         Column(
             modifier = Modifier.fillMaxSize()
@@ -121,48 +120,7 @@ fun EventsListScreen(
                     }
                 }
                 
-                // Refresh Button + Trophy Icon
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Refresh Button
-                    IconButton(
-                        onClick = { viewModel.refreshEvents() },
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.15f))
-                            .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Refresh",
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    
-                    // Trophy Icon
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(
-                                Brush.linearGradient(
-                                    colors = listOf(Color(0xFF9C27B0), Color(0xFFE91E63))
-                                )
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.EmojiEvents,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
+                // Buttons removed
             }
 
             // 🔍 Filters & Tabs Section

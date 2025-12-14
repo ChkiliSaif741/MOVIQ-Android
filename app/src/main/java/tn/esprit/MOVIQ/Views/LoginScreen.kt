@@ -44,6 +44,7 @@ import tn.esprit.MOVIQ.R
 import tn.esprit.MOVIQ.ui.theme.LightPurple
 import tn.esprit.MOVIQ.ui.theme.previewColor
 import tn.esprit.MOVIQ.utils.KtorConfig.tokenManager
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,6 +103,8 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
+        // Aurora Background Layer
+        AuroraBackground()
 
         // SnackbarHost for displaying messages
         SnackbarHost(
