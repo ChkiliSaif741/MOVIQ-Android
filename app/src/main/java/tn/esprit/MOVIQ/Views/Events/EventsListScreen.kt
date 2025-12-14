@@ -40,7 +40,7 @@ import coil.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
 import tn.esprit.MOVIQ.Models.*
 import tn.esprit.MOVIQ.ModelViews.Events.EventsViewModel
-import tn.esprit.MOVIQ.Views.VideoBackground
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,9 +69,8 @@ fun EventsListScreen(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
-        // 🎥 Background video matching DiscoverScreen
-        val videoUri = Uri.parse("android.resource://tn.esprit.MOVIQ/raw/background_video")
-        VideoBackground(videoUri)
+        // 🌌 Aurora Background
+        AuroraBackground()
 
         Column(
             modifier = Modifier.fillMaxSize()

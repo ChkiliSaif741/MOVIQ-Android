@@ -33,7 +33,8 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import tn.esprit.MOVIQ.Views.VideoBackground
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.UltraAttractiveCard
 import tn.esprit.MOVIQ.ui.theme.previewColor
 
 @Composable
@@ -46,9 +47,8 @@ fun DiscoverScreen(navController: NavController) {
     }
     
     Box(modifier = Modifier.fillMaxSize()) {
-        // 🎥 Background video matching RecommendationHomeScreen
-        val videoUri = Uri.parse("android.resource://tn.esprit.MOVIQ/raw/background_video")
-        VideoBackground(videoUri)
+        // 🌌 Aurora Background
+        AuroraBackground()
         
         Column(modifier = Modifier.fillMaxSize()) {
             // Header matching RecommendationHomeScreen style
@@ -167,19 +167,19 @@ private fun DiscoverHeader(isAppeared: Boolean) {
 @Composable
 private fun DiscoverGrid(navController: NavController, isAppeared: Boolean) {
     val gradients = listOf(
-        listOf(Color(0xFF6B4CE5), Color(0xFFF24A7B)),      // Suggestion
-        listOf(Color(0xFF1A7BE5), Color(0xFF0640D4)),      // AI Assistant
-        listOf(Color(0xFFFF8000), Color(0xFFFF2424)),      // Analysis
-        listOf(Color(0xFF0FD584), Color(0xFF0F7C5C)),      // Statistics
-        listOf(Color(0xFF9C27B0), Color(0xFF673AB7)),      // Watchlist
-        listOf(Color(0xFF00CED1), Color(0xFF1E90FF)),      // Globe
-        listOf(Color(0xFF00FFFF), Color(0xFFCC00FF)),      // AI Roulette
-        listOf(Color(0xFF6B4CE5), Color(0xFF1a1a2e)),      // Roulette
-        listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0)),      // CineEar
-        listOf(Color(0xFFfa709a), Color(0xFFfee140)),      // CineTalk
-        listOf(Color(0xFF6B4CE5), Color(0xFF9C27B0)),      // Search
-        listOf(Color(0xFF4DABF7), Color(0xFF2196F3)),      // Followed Actors
-        listOf(Color(0xFFffd89b), Color(0xFF19547b))       // Events
+        listOf(Color(0xFF6B4CE5), Color(0xFFEC4899)),      // Suggestion - Violet-Rose foncé
+        listOf(Color(0xFF1E40AF), Color(0xFF0F172A)),      // AI Assistant - Bleu très foncé
+        listOf(Color(0xFFFF6B35), Color(0xFFFF3333)),      // Analysis - Orange-Rouge vif
+        listOf(Color(0xFF059669), Color(0xFF047857)),      // Statistics - Vert émeraude foncé
+        listOf(Color(0xFFD946EF), Color(0xFF9333EA)),      // Watchlist - Magenta foncé
+        listOf(Color(0xFF06B6D4), Color(0xFF0891B2)),      // Globe - Cyan foncé
+        listOf(Color(0xFF22D3EE), Color(0xFFD946EF)),      // AI Roulette - Cyan-Magenta
+        listOf(Color(0xFF7C3AED), Color(0xFF1E293B)),      // Roulette - Violet-Gris foncé
+        listOf(Color(0xFF9333EA), Color(0xFF4F46E5)),      // CineEar - Violet-Indigo
+        listOf(Color(0xFFFB7185), Color(0xFFFBBF24)),      // CineTalk - Rose-Jaune
+        listOf(Color(0xFF7C3AED), Color(0xFFD946EF)),      // Search - Violet-Magenta
+        listOf(Color(0xFF3B82F6), Color(0xFF2563EB)),      // Followed Actors - Bleu
+        listOf(Color(0xFFFBBF24), Color(0xFF0891B2))       // Events - Jaune-Cyan
     )
     
     Column(
@@ -193,7 +193,7 @@ private fun DiscoverGrid(navController: NavController, isAppeared: Boolean) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            DiscoverCard(
+            UltraAttractiveCard(
                 icon = Icons.Default.Psychology,
                 title = "Suggestion",
                 subtitle = "Personalized movie",
@@ -201,7 +201,7 @@ private fun DiscoverGrid(navController: NavController, isAppeared: Boolean) {
                 onClick = { navController.navigate("suggestion") },
                 modifier = Modifier.weight(1f)
             )
-            DiscoverCard(
+            UltraAttractiveCard(
                 icon = Icons.Default.PhotoCamera,
                 title = "Analysis",
                 subtitle = "Image recognition",
@@ -216,7 +216,7 @@ private fun DiscoverGrid(navController: NavController, isAppeared: Boolean) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            DiscoverCard(
+            UltraAttractiveCard(
                 icon = Icons.Default.BarChart,
                 title = "Statistics",
                 subtitle = "Your trends",
@@ -224,7 +224,7 @@ private fun DiscoverGrid(navController: NavController, isAppeared: Boolean) {
                 onClick = { navController.navigate("stats") },
                 modifier = Modifier.weight(1f)
             )
-            DiscoverCard(
+            UltraAttractiveCard(
                 icon = Icons.Default.PlaylistPlay,
                 title = "Watchlist",
                 subtitle = "My playlists",
@@ -239,7 +239,7 @@ private fun DiscoverGrid(navController: NavController, isAppeared: Boolean) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            DiscoverCard(
+            UltraAttractiveCard(
                 icon = Icons.Default.Public,
                 title = "Globe",
                 subtitle = "Explore by country",
@@ -247,7 +247,7 @@ private fun DiscoverGrid(navController: NavController, isAppeared: Boolean) {
                 onClick = { navController.navigate("globe") },
                 modifier = Modifier.weight(1f)
             )
-            DiscoverCard(
+            UltraAttractiveCard(
                 icon = Icons.Default.Star,
                 title = "Roulette",
                 subtitle = "Swipe & discover",
@@ -262,7 +262,7 @@ private fun DiscoverGrid(navController: NavController, isAppeared: Boolean) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            DiscoverCard(
+            UltraAttractiveCard(
                 icon = Icons.Default.GraphicEq,
                 title = "CineEar",
                 subtitle = "Audio Analysis",
@@ -270,7 +270,7 @@ private fun DiscoverGrid(navController: NavController, isAppeared: Boolean) {
                 onClick = { navController.navigate("cine_ear") },
                 modifier = Modifier.weight(1f)
             )
-            DiscoverCard(
+            UltraAttractiveCard(
                 icon = Icons.Default.Search,
                 title = "Search",
                 subtitle = "Advanced search",
@@ -285,7 +285,7 @@ private fun DiscoverGrid(navController: NavController, isAppeared: Boolean) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            DiscoverCard(
+            UltraAttractiveCard(
                 icon = Icons.Default.Person,
                 title = "Followed Actors",
                 subtitle = "My followed actors",
@@ -293,7 +293,7 @@ private fun DiscoverGrid(navController: NavController, isAppeared: Boolean) {
                 onClick = { navController.navigate("followedActors") },
                 modifier = Modifier.weight(1f)
             )
-            DiscoverCard(
+            UltraAttractiveCard(
                 icon = Icons.Default.EmojiEvents,
                 title = "Events",
                 subtitle = "Cinematic awards",

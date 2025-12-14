@@ -45,7 +45,7 @@ import coil.compose.AsyncImage
 import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.Models.ViewingStatistics
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
-import tn.esprit.MOVIQ.Views.VideoBackground
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 
 // Composant pour animer l'apparition des sections
 @Composable
@@ -131,9 +131,8 @@ fun RecommendationHomeScreen(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
-        // 🎥 Background video (NO EFFECT)
-        val videoUri = Uri.parse("android.resource://tn.esprit.MOVIQ/raw/background_video")
-        VideoBackground(videoUri)
+        // 🌌 Aurora Background
+        AuroraBackground()
 
         // ❌ NO GRADIENT
         // ❌ NO OVERLAY

@@ -39,7 +39,7 @@ import androidx.navigation.NavController
 import tn.esprit.MOVIQ.Models.FaceBounds
 import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.ModelViews.Recommendation.VisionViewModel
-import tn.esprit.MOVIQ.Views.VideoBackground
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.absoluteOffset
@@ -90,8 +90,7 @@ fun VisionScreen(
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        val videoUri = Uri.parse("android.resource://tn.esprit.MOVIQ/raw/background_video")
-        VideoBackground(videoUri)
+        AuroraBackground()
 
         Box(
             modifier = Modifier
