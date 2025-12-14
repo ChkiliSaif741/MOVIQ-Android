@@ -74,7 +74,7 @@ import tn.esprit.MOVIQ.Views.ResetPasswordScreen
 import tn.esprit.MOVIQ.Views.SignUpScreen
 import tn.esprit.MOVIQ.Views.SplashScreen
 import tn.esprit.MOVIQ.Views.VerifyCodeScreen
-import tn.esprit.MOVIQ.Views.VideoBackground
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 import tn.esprit.MOVIQ.Views.WelcomeScreen
 import tn.esprit.MOVIQ.Views.games.EmojiMovieGameplayScreen
 import tn.esprit.MOVIQ.Views.games.EmojiMovieStartScreen
@@ -196,8 +196,8 @@ class MainActivity : ComponentActivity() {
                 )
 
                 Box(modifier = Modifier.fillMaxSize()) {
-                    VideoBackground(videoUri)
-                    
+                    AuroraBackground()
+
                     Scaffold(
                         modifier = Modifier.fillMaxSize(),
                         bottomBar = {

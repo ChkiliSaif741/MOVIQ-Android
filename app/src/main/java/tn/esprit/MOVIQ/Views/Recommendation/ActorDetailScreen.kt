@@ -183,17 +183,17 @@ private fun UltraAttractiveActorProfile(
                 StatisticsSection(details = details)
             }
             
-            // Career Timeline
-            if (details.recentMovies.isNotEmpty()) {
-            item {
-                    CareerTimelineSection(movies = details.recentMovies)
-                }
-            }
-            
             // Biography Section
             if (!details.biography.isNullOrEmpty()) {
                 item {
                     BiographySection(biography = details.biography)
+                }
+            }
+
+            // Career Timeline
+            if (details.recentMovies.isNotEmpty()) {
+            item {
+                    CareerTimelineSection(movies = details.recentMovies)
                 }
             }
             

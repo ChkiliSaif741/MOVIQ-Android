@@ -75,11 +75,10 @@ data class ActorDetails(
     val topGenres: List<String> = emptyList(),
     val profileImages: List<ProfileImage> = emptyList(),
     val recentMovies: List<ActorMovie> = emptyList(),
-    // Enhanced statistics
     val genreDistribution: List<GenreCount> = emptyList(),
-    val careerMilestones: List<CareerMilestone> = emptyList(),
     val decadeStats: List<DecadeStats> = emptyList()
 )
+
 
 @Serializable
 data class ProfileImage(
@@ -241,14 +240,10 @@ data class ViewingStatistics(
     val averageRating: Double = 0.0,
     val dominantMood: String? = null,
     val mostWatchedActor: String? = null,
-    val streakDays: Int = 0,
-    val genreBreakdown: Map<String, Int>? = null,
-    val moodTrend: Map<String, Int>? = null,
-    val monthlyWatchedMovies: List<Int>? = null,
-    // Additional fields from API
-    val totalRecommendations: Int = 0,
-    val likedMovies: Int = 0,
-    val dislikedMovies: Int = 0
+    val streakDays: Int,
+    val genreBreakdown: Map<String, Int>? = emptyMap(),
+    val moodTrend: Map<String, Int>? = emptyMap(),
+    val monthlyWatchedMovies: List<Int> = emptyList()
 )
 
 // MARK: - Quick Suggestion
