@@ -79,21 +79,6 @@ data class ActorDetails(
     val decadeStats: List<DecadeStats> = emptyList()
 )
 
-@Serializable
-data class GenreCount(
-    val genre: String,
-    val count: Int,
-    val percentage: Double
-)
-
-@Serializable
-data class DecadeStats(
-    val decade: String,
-    val movieCount: Int,
-    val averageRating: Double = 0.0,
-    val topGenre: String = "",
-    val bestMovie: String? = null
-)
 
 @Serializable
 data class ProfileImage(
