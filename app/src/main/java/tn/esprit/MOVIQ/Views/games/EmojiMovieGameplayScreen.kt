@@ -558,180 +558,105 @@ private fun EmojiGameSummary(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 24.dp),
+            .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.weight(0.15f))
-
+        Spacer(Modifier.height(60.dp))
+        Text("Quiz Results", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+        Spacer(Modifier.height(8.dp))
         Text(
-            text = "Quiz Summary",
-            color = Color.White,
-            fontSize = 32.sp,
-            fontWeight = FontWeight.ExtraBold
+            if (accuracy >= 70f) "🎬 Masterful performance!" else "🍿 Keep watching movies!",
+            color = Color.White.copy(0.7f), fontSize = 17.sp
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(Modifier.height(80.dp)) // Spacer to push card down
 
-        val feedback = when {
-            accuracy >= 90f -> "🔥 Movie genius! Incredible score."
-            accuracy >= 70f -> "🎬 Great job! You really know your movies."
-            accuracy >= 40f -> "⭐ Not bad! Keep practicing."
-            else -> "💪 Don’t give up! Try again."
-        }
-
-        Text(
-            text = feedback,
-            color = Color.White.copy(alpha = 0.8f),
-            fontSize = 17.sp,
-            fontWeight = FontWeight.Medium
-        )
-
-        Spacer(modifier = Modifier.weight(0.1f))
-
-        // OVERLAPPING SECTION: Badge behind Card
-        Box(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            // DYNAMIC ACHIEVEMENT BADGE (Background Layer)
+        // BADGE & CARD OVERLAP
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             val badgeRes = when {
                 accuracy >= 90f -> R.raw.gold_badge
                 accuracy >= 70f -> R.raw.silver_badge
                 else -> R.raw.bronze_badge
             }
+            val badgeComp by rememberLottieComposition(LottieCompositionSpec.RawRes(badgeRes))
+            val badgeProg by animateLottieCompositionAsState(badgeComp, iterations = 1)
 
-            val badgeComposition by rememberLottieComposition(LottieCompositionSpec.RawRes(badgeRes))
-            val badgeProgress by animateLottieCompositionAsState(
-                composition = badgeComposition,
-                iterations = 1 // Play once
-            )
+            LottieAnimation(badgeComp, { badgeProg }, modifier = Modifier.size(250.dp).offset(y = (-80).dp))
 
-            LottieAnimation(
-                composition = badgeComposition,
-                progress = { badgeProgress },
-                modifier = Modifier
-                    .size(380.dp)
-                    .offset(y = (-60).dp) // Move badge up slightly more
-            )
-
-            // Premium Score Card (Foreground Layer - Liquid Glass)
+            // LIQUID GLASS CARD
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 160.dp) // Lowered a bit for better balance
+                    .padding(top = 80.dp) // Moved up even more
                     .clip(RoundedCornerShape(28.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.White.copy(alpha = 0.22f), // High gloss top
-                                Color.White.copy(alpha = 0.08f), // Mid translucency
-                                Color.White.copy(alpha = 0.04f)  // Soft bottom
-                            )
-                        )
-                    )
-                    .border(
-                        1.2.dp, 
-                        Brush.verticalGradient(
-                            listOf(Color.White.copy(0.4f), Color.White.copy(0.1f))
-                        ), 
-                        RoundedCornerShape(28.dp)
-                    )
-                    .padding(24.dp)
+                    .background(Brush.verticalGradient(
+                        listOf(Color.White.copy(0.22f), Color.White.copy(0.08f), Color.White.copy(0.04f))
+                    ))
+                    .border(1.2.dp, Brush.verticalGradient(listOf(Color.White.copy(0.4f), Color.White.copy(0.1f))), RoundedCornerShape(28.dp))
+                    .padding(horizontal = 32.dp, vertical = 44.dp)
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = "$score Points",
-                        color = Color.White,
-                        fontSize = 36.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        text = "Accuracy: ${accuracy.toInt()}% ($correctCount/$totalRounds)",
-                        color = Color.White.copy(alpha = 0.7f),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-
-                    Spacer(modifier = Modifier.height(18.dp))
-
-                    // XP Display
+                    Text("$score XP", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.height(12.dp))
+                    Text("Correct: $correctCount / $totalRounds", color = Color.White.copy(0.7f), fontSize = 16.sp)
+                    
                     if (gamificationResult != null) {
-                        tn.esprit.MOVIQ.Components.SimpleXpDisplay(xp = gamificationResult.xpGained)
-                        Spacer(modifier = Modifier.height(18.dp))
-                    }
+                        Spacer(Modifier.height(28.dp))
 
-                    // Accuracy bar (Modernized)
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.85f)
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color.White.copy(alpha = 0.1f))
-                    ) {
+                        // XP Display
+                        tn.esprit.MOVIQ.Components.SimpleXpDisplay(xp = gamificationResult.xpGained)
+                        Spacer(Modifier.height(24.dp))
+
+                        // Accuracy bar (Classic Thin Style)
                         Box(
                             modifier = Modifier
-                                .fillMaxHeight()
-                                .fillMaxWidth(accuracy.coerceIn(0f, 100f) / 100f)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(Color(0xFFD178FF), Color(0xFF8B4CFF))
+                                .fillMaxWidth(0.85f)
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color.White.copy(alpha = 0.1f))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .fillMaxWidth(accuracy.coerceIn(0f, 100f) / 100f)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(Color(0xFFD178FF), Color(0xFF8B4CFF))
+                                        )
                                     )
-                                )
-                        )
+                            )
+                        }
+                        
+                        Spacer(Modifier.height(24.dp))
                     }
                 }
-            }
-        }
+            } // Closing the Card Box
 
-        // -----------------------------
-        // GAMIFICATION POPUP
-        // -----------------------------
+        } // Closing the Overlap Box (Badge + Card)
+
         if (gamificationResult != null) {
-            var showRewardDialog by remember { mutableStateOf(true) }
-            
-            if (showRewardDialog) {
-                tn.esprit.MOVIQ.Components.GamificationRewardDialog(
-                    result = gamificationResult,
-                    onDismiss = { showRewardDialog = false }
-                )
-            }
+            var showReward by remember { mutableStateOf(true) }
+            if (showReward) tn.esprit.MOVIQ.Components.GamificationRewardDialog(gamificationResult) { showReward = false }
         }
 
-        Spacer(modifier = Modifier.weight(0.3f))
-
+        Spacer(Modifier.height(40.dp))
         Button(
             onClick = onPlayAgain,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
+            modifier = Modifier.fillMaxWidth().height(56.dp),
             shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFFB86BFF)
-            )
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB86BFF))
         ) {
             Text("Play Again", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
         }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
+        Spacer(Modifier.height(12.dp))
         OutlinedButton(
             onClick = onBack,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
+            modifier = Modifier.fillMaxWidth().height(56.dp),
             shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = Color.White
-            ),
-            border = ButtonDefaults.outlinedButtonBorder.copy(
-                width = 1.2.dp,
-                brush = SolidColor(Color.White.copy(0.3f))
-            )
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+            border = ButtonDefaults.outlinedButtonBorder.copy(width = 1.2.dp, brush = SolidColor(Color.White.copy(0.3f)))
         ) {
-            Text("Back To Main Menu", color = Color.White, fontSize = 16.sp)
+            Text("Back to Menu", color = Color.White, fontSize = 16.sp)
         }
     }
 }

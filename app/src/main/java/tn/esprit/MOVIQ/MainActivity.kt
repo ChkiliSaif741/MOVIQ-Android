@@ -96,9 +96,11 @@ import tn.esprit.MOVIQ.Views.gamification.CollectionScreen
 import tn.esprit.MOVIQ.Views.gamification.BadgeSelectionScreen
 import tn.esprit.MOVIQ.Views.games.ReplaySceneScreen
 import tn.esprit.MOVIQ.Views.games.UnscrambleTitleScreen
-import tn.esprit.MOVIQ.Views.visual.VisualQuizScreen
+import tn.esprit.MOVIQ.Views.games.VisualQuizScreen
+import tn.esprit.MOVIQ.Views.games.VisualQuizStartScreen
 import tn.esprit.MOVIQ.ModelViews.games.UnscrambleTitleViewModel
 import tn.esprit.MOVIQ.ModelViews.games.ReplaySceneViewModel
+import tn.esprit.MOVIQ.ModelViews.games.VisualQuizViewModel
 import tn.esprit.MOVIQ.viewmodels.games.MiniGamesViewModel
 import tn.esprit.MOVIQ.Views.Recommendation.SuggestionScreen
 import tn.esprit.MOVIQ.Views.Recommendation.ChatbotScreen
@@ -866,7 +868,7 @@ class MainActivity : ComponentActivity() {
                                 GamesScreen(onCategoryClick = { selected ->
                                     when (selected) {
                                         "Emoji Movie" -> navController.navigate("emoji_movie_start")
-                                        "Visual Quiz" -> navController.navigate("visualQuiz")
+                                        "Visual Quiz" -> navController.navigate("visual_quiz_start")
                                         "Mini Games" -> navController.navigate("mini_games")
                                         "Multiplayer" -> navController.navigate("multiplayer_selection")
                                         "ranking" -> navController.navigate("leaderboard")
@@ -1020,14 +1022,48 @@ class MainActivity : ComponentActivity() {
 
 
 
-                            // 🎯 VISUAL QUIZ
-                            composable("visualQuiz") {
+                            // 🎯 VISUAL QUIZ START
+                            composable("visual_quiz_start") {
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
 
+                                VisualQuizStartScreen(
+                                    onBack = { navController.popBackStack() },
+                                    onStartGame = { rounds, category, producer ->
+                                        navController.navigate("visual_quiz_gameplay/$rounds/$category/$producer")
+                                    }
+                                )
+                            }
+
+                            // 🎯 VISUAL QUIZ GAMEPLAY
+                            composable(
+                                route = "visual_quiz_gameplay/{rounds}/{category}/{producer}",
+                                arguments = listOf(
+                                    navArgument("rounds") { type = NavType.IntType },
+                                    navArgument("category") { type = NavType.StringType },
+                                    navArgument("producer") { type = NavType.StringType }
+                                )
+                            ) { backStackEntry ->
+                                showBottomBar = false
+                                showTopBar = false
+                                showAnimatedBack = false
+
+                                val rounds = backStackEntry.arguments?.getInt("rounds") ?: 5
+                                val category = backStackEntry.arguments?.getString("category") ?: "All"
+                                val producer = backStackEntry.arguments?.getString("producer") ?: "All"
+
+                                val vm: VisualQuizViewModel = viewModel(
+                                    key = appViewModel.userProfile?.id ?: "guest"
+                                )
+
+                                LaunchedEffect(appViewModel.userProfile) {
+                                    vm.startQuiz(rounds, category, producer)
+                                }
+
                                 VisualQuizScreen(
-                                    onQuit = { navController.popBackStack("Games", false) }
+                                    onQuit = { navController.popBackStack("visual_quiz_start", false) },
+                                    viewModel = vm
                                 )
                             }
 

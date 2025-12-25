@@ -5,6 +5,8 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,13 +51,7 @@ fun EmojiMovieStartScreen(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF1A0028), Color(0xFF3C0061))
-                )
-            )
+        modifier = Modifier.fillMaxSize()
     ) {
         Column(
             modifier = Modifier
@@ -98,27 +94,22 @@ fun EmojiMovieStartScreen(
 
             Spacer(Modifier.weight(0.5f))
 
-            // Animation — smaller and centered
-            Crossfade(targetState = animIndex) { idx ->
-                val composition by rememberLottieComposition(
-                    LottieCompositionSpec.RawRes(animations[idx])
-                )
-                val progress by animateLottieCompositionAsState(
-                    composition,
-                    iterations = LottieConstants.IterateForever
-                )
+            // Animation
+            Crossfade(targetState = animIndex, animationSpec = tween(600), label = "AnimSwap") { idx ->
+                val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(animations[idx]))
+                val progress by animateLottieCompositionAsState(composition, iterations = LottieConstants.IterateForever)
 
                 LottieAnimation(
                     composition,
                     progress = { progress },
-                    modifier = Modifier.size(150.dp)
+                    modifier = Modifier.size(160.dp)
                 )
             }
 
             Spacer(Modifier.weight(0.5f))
 
             // Rounds
-            SectionTitle("Number of Rounds")
+            EmojiSectionTitle("Number of Rounds")
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -127,7 +118,7 @@ fun EmojiMovieStartScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 rounds.forEachIndexed { index, round ->
-                    RoundChip(
+                    EmojiRoundChip(
                         value = round,
                         isSelected = selectedRounds == round,
                         onClick = { selectedRounds = round }
@@ -141,27 +132,27 @@ fun EmojiMovieStartScreen(
             Spacer(Modifier.weight(0.6f))
 
             // Difficulty (SWIPE)
-            SwipeSelector(
-                title = "Difficulty",
+            EmojiSwipeSelector(
+                title = "Difficulty Level",
                 options = difficulties,
                 selectedOption = selectedDifficulty,
-                onOptionChange = { option: String -> selectedDifficulty = option }
+                onOptionChange = { value -> selectedDifficulty = value }
             )
 
             Spacer(Modifier.weight(0.5f))
 
             // Category (SWIPE)
-            SwipeSelector(
-                title = "Category",
+            EmojiSwipeSelector(
+                title = "Genre/Category",
                 options = categories,
                 selectedOption = selectedCategory,
-                onOptionChange = { option: String -> selectedCategory = option }
+                onOptionChange = { value -> selectedCategory = value }
             )
 
             Spacer(Modifier.weight(0.8f))
 
             // START BTN
-            StartButton(
+            EmojiStartButton(
                 enabled = selectedRounds != null,
                 onClick = {
                     onStartGame(selectedRounds!!, selectedDifficulty, selectedCategory)
@@ -176,7 +167,7 @@ fun EmojiMovieStartScreen(
 // --- SMALL UI HELPERS ---
 
 @Composable
-fun SectionTitle(text: String) {
+fun EmojiSectionTitle(text: String) {
     Text(
         text,
         color = Color.White.copy(0.9f),
@@ -186,7 +177,7 @@ fun SectionTitle(text: String) {
 }
 
 @Composable
-fun StartButton(enabled: Boolean, onClick: () -> Unit) {
+fun EmojiStartButton(enabled: Boolean, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         enabled = enabled,
@@ -205,7 +196,7 @@ fun StartButton(enabled: Boolean, onClick: () -> Unit) {
 
 
 @Composable
-fun RoundChip(value: Int, isSelected: Boolean, onClick: () -> Unit) {
+fun EmojiRoundChip(value: Int, isSelected: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .clip(RoundedCornerShape(12.dp))
@@ -234,7 +225,7 @@ fun RoundChip(value: Int, isSelected: Boolean, onClick: () -> Unit) {
 
 
 @Composable
-private fun SwipeSelector(
+private fun EmojiSwipeSelector(
     title: String,
     options: List<String>,
     selectedOption: String,
