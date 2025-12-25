@@ -179,7 +179,7 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
     }
 
     fun submitAnswer() {
-        if (userAnswer.isBlank() || isAnswerSubmitted || isCheckingAnswer) return
+        if (isAnswerSubmitted || isCheckingAnswer) return
 
         viewModelScope.launch {
             isCheckingAnswer = true
@@ -338,6 +338,9 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
         // Formula: 50 * (TimeRemaining / TotalTime 30s)
         val timeRatio = timeRemaining.toDouble() / 30.0
         val timeBonus = 50.0 * timeRatio
+
+        // If answer is blank (timeout), no points
+        if (userAnswer.isBlank()) return 0
 
         val total = (baseScore * difficultyMultiplier) + timeBonus
         return total.toInt()
