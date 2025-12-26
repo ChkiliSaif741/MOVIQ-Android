@@ -13,6 +13,9 @@ import tn.esprit.MOVIQ.services.games.EmojiPuzzleDto
 import tn.esprit.MOVIQ.services.games.ValidationResponseDto
 import tn.esprit.MOVIQ.services.games.ScoreService
 import tn.esprit.MOVIQ.Models.games.ScoreSubmission
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import tn.esprit.MOVIQ.utils.TokenManager
 
 data class EmojiMovieQuestion(
     val emojis: String,
@@ -27,7 +30,7 @@ data class EmojiMovieAnswerResult(
     val timeRemaining: Int
 )
 
-class EmojiMovieGamePlayViewModel : ViewModel() {
+class EmojiMovieGamePlayViewModel(application: Application) : AndroidViewModel(application) {
 
     // User data for score submission (needed by MainActivity)
     var userId: String? = null
@@ -303,7 +306,12 @@ class EmojiMovieGamePlayViewModel : ViewModel() {
 
                 println("🚀 Submitting score for $userId: $score points")
                 val service = ScoreService()
-                val response = service.submitEmojiScore(submission)
+                
+                // Get token from TokenManager
+                val tokenManager = TokenManager(getApplication())
+                val token = tokenManager.getAccessToken()
+                
+                val response = service.submitEmojiScore(submission, token)
 
                 if (response != null) {
                     println("✅ Score submitted successfully")

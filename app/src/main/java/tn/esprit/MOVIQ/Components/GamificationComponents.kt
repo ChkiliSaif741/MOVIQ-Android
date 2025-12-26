@@ -20,7 +20,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.airbnb.lottie.compose.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import tn.esprit.MOVIQ.Models.gamification.GamificationGameResult
+import tn.esprit.MOVIQ.Models.gamification.Card
 import tn.esprit.MOVIQ.R
 
 @Composable
@@ -163,13 +169,15 @@ fun GamificationRewardDialog(
 
                 // 2. DROPS
                 if (result.droppedCard != null) {
+                    var cardRevealed by remember { mutableStateOf(false) }
+                    
                     Text("New Card Found! 🃏", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
-                    Text(
-                        result.droppedCard.title, 
-                        color = Color(0xFFFFD700), 
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    Spacer(Modifier.height(12.dp))
+                    
+                    ScratchCardView(
+                        card = result.droppedCard,
+                        onRevealed = { cardRevealed = true },
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
 
@@ -241,3 +249,166 @@ fun LevelUpAnimation(level: Int) {
         }
     }
 }
+
+@Composable
+fun ScratchCardView(
+    card: Card,
+    onRevealed: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var scratchedPercentage by remember { mutableStateOf(0f) }
+    var isRevealed by remember { mutableStateOf(false) }
+    val scratchPaths = remember { mutableStateListOf<Pair<Offset, Offset>>() }
+    
+    // Trigger callback when 60% scratched
+    LaunchedEffect(scratchedPercentage) {
+        if (scratchedPercentage >= 0.6f && !isRevealed) {
+            isRevealed = true
+            onRevealed()
+        }
+    }
+    
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(400.dp)
+            .clip(RoundedCornerShape(24.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        // Background: The actual card content (movie poster)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF1A1A2E)),
+            contentAlignment = Alignment.Center
+        ) {
+            // Movie poster image
+            AsyncImage(
+                model = card.imageUrl,
+                contentDescription = card.title,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+            
+            // Overlay gradient for better text visibility
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.Black.copy(alpha = 0.3f),
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.5f)
+                            )
+                        )
+                    )
+            )
+            
+            // Card info overlay
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Rarity badge at top
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            when(card.rarity) {
+                                "LEGENDARY" -> Color(0xFFFFD700)
+                                "EPIC" -> Color(0xFF9C27B0)
+                                "RARE" -> Color(0xFF2196F3)
+                                else -> Color(0xFF757575)
+                            }
+                        )
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = card.rarity,
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                
+                Spacer(Modifier.weight(1f))
+                
+                // Title at bottom
+                Text(
+                    text = card.title,
+                    color = Color.White,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Color.Black.copy(alpha = 0.6f),
+                            RoundedCornerShape(8.dp)
+                        )
+                        .padding(12.dp)
+                )
+            }
+        }
+        
+        // Scratch overlay
+        if (!isRevealed) {
+            androidx.compose.foundation.Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer(alpha = 0.99f)
+                    .pointerInput(Unit) {
+                        detectDragGestures { change, _ ->
+                            change.consume()
+                            val position = change.position
+                            
+                            // Add multiple points for smoother scratch
+                            scratchPaths.add(position to position)
+                            
+                            // Calculate scratched percentage
+                            val totalArea = size.width * size.height
+                            val scratchedArea = scratchPaths.size * 800f
+                            scratchedPercentage = (scratchedArea / totalArea).coerceIn(0f, 1f)
+                        }
+                    }
+            ) {
+                // Silver scratch layer with diagonal stripes pattern
+                drawRect(
+                    brush = Brush.linearGradient(
+                        listOf(
+                            Color(0xFFD0D0D0),
+                            Color(0xFFF0F0F0),
+                            Color(0xFFB0B0B0)
+                        )
+                    )
+                )
+                
+                // Erase scratched paths with larger radius
+                scratchPaths.forEach { (point, _) ->
+                    drawCircle(
+                        color = Color.Transparent,
+                        radius = 30f,
+                        center = point,
+                        blendMode = androidx.compose.ui.graphics.BlendMode.Clear
+                    )
+                }
+            }
+            
+            // Overlay text (non-scratchable)
+            if (scratchedPercentage < 0.3f) {
+                Text(
+                    text = "Scratch to Reveal",
+                    color = Color(0xFF666666),
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+        }
+    }
+}
+

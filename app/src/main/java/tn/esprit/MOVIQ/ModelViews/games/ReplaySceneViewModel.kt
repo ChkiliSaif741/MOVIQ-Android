@@ -2,15 +2,17 @@ package tn.esprit.MOVIQ.ModelViews.games
 
 import android.util.Log
 import androidx.compose.runtime.*
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tn.esprit.MOVIQ.services.games.ReplaySceneApi
 import tn.esprit.MOVIQ.services.games.ReplaySceneQuestion
+import tn.esprit.MOVIQ.utils.TokenManager
 
-class ReplaySceneViewModel : ViewModel() {
+class ReplaySceneViewModel(application: Application) : AndroidViewModel(application) {
 
     var questions by mutableStateOf<List<ReplaySceneQuestion>>(emptyList())
     var currentIndex by mutableStateOf(0)
@@ -83,7 +85,12 @@ class ReplaySceneViewModel : ViewModel() {
                 )
 
                 val service = tn.esprit.MOVIQ.services.games.ScoreService()
-                val response = service.submitEmojiScore(submission)
+                
+                // Get token from TokenManager
+                val tokenManager = TokenManager(getApplication())
+                val token = tokenManager.getAccessToken()
+                
+                val response = service.submitEmojiScore(submission, token)
 
                 withContext(Dispatchers.Main) {
                     if (response != null) {
@@ -145,7 +152,14 @@ class ReplaySceneViewModel : ViewModel() {
         }
     }
     fun restartGame() {
-        loadQuestions()
+        // Reset state immediately to force UI update
+        gameFinished = false
+        score = 0
+        currentIndex = 0
+        selectedAnswer = null
         gamificationResult = null
+        // Trigger loading state immediately
+        isLoading = true
+        loadQuestions()
     }
 }

@@ -373,7 +373,7 @@ fun VisualQuizSummary(
                     .padding(horizontal = 32.dp, vertical = 44.dp)
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    Text("$score XP", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("$score Points", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.height(12.dp))
                     Text("Correct: $correctCount / $total", color = Color.White.copy(0.7f), fontSize = 16.sp)
                     
@@ -382,30 +382,31 @@ fun VisualQuizSummary(
 
                     // XP Display
                     tn.esprit.MOVIQ.Components.SimpleXpDisplay(xp = gamificationResult.xpGained)
-                    Spacer(Modifier.height(24.dp))
+                }
+                
+                Spacer(Modifier.height(24.dp))
 
-                    // Accuracy bar (Classic Thin Style)
+                // Accuracy bar (Classic Thin Style)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.85f)
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.White.copy(alpha = 0.1f))
+                ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(0.85f)
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color.White.copy(alpha = 0.1f))
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .fillMaxWidth(realAccuracy.coerceIn(0f, 100f) / 100f)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(Color(0xFFD178FF), Color(0xFF8B4CFF))
-                                    )
+                            .fillMaxHeight()
+                            .fillMaxWidth(realAccuracy.coerceIn(0f, 100f) / 100f)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color(0xFFD178FF), Color(0xFF8B4CFF))
                                 )
-                        )
-                    }
-                    
-                    Spacer(Modifier.height(24.dp))
+                            )
+                    )
                 }
+                
+                Spacer(Modifier.height(24.dp))
             }
         } // Closing the Card Box
 
