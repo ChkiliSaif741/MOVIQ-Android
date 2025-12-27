@@ -27,6 +27,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.airbnb.lottie.compose.*
 import kotlinx.coroutines.delay
 import tn.esprit.MOVIQ.ModelViews.games.ReplaySceneViewModel
+import tn.esprit.MOVIQ.Components.*
 
 @Composable
 fun ReplaySceneScreen(
@@ -45,13 +46,19 @@ fun ReplaySceneScreen(
     // Feedback Logic
     LaunchedEffect(vm.isAnswerCorrect) {
         if (vm.isAnswerCorrect == true) {
-            showConfetti = true
-            delay(1500)
-            showConfetti = false
+            try {
+                showConfetti = true
+                delay(1500)
+            } finally {
+                showConfetti = false
+            }
         } else if (vm.isAnswerCorrect == false) {
-            showRedFlash = true
-            delay(800)
-            showRedFlash = false
+            try {
+                showRedFlash = true
+                delay(800)
+            } finally {
+                showRedFlash = false
+            }
         }
     }
 
@@ -70,8 +77,7 @@ fun ReplaySceneScreen(
                 color = Color.White
             )
         } else if (vm.gameFinished) {
-            // Updated to use the standard VisualQuizSummary
-            VisualQuizSummary(
+            PremiumGameSummary(
                 score = vm.score,
                 total = vm.totalQuestions,
                 gamificationResult = vm.gamificationResult,

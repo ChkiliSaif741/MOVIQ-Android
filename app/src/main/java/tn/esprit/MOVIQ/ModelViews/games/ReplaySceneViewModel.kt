@@ -16,6 +16,7 @@ class ReplaySceneViewModel(application: Application) : AndroidViewModel(applicat
 
     var questions by mutableStateOf<List<ReplaySceneQuestion>>(emptyList())
     var currentIndex by mutableStateOf(0)
+    var correctCount by mutableStateOf(0)
     var selectedAnswer by mutableStateOf<String?>(null)
     var score by mutableStateOf(0)
     var isLoading by mutableStateOf(false)
@@ -38,7 +39,9 @@ class ReplaySceneViewModel(application: Application) : AndroidViewModel(applicat
                 withContext(Dispatchers.Main) {
                     questions = fetchedQuestions
                     currentIndex = 0
+                    correctCount = 0
                     selectedAnswer = null
+                    isAnswerCorrect = null
                     score = 0
                     gameFinished = false
                     isLoading = false
@@ -61,18 +64,20 @@ class ReplaySceneViewModel(application: Application) : AndroidViewModel(applicat
     // Gamification
     var gamificationResult by mutableStateOf<tn.esprit.MOVIQ.Models.gamification.GamificationGameResult?>(null)
         private set
-        
+
     var userId: String? = null
     var username: String? = null
 
     fun submitFinalScore() {
-        if (userId == null) return
-
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                val tokenManager = TokenManager(getApplication())
+                val uId = userId ?: tokenManager.getUserId() ?: "unknown"
+                val uName = username ?: "Player"
+
                 val submission = tn.esprit.MOVIQ.Models.games.ScoreSubmission(
-                    userId = userId!!,
-                    username = username ?: "Player",
+                    userId = uId,
+                    username = uName,
                     gameMode = "replay-scene",
                     totalScore = score,
                     difficulty = "Medium",
@@ -80,14 +85,11 @@ class ReplaySceneViewModel(application: Application) : AndroidViewModel(applicat
                     difficultyMultiplier = 1.0,
                     timeBonus = 0,
                     timeTaken = 0.0,
-                    correctAnswers = score / 300,
+                    correctAnswers = correctCount,
                     totalQuestions = questions.size
                 )
 
                 val service = tn.esprit.MOVIQ.services.games.ScoreService()
-                
-                // Get token from TokenManager
-                val tokenManager = TokenManager(getApplication())
                 val token = tokenManager.getAccessToken()
                 
                 val response = service.submitEmojiScore(submission, token)
@@ -123,6 +125,7 @@ class ReplaySceneViewModel(application: Application) : AndroidViewModel(applicat
                 
                 if (result.correct) {
                     score += 300
+                    correctCount++
                 }
                 
                 // Show feedback for 1.5 seconds
@@ -156,6 +159,7 @@ class ReplaySceneViewModel(application: Application) : AndroidViewModel(applicat
         gameFinished = false
         score = 0
         currentIndex = 0
+        correctCount = 0
         selectedAnswer = null
         gamificationResult = null
         // Trigger loading state immediately

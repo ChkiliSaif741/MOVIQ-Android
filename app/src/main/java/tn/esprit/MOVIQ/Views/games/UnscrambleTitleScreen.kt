@@ -33,6 +33,7 @@ import com.google.accompanist.flowlayout.MainAxisAlignment
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.airbnb.lottie.compose.*
+import tn.esprit.MOVIQ.Components.*
 import tn.esprit.MOVIQ.ModelViews.games.UnscrambleTitleViewModel
 
 @Composable
@@ -53,21 +54,20 @@ fun UnscrambleTitleScreen(
     LaunchedEffect(vm.feedbackMessage, vm.isCorrect) {
         if (vm.feedbackMessage != null) {
             if (vm.isCorrect) {
-                showConfetti = true
-                kotlinx.coroutines.delay(2000)
-                showConfetti = false
+                try {
+                    showConfetti = true
+                    kotlinx.coroutines.delay(2000)
+                } finally {
+                    showConfetti = false
+                }
                 vm.nextQuestion()
             } else {
-                showRedFlash = true
-                kotlinx.coroutines.delay(800)
-                showRedFlash = false
-                // No auto-next on error, let them clear or retry logic handled by VM? 
-                // VM seems to set feedback message and that's it. 
-                // Original logic required manual "Next" or "Submit".
-                // We'll mimic Visual Quiz: auto-next on success, maybe manual on fail?
-                // For unscrable, usually you stay until correct. 
-                // But VM logic sets isCorrect=false and a message.
-                // Let's keep manual interaction for now but add the flair.
+                try {
+                    showRedFlash = true
+                    kotlinx.coroutines.delay(800)
+                } finally {
+                    showRedFlash = false
+                }
             }
         }
     }
@@ -87,11 +87,12 @@ fun UnscrambleTitleScreen(
                 color = Color.White
             )
         } else if (vm.gameFinished) {
-            GameFinishedScreen(
+            PremiumGameSummary(
                 score = vm.score,
+                total = vm.totalQuestions,
                 gamificationResult = vm.gamificationResult,
-                onPlayAgain = { vm.restartGame() },
-                onBack = onBack
+                onRestart = { vm.restartGame() },
+                onQuit = onBack
             )
         } else {
             vm.currentQuestion?.let { question ->
@@ -439,128 +440,7 @@ fun LetterTile(
     }
 }
 
-// Extension for modifier alpha
-fun Modifier.alpha(alpha: Float) = this.then(Modifier.graphicsLayer(alpha = alpha))
 
-@Composable
-fun GameFinishedScreen(
-    score: Int,
-    gamificationResult: tn.esprit.MOVIQ.Models.gamification.GamificationGameResult?,
-    onPlayAgain: () -> Unit,
-    onBack: () -> Unit
-) {
-    // Estimating accuracy based on score (assuming max score per question is ~150-200)
-    // For Unscramble, let's assume 5 questions, max score ~1000? 
-    // Or just map score to a percentage roughly if total questions aren't passed.
-    // Ideally pass total questions, but for now we'll estimate high accuracy > 500
-    val accuracy = (score.toFloat() / 800f) * 100f // Rough estimate based on typical max
-    val displayAccuracy = accuracy.coerceIn(0f, 100f)
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(Modifier.height(60.dp))
-        Text("Quiz Results", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            if (displayAccuracy >= 70f) "🎬 Masterful performance!" else "🍿 Keep watching movies!",
-            color = Color.White.copy(0.7f), fontSize = 17.sp
-        )
-
-        Spacer(Modifier.height(80.dp)) // Spacer to push card down
-
-        // BADGE & CARD OVERLAP
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            val badgeRes = when {
-                displayAccuracy >= 90f -> tn.esprit.MOVIQ.R.raw.gold_badge
-                displayAccuracy >= 70f -> tn.esprit.MOVIQ.R.raw.silver_badge
-                else -> tn.esprit.MOVIQ.R.raw.bronze_badge
-            }
-            val badgeComp by rememberLottieComposition(LottieCompositionSpec.RawRes(badgeRes))
-            val badgeProg by animateLottieCompositionAsState(badgeComp, iterations = 1)
-
-            LottieAnimation(badgeComp, { badgeProg }, modifier = Modifier.size(250.dp).offset(y = (-80).dp))
-
-            // LIQUID GLASS CARD
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 80.dp) // Moved up even more
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(Brush.verticalGradient(
-                        listOf(Color.White.copy(0.22f), Color.White.copy(0.08f), Color.White.copy(0.04f))
-                    ))
-                    .border(1.2.dp, Brush.verticalGradient(listOf(Color.White.copy(0.4f), Color.White.copy(0.1f))), RoundedCornerShape(28.dp))
-                    .padding(horizontal = 32.dp, vertical = 44.dp)
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    Text("$score XP", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
-                    Spacer(Modifier.height(12.dp))
-                    Text("Great Job!", color = Color.White.copy(0.7f), fontSize = 16.sp)
-                    
-                    if (gamificationResult != null) {
-                        Spacer(Modifier.height(28.dp))
-
-                        // XP Display
-                        tn.esprit.MOVIQ.Components.SimpleXpDisplay(xp = gamificationResult.xpGained)
-                        Spacer(Modifier.height(24.dp))
-
-                        // Accuracy bar (Classic Thin Style)
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.85f)
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color.White.copy(alpha = 0.1f))
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxHeight()
-                                    .fillMaxWidth(displayAccuracy / 100f)
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            listOf(Color(0xFFD178FF), Color(0xFF8B4CFF))
-                                        )
-                                    )
-                            )
-                        }
-                        
-                        Spacer(Modifier.height(24.dp))
-                    }
-                }
-            } // Closing the Card Box
-
-        } // Closing the Overlap Box (Badge + Card)
-
-        if (gamificationResult != null) {
-            var showReward by remember { mutableStateOf(true) }
-            if (showReward) tn.esprit.MOVIQ.Components.GamificationRewardDialog(gamificationResult) { showReward = false }
-        }
-
-        Spacer(Modifier.height(40.dp))
-        Button(
-            onClick = onPlayAgain,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB86BFF))
-        ) {
-            Text("Play Again", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-        }
-        Spacer(Modifier.height(12.dp))
-        OutlinedButton(
-            onClick = onBack,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-            border = ButtonDefaults.outlinedButtonBorder.copy(width = 1.2.dp, brush = SolidColor(Color.White.copy(0.3f)))
-        ) {
-            Text("Back to Menu", color = Color.White, fontSize = 16.sp)
-        }
-    }
-}
 
 
 @Composable
@@ -635,3 +515,6 @@ private fun UnscrambleExitDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
         }
     }
 }
+
+// Extension for modifier alpha
+fun Modifier.alpha(alpha: Float) = this.then(Modifier.graphicsLayer(alpha = alpha))

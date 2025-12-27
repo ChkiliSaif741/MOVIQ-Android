@@ -31,6 +31,7 @@ import com.airbnb.lottie.compose.*
 import kotlinx.coroutines.delay
 import tn.esprit.MOVIQ.ModelViews.games.VisualQuizViewModel
 import tn.esprit.MOVIQ.R
+import tn.esprit.MOVIQ.Components.*
 
 @Composable
 fun MovieLoadingAnimation() {
@@ -68,22 +69,28 @@ fun VisualQuizScreen(
     // Feedback effects & Automatic Transitions
     LaunchedEffect(viewModel.showConfetti, viewModel.isAnswerSubmitted, viewModel.isCorrect) {
         if (viewModel.showConfetti) {
-            delay(1800) // Wait for confetti
-            viewModel.clearFeedback()
+            try {
+                delay(1800) // Wait for confetti
+            } finally {
+                viewModel.clearFeedback()
+            }
             viewModel.nextQuestion()
         }
         
         if (viewModel.isAnswerSubmitted && viewModel.isCorrect == false) {
-            showRedFlash = true
-            // Vibrate
-            val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                vibrator.vibrate(VibrationEffect.createOneShot(500, VibrationEffect.DEFAULT_AMPLITUDE))
-            } else {
-                vibrator.vibrate(500)
+            try {
+                showRedFlash = true
+                // Vibrate
+                val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vibrator.vibrate(VibrationEffect.createOneShot(500, VibrationEffect.DEFAULT_AMPLITUDE))
+                } else {
+                    vibrator.vibrate(500)
+                }
+                delay(1200) // Feedback delay
+            } finally {
+                showRedFlash = false
             }
-            delay(1200) // Feedback delay
-            showRedFlash = false
             viewModel.nextQuestion()
         }
     }
@@ -130,7 +137,7 @@ fun VisualQuizScreen(
             // STATES
             when {
                 viewModel.isQuizFinished -> {
-                    VisualQuizSummary(
+                    PremiumGameSummary(
                         score = viewModel.score,
                         total = totalRounds,
                         gamificationResult = viewModel.gamificationResult,
@@ -195,30 +202,6 @@ fun VisualQuizHeader(onQuitClick: () -> Unit, round: Int, totalRounds: Int, scor
         ) {
             VisualHeaderChip(text = "Round $round/$totalRounds", icon = "🎬", backgroundColor = Color.White.copy(0.1f))
             VisualHeaderChip(text = "$score", icon = "Score", backgroundColor = Color.White.copy(0.12f))
-        }
-    }
-}
-
-@Composable
-fun VisualHeaderChip(text: String, icon: String, backgroundColor: Color) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(backgroundColor)
-            .border(1.2.dp, Color.White.copy(0.15f), RoundedCornerShape(14.dp))
-            .padding(horizontal = 14.dp, vertical = 8.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (icon.isNotEmpty()) {
-                Text(
-                    icon, 
-                    fontSize = if (icon.length > 2) 12.sp else 15.sp, // Shrink if text label
-                    color = Color.White.copy(0.7f),
-                    fontWeight = FontWeight.Medium
-                )
-                Spacer(Modifier.width(6.dp))
-            }
-            Text(text, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -318,126 +301,6 @@ private fun ConfettiOverlay() {
     Box(Modifier.fillMaxSize()) { LottieAnimation(composition, { progress }, modifier = Modifier.fillMaxSize()) }
 }
 
-@Composable
-fun VisualQuizSummary(
-    score: Int,
-    total: Int,
-    gamificationResult: tn.esprit.MOVIQ.Models.gamification.GamificationGameResult?,
-    onRestart: () -> Unit,
-    onQuit: () -> Unit
-) {
-    val accuracy = (score.toFloat() / (total * 150)) * 100f // Rough accuracy estimate based on max points
-    // Actually, let's use a simpler accuracy based on rounds since score is points
-    // We don't track correct count directly in VM easily for summary now, but we can assume score/100
-    val correctCount = (score / 100).coerceAtMost(total)
-    val realAccuracy = (correctCount.toFloat() / total) * 100f
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(Modifier.height(60.dp))
-        Text("Quiz Results", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            if (realAccuracy >= 70f) "🎬 Masterful performance!" else "🍿 Keep watching movies!",
-            color = Color.White.copy(0.7f), fontSize = 17.sp
-        )
-        
-        Spacer(Modifier.height(80.dp)) // Spacer to push card down
-
-        // BADGE & CARD OVERLAP
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            val badgeRes = when {
-                realAccuracy >= 90f -> R.raw.gold_badge
-                realAccuracy >= 70f -> R.raw.silver_badge
-                else -> R.raw.bronze_badge
-            }
-            val badgeComp by rememberLottieComposition(LottieCompositionSpec.RawRes(badgeRes))
-            val badgeProg by animateLottieCompositionAsState(badgeComp, iterations = 1)
-
-            LottieAnimation(badgeComp, { badgeProg }, modifier = Modifier.size(250.dp).offset(y = (-80).dp))
-
-            // LIQUID GLASS CARD
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 80.dp) // Moved up even more
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(Brush.verticalGradient(
-                        listOf(Color.White.copy(0.22f), Color.White.copy(0.08f), Color.White.copy(0.04f))
-                    ))
-                    .border(1.2.dp, Brush.verticalGradient(listOf(Color.White.copy(0.4f), Color.White.copy(0.1f))), RoundedCornerShape(28.dp))
-                    .padding(horizontal = 32.dp, vertical = 44.dp)
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    Text("$score Points", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
-                    Spacer(Modifier.height(12.dp))
-                    Text("Correct: $correctCount / $total", color = Color.White.copy(0.7f), fontSize = 16.sp)
-                    
-                if (gamificationResult != null) {
-                    Spacer(Modifier.height(28.dp))
-
-                    // XP Display
-                    tn.esprit.MOVIQ.Components.SimpleXpDisplay(xp = gamificationResult.xpGained)
-                }
-                
-                Spacer(Modifier.height(24.dp))
-
-                // Accuracy bar (Classic Thin Style)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.85f)
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color.White.copy(alpha = 0.1f))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .fillMaxWidth(realAccuracy.coerceIn(0f, 100f) / 100f)
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(Color(0xFFD178FF), Color(0xFF8B4CFF))
-                                )
-                            )
-                    )
-                }
-                
-                Spacer(Modifier.height(24.dp))
-            }
-        } // Closing the Card Box
-
-    } // Closing the Overlap Box (Badge + Card)
-
-        if (gamificationResult != null) {
-            var showReward by remember { mutableStateOf(true) }
-            if (showReward) tn.esprit.MOVIQ.Components.GamificationRewardDialog(gamificationResult) { showReward = false }
-        }
-
-        Spacer(Modifier.height(40.dp))
-        Button(
-            onClick = onRestart,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB86BFF))
-        ) {
-            Text("Play Again", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-        }
-        Spacer(Modifier.height(12.dp))
-        OutlinedButton(
-            onClick = onQuit,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-            border = ButtonDefaults.outlinedButtonBorder.copy(width = 1.2.dp, brush = SolidColor(Color.White.copy(0.3f)))
-        ) {
-            Text("Back to Menu", color = Color.White, fontSize = 16.sp)
-        }
-    }
-}
 
 @Composable
 fun VisualErrorState(message: String, onRetry: () -> Unit) {
