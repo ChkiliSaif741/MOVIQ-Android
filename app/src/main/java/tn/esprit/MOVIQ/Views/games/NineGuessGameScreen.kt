@@ -142,7 +142,7 @@ fun NineGuessGameScreen(
                     RoleCard(
                         emoji = "🗣️",
                         title = "${answererGroup.name} answers",
-                        subtitle = "${answererGroup.members.size} player${if (answererGroup.members.size > 1) "s" else ""}",
+                        subtitle = "Guess the answers",
                         color = answererGroup.color,
                         modifier = Modifier.weight(1f)
                     )

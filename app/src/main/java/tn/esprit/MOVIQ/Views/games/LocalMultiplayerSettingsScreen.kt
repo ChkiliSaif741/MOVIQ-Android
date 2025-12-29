@@ -31,17 +31,6 @@ fun LocalMultiplayerSettingsScreen(
     onBack: () -> Unit,
     onStartGame: () -> Unit
 ) {
-    // 🔥 Animation cycle (fire -> idea -> money)
-    val animations = listOf(R.raw.fire, R.raw.idea, R.raw.money)
-    var animIndex by remember { mutableStateOf(0) }
-    
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1600)
-            animIndex = (animIndex + 1) % animations.size
-        }
-    }
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -94,11 +83,15 @@ fun LocalMultiplayerSettingsScreen(
             
             Spacer(modifier = Modifier.weight(0.4f))
 
-            // ANIMATION CENTER
-            val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(animations[animIndex]))
+            // COMMUNITY ANIMATION (plays once)
+            val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.community))
+            val progress by animateLottieCompositionAsState(
+                composition = composition,
+                iterations = 1
+            )
             LottieAnimation(
                 composition = composition,
-                iterations = LottieConstants.IterateForever,
+                progress = { progress },
                 modifier = Modifier.size(150.dp)
             )
 
