@@ -174,7 +174,7 @@ class OnlineMultiplayerViewModel(
                 _matchId.value = response.matchId
                 _joinCode.value = response.joinCode
                 _player1Id.value = response.player1Id
-                _player1Name.value = response.player1Name ?: "Player 1"
+                _player1Name.value = response.player1Name ?: userName // Default to my name if I'm P1
                 _player1Score.value = response.player1Score
                 _player2Id.value = response.player2Id
                 _player2Name.value = response.player2Name
@@ -232,14 +232,18 @@ class OnlineMultiplayerViewModel(
                 _matchId.value = response.matchId
                 _joinCode.value = response.joinCode
                 _player1Id.value = response.player1Id
-                _player1Name.value = response.player1Name ?: "Player 1"
+                _player1Name.value = response.player1Name ?: "Opponent"
                 _player1Score.value = response.player1Score
-                _player2Id.value = response.player2Id
-                _player2Name.value = response.player2Name
+                _player2Id.value = response.player2Id ?: userId
+                _player2Name.value = response.player2Name ?: userName
                 _player2Score.value = response.player2Score
                 _currentRound.value = response.currentRound
                 _totalRounds.value = if (response.totalRounds > 0) response.totalRounds else 5
-                _isPlayer1.value = (response.player1Id == userId)
+                
+                // For a joiner, we are always Player 2
+                _isPlayer1.value = false 
+                _myPlayerId.value = userId
+                _myPlayerName.value = userName
 
                 if (response.status == "waiting") {
                     _matchStatus.value = "waiting"
@@ -266,7 +270,7 @@ class OnlineMultiplayerViewModel(
         stopPollingStatus()
         statusPollJob = viewModelScope.launch {
             while (true) {
-                delay(2000) // Poll every 2 seconds
+                delay(3000) // Poll every 3 seconds (optimized from 2s)
                 checkMatchStatus()
             }
         }
@@ -281,6 +285,24 @@ class OnlineMultiplayerViewModel(
         viewModelScope.launch {
             val matchId = _matchId.value
             if (matchId == null) return@launch
+
+            // SMART POLLING: Skip polling if it's my turn and I haven't answered yet in an active match
+            // The round cannot advance until I move, so status checking is redundant for round progression.
+            if (_matchStatus.value == "active" && !_isSubmitting.value) {
+                val myCurrentAnswers = if (_isPlayer1.value) _myAnswers.value else _opponentAnswers.value // Wait, logic check
+                // Let's use the local state which is more reliable
+                val myAnswersList = _myAnswers.value
+                val hasIAnswered = myAnswersList.any { it.round == _currentRound.value }
+                
+                if (!hasIAnswered && _currentRound.value < _totalRounds.value) {
+                    // It's my turn, I haven't answered yet. 
+                    // CRITICAL: Stop polling now to avoid "flickering" state where an old status
+                    // from the server (saying I haven't answered) clobbers my local "submitting" UI.
+                    return@launch 
+                }
+            }
+            
+            println("🔍 Polling Match Status: MatchId=$matchId, UserId=${_myPlayerId.value}")
 
             try {
                 val response = OnlineMultiplayerAPI.getMatchStatus(
@@ -297,7 +319,7 @@ class OnlineMultiplayerViewModel(
                 
                 // Only log if error is different or cooldown has passed
                 if (errorMsg != lastError || (currentTime - lastErrorTime) > ERROR_COOLDOWN_MS) {
-                    println("❌ ERROR checking match status: $errorMsg")
+                    // println("❌ ERROR checking match status: $errorMsg") // Silencing noisy network errors
                     lastError = errorMsg
                     lastErrorTime = currentTime
                 }
@@ -345,6 +367,13 @@ class OnlineMultiplayerViewModel(
             _questions.value = response.questions
         }
 
+        // PERSISTENCE: If we are currently "submitting", don't let old server answers 
+        // (which might be empty if the server hasn't processed our post yet) clear our local state.
+        if (_isSubmitting.value) {
+            println("⏳ Local submission in progress... skipping answer state update to prevent reset.")
+            return
+        }
+
         // Continue polling if match is active
         if (response.status == "active") {
             startPollingStatus()
@@ -360,6 +389,10 @@ class OnlineMultiplayerViewModel(
              }
         }
 
+        // Update IDs and Names for both players
+        _player1Id.value = response.player1Id
+        response.player1Name?.let { _player1Name.value = it }
+        
         response.player2Id?.let { _player2Id.value = it }
         response.player2Name?.let { _player2Name.value = it }
 
@@ -452,6 +485,8 @@ class OnlineMultiplayerViewModel(
             try {
                 val submittedRound = _currentRound.value
                 val remainingTime = _timeRemaining.value
+                
+                println("📤 Submitting Answer: Match=$matchId, User=${_myPlayerId.value}, Round=$submittedRound, Answer='$answer'")
                 
                 val response = OnlineMultiplayerAPI.submitAnswer(
                     userId = _myPlayerId.value,
