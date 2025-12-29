@@ -38,12 +38,17 @@ class SoloQuizSummaryViewModel(application: Application) : AndroidViewModel(appl
                 
                 val finalUserId = tokenManager.getUserId() ?: userId
 
+                // Capitalize difficulty to match backend expectations (Easy, Medium, Hard)
+                val capitalizedDifficulty = difficulty.replaceFirstChar { 
+                    if (it.isLowerCase()) it.titlecase() else it.toString() 
+                }
+
                 val dto = CreateScoreDto(
                     userId = finalUserId,
                     username = "Player",
                     gameMode = "solo-quiz",
                     totalScore = score,
-                    difficulty = difficulty,
+                    difficulty = capitalizedDifficulty,
                     baseScore = score,
                     difficultyMultiplier = 1.0,
                     timeBonus = 0,
@@ -55,8 +60,14 @@ class SoloQuizSummaryViewModel(application: Application) : AndroidViewModel(appl
                 val response = service.submitScore(token, dto)
 
                 if (response != null) {
-                    println("✅ SCORE SAVED BETTER: Response ID ${response.id}")
+                    println("✅ SCORE SAVED: Response ID ${response.id}")
                     gamificationResult = response.gamification
+                    
+                    if (gamificationResult != null) {
+                        println("🎮 GAMIFICATION RECEIVED: XP=${gamificationResult?.xpGained}, Level=${gamificationResult?.currentLevel}")
+                    } else {
+                        println("⚠️ No gamification data in response")
+                    }
                 } else {
                     println("❌ FAILED TO SAVE SCORE")
                 }

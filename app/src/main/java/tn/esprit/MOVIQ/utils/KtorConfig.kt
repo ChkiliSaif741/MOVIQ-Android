@@ -25,7 +25,7 @@ import com.google.gson.stream.JsonWriter
 import io.ktor.client.plugins.HttpResponseValidator
 
 object KtorConfig {
-    const val BASE_URL = "http://192.168.1.17:3000"
+    const val BASE_URL = "http://172.18.0.204:3000"
     var tokenManager: TokenManager? = null
 
     fun initialize(context: Context) {
@@ -226,7 +226,7 @@ object KtorConfig {
             // Add base URL to all requests
             url {
                 protocol = URLProtocol.HTTP
-                host = "192.168.1.17"
+                host = "172.18.0.204"
                 port = 3000
             }
         }

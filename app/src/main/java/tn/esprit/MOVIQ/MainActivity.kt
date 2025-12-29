@@ -1133,8 +1133,8 @@ class MainActivity : ComponentActivity() {
                                 showAnimatedBack = false
 
                                 SoloDifficultyScreen(
-                                    onDifficultySelected = { diff ->
-                                        navController.navigate("soloQuiz/$diff")
+                                    onDifficultySelected = { diff, cat, amount ->
+                                        navController.navigate("soloQuiz/$diff/$cat/$amount")
                                     },
                                     onBack = { navController.popBackStack() }
                                 )
@@ -1142,33 +1142,48 @@ class MainActivity : ComponentActivity() {
 
                             // 🎯 SOLO QUIZ
                             composable(
-                                route = "soloQuiz/{difficulty}",
-                                arguments = listOf(navArgument("difficulty") { type = NavType.StringType })
+                                route = "soloQuiz/{difficulty}/{category}/{amount}",
+                                arguments = listOf(
+                                    navArgument("difficulty") { type = NavType.StringType },
+                                    navArgument("category") { type = NavType.StringType },
+                                    navArgument("amount") { type = NavType.IntType }
+                                )
                             ) { entry ->
                                 showBottomBar = false
                                 showTopBar = false
                                 showAnimatedBack = false
 
                                 val difficulty = entry.arguments?.getString("difficulty") ?: "easy"
+                                val category = entry.arguments?.getString("category") ?: "All Genres"
+                                val amount = entry.arguments?.getInt("amount") ?: 10
 
                                 SoloQuizScreen(
                                     difficulty = difficulty,
-                                    onQuit = { navController.popBackStack("Games", false) },
+                                    category = category,
+                                    amount = amount,
+                                    onQuit = { 
+                                        navController.navigate("difficulty") {
+                                            popUpTo("difficulty") { inclusive = true }
+                                        }
+                                    },
                                     onFinished = { score, correct, total, time ->
-                                        navController.navigate("summary/$score/$correct/$total/$time/$difficulty")
+                                        // Pass all context to summary
+                                        navController.navigate("summary/$score/$correct/$total/$time/$difficulty/$category/$amount")
                                     }
                                 )
                             }
 
                             // 🧾 SOLO SUMMARY
                             composable(
-                                route = "summary/{score}/{correct}/{total}/{time}/{difficulty}",
+                                route = "summary/{score}/{correct}/{total}/{time}/{difficulty}/{category}/{amount}",
                                 arguments = listOf(
                                     navArgument("score") { type = NavType.IntType },
                                     navArgument("correct") { type = NavType.IntType },
                                     navArgument("total") { type = NavType.IntType },
                                     navArgument("time") { type = NavType.IntType },
-                                    navArgument("difficulty") { type = NavType.StringType }
+                                    navArgument("difficulty") { type = NavType.StringType },
+                                    navArgument("category") { type = NavType.StringType },
+                                    navArgument("amount") { type = NavType.IntType }
                                 )
                             ) { entry ->
                                 showBottomBar = false
@@ -1180,6 +1195,8 @@ class MainActivity : ComponentActivity() {
                                 val total = entry.arguments?.getInt("total") ?: 10
                                 val time = entry.arguments?.getInt("time") ?: 0
                                 val difficulty = entry.arguments?.getString("difficulty") ?: "easy"
+                                val category = entry.arguments?.getString("category") ?: "All Genres"
+                                val amount = entry.arguments?.getInt("amount") ?: 10
 
                                 SoloQuizSummaryScreen(
                                     score = score,
@@ -1187,14 +1204,17 @@ class MainActivity : ComponentActivity() {
                                     totalQuestions = total,
                                     timeSpentSeconds = time,
                                     difficulty = difficulty,
-                                    userId = "TEMP_USER",
+                                    category = category,
+                                    amount = amount,
+                                    userId = appViewModel.userProfile?.id ?: "guest",
                                     onRetry = {
-                                        navController.navigate("soloQuiz/$difficulty") {
-                                            popUpTo("soloQuiz/{difficulty}") { inclusive = true }
+                                        // Pass back ALL parameters to restart the same quiz
+                                        navController.navigate("soloQuiz/$difficulty/$category/$amount") {
+                                            popUpTo("soloQuiz/{difficulty}/{category}/{amount}") { inclusive = true }
                                         }
                                     },
                                     onBackToGames = {
-                                        navController.popBackStack("Games", false)
+                                        navController.popBackStack("mini_games", false)
                                     }
                                 )
                             }
