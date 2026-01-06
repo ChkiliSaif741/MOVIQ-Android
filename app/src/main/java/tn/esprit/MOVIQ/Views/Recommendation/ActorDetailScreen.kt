@@ -47,6 +47,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.platform.LocalContext
 import tn.esprit.MOVIQ.utils.FollowedActorsManager
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.max
@@ -105,20 +107,8 @@ fun ActorDetailScreen(
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        // Background gradient with animation
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color(android.graphics.Color.parseColor("#${actor.backgroundColor}")).copy(alpha = 0.15f),
-                            Color.Black.copy(alpha = 0.8f),
-                            Color.Black
-                        )
-                    )
-                )
-        )
+        // Aurora Background
+        AuroraBackground()
         
         if (isLoading) {
             LoadingScreen()
@@ -158,8 +148,7 @@ private fun UltraAttractiveActorProfile(
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = 80.dp),
+                .fillMaxSize(),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             // Hero Header Section
@@ -986,9 +975,11 @@ private fun ErrorScreen(
         
         Spacer(modifier = Modifier.height(16.dp))
         
-        Button(onClick = onRetry) {
-            Text("Retry")
-        }
+        NebulaButton(
+            text = "Retry",
+            onClick = onRetry,
+            modifier = Modifier.width(200.dp)
+        )
     }
 }
 
@@ -1103,32 +1094,18 @@ private fun ActionButtonsSection(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Share Button
-        Button(
+        NebulaButton(
+            text = "Share",
             onClick = { 
                 shareActorProfile(context, actor, details)
             },
             modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color.White.copy(alpha = 0.15f)
-            )
-        ) {
-            Icon(
-                imageVector = Icons.Default.Share,
-                contentDescription = "Share",
-                tint = Color.White,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "Share",
-                color = Color.White,
-                fontWeight = FontWeight.Medium
-            )
-        }
+            icon = Icons.Default.Share
+        )
         
         // Follow Button
-        Button(
+        NebulaButton(
+            text = if (isFollowing) "Following" else "Follow",
             onClick = { 
                 isFollowing = !isFollowing
                 if (isFollowing) {
@@ -1138,27 +1115,8 @@ private fun ActionButtonsSection(
                 }
             },
             modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (isFollowing) 
-                    Color(0xFF4DABF7) 
-                else 
-                    Color.White.copy(alpha = 0.15f)
-            )
-        ) {
-            Icon(
-                imageVector = if (isFollowing) Icons.Default.Person else Icons.Default.PersonAdd,
-                contentDescription = "Follow",
-                tint = Color.White,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = if (isFollowing) "Following" else "Follow",
-                color = Color.White,
-                fontWeight = FontWeight.Medium
-            )
-        }
+            // Use different colors/style based on state if supported, otherwise standard premium look
+        )
     }
 }
 

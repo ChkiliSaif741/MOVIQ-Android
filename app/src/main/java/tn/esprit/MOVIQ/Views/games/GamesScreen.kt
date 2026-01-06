@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import tn.esprit.MOVIQ.ModelViews.games.GamesViewModel
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 
 @Composable
 fun FloatingRankingButton(onClick: () -> Unit) {
@@ -67,7 +68,10 @@ fun GamesScreen(
     viewModel: GamesViewModel = GamesViewModel(),
     onCategoryClick: (String) -> Unit = {}
 ) {
+    val categoryClickCallback = onCategoryClick // rename to avoid conflict if needed, or just use as is
+    
     Box(modifier = Modifier.fillMaxSize()) {
+        AuroraBackground()
 
         Column(
             modifier = Modifier

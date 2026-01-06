@@ -39,6 +39,8 @@ import kotlinx.coroutines.delay
 import tn.esprit.MOVIQ.Models.AudioAnalysisResult
 import tn.esprit.MOVIQ.ViewModel.CineEarUiState
 import tn.esprit.MOVIQ.ViewModel.CineEarViewModel
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,8 +64,8 @@ fun CineEarScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Animated Gradient Background
-        AnimatedGradientBackground()
+        // Aurora Background
+        AuroraBackground()
         
         Scaffold(
             topBar = {
@@ -126,60 +128,7 @@ fun CineEarScreen(
     }
 }
 
-// MARK: - Animated Gradient Background
-@Composable
-fun AnimatedGradientBackground() {
-    var gradientOffset by remember { mutableStateOf(0f) }
-    
-    LaunchedEffect(Unit) {
-        while (true) {
-            kotlinx.coroutines.delay(50)
-            gradientOffset = (gradientOffset + 2f) % 360f
-        }
-    }
-    
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFF1A1A2E),
-                        Color(0xFF16213E),
-                        Color(0xFF0F3460),
-                        Color(0xFF1A1A2E)
-                    ),
-                    center = androidx.compose.ui.geometry.Offset(
-                        x = 0.5f + 0.3f * cos(Math.toRadians(gradientOffset.toDouble())).toFloat(),
-                        y = 0.5f + 0.3f * sin(Math.toRadians(gradientOffset.toDouble())).toFloat()
-                    )
-                )
-            )
-    ) {
-        // Overlay gradient
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFF9C27B0).copy(alpha = 0.2f),
-                            Color(0xFF2196F3).copy(alpha = 0.15f),
-                            Color(0xFF9C27B0).copy(alpha = 0.2f)
-                        ),
-                        start = androidx.compose.ui.geometry.Offset(
-                            x = 0.5f + 0.5f * cos(Math.toRadians(gradientOffset.toDouble())).toFloat(),
-                            y = 0.5f + 0.5f * sin(Math.toRadians(gradientOffset.toDouble())).toFloat()
-                        ),
-                        end = androidx.compose.ui.geometry.Offset(
-                            x = 0.5f - 0.5f * cos(Math.toRadians(gradientOffset.toDouble())).toFloat(),
-                            y = 0.5f - 0.5f * sin(Math.toRadians(gradientOffset.toDouble())).toFloat()
-                        )
-                    )
-                )
-        )
-    }
-}
+
 
 // MARK: - Ultra Attractive Top Bar
 @OptIn(ExperimentalMaterial3Api::class)
@@ -272,9 +221,9 @@ fun ListeningView(
         // Title with gradient effect
         Text(
             text = when {
-                isAnalyzing -> "Analyse en cours..."
-                isRecording -> "Écoute..."
-                else -> "Touchez pour écouter"
+                isAnalyzing -> "Analyzing..."
+                isRecording -> "Listening..."
+                else -> "Tap to listen"
             },
             fontSize = 28.sp,
             fontWeight = FontWeight.SemiBold,
@@ -431,7 +380,7 @@ fun ListeningView(
                         .shadow(8.dp, shape = CircleShape, spotColor = Color(0xFF9C27B0).copy(alpha = 0.5f))
                 )
                 Text(
-                    "Analyse en cours...",
+                    "Analyzing...",
                     fontSize = 14.sp,
                     color = Color.White.copy(alpha = 0.7f)
                 )
@@ -588,7 +537,7 @@ fun AnalysisResultView(
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 Text(
-                    text = if (result.type == "unknown") "Mystère..." else (result.title ?: "Inconnu"),
+                    text = if (result.type == "unknown") "Mystery..." else (result.title ?: "Unknown"),
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
@@ -637,7 +586,7 @@ fun AnalysisResultView(
                 verticalArrangement = Arrangement.spacedBy(15.dp)
             ) {
                 Text(
-                    text = "Recommandations",
+                    text = "Recommendations",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
@@ -695,55 +644,11 @@ fun AnalysisResultView(
         }
         
         // Reset Button
-        Button(
+        NebulaButton(
+            text = "Listen Again",
             onClick = onReset,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .shadow(
-                    elevation = 15.dp,
-                    shape = RoundedCornerShape(16.dp),
-                    spotColor = Color(0xFF9C27B0).copy(alpha = 0.5f)
-                ),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent
-            ),
-            shape = RoundedCornerShape(16.dp),
-            contentPadding = PaddingValues(0.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(
-                                Color(0xFF9C27B0),
-                                Color(0xFF2196F3)
-                            )
-                        ),
-                        shape = RoundedCornerShape(16.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Mic,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(
-                        "Nouvelle Écoute",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
-            }
-        }
+            modifier = Modifier.fillMaxWidth()
+        )
         
         Spacer(modifier = Modifier.height(20.dp))
     }

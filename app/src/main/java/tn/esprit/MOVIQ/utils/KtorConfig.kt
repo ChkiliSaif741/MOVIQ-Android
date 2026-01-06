@@ -225,9 +225,9 @@ object KtorConfig {
             
             // Add base URL to all requests
             url {
-                protocol = URLProtocol.HTTP
-                host = "https://moviq-api.fly.dev"
-                port = 3000
+                protocol = URLProtocol.HTTPS
+                host = "moviq-api.fly.dev"
+                port = 443
             }
         }
     }

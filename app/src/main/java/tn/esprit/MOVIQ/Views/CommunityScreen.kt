@@ -19,36 +19,43 @@ import tn.esprit.MOVIQ.ui.theme.previewColor
 
 @Composable
 fun CommunityScreen(navController: NavController) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    Box(
+        modifier = Modifier.fillMaxSize()
     ) {
-        Icon(
-            imageVector = Icons.Default.People,
-            contentDescription = "Community",
-            modifier = Modifier.size(80.dp),
-            tint = PrimaryPurple
-        )
+        // Aurora Background
+        tn.esprit.MOVIQ.Views.Components.AuroraBackground()
         
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        Text(
-            text = "Community",
-            fontSize = 32.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White
-        )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        Text(
-            text = "Connect with other talents",
-            fontSize = 16.sp,
-            color = Color.White.copy(alpha = 0.8f)
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.People,
+                contentDescription = "Community",
+                modifier = Modifier.size(80.dp),
+                tint = PrimaryPurple
+            )
+            
+            Spacer(modifier = Modifier.height(24.dp))
+            
+            Text(
+                text = "Community",
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            Text(
+                text = "Connect with other talents",
+                fontSize = 16.sp,
+                color = Color.White.copy(alpha = 0.8f)
+            )
+        }
     }
 }
 

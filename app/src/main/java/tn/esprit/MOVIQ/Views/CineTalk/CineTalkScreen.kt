@@ -36,6 +36,8 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+
 @Composable
 fun CineTalkScreen(
     viewModel: CineTalkViewModel,
@@ -46,22 +48,26 @@ fun CineTalkScreen(
     val messages by viewModel.messages.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
 
-    if (selectedCharacter == null) {
-        CharacterSelectionScreen(
-            characters = characters,
-            isLoading = isLoading,
-            movieTitle = viewModel.movieTitle,
-            onSelectCharacter = { viewModel.selectCharacter(it) },
-            onBack = onNavigateBack
-        )
-    } else {
-        ChatScreen(
-            character = selectedCharacter!!,
-            messages = messages,
-            isLoading = isLoading,
-            onSendMessage = { viewModel.sendMessage(it) },
-            onBack = { viewModel.clearSelection() }
-        )
+    Box(modifier = Modifier.fillMaxSize()) {
+        AuroraBackground()
+        
+        if (selectedCharacter == null) {
+            CharacterSelectionScreen(
+                characters = characters,
+                isLoading = isLoading,
+                movieTitle = viewModel.movieTitle,
+                onSelectCharacter = { viewModel.selectCharacter(it) },
+                onBack = onNavigateBack
+            )
+        } else {
+            ChatScreen(
+                character = selectedCharacter!!,
+                messages = messages,
+                isLoading = isLoading,
+                onSendMessage = { viewModel.sendMessage(it) },
+                onBack = { viewModel.clearSelection() }
+            )
+        }
     }
 }
 
@@ -84,13 +90,13 @@ fun CharacterSelectionScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF141414),
+                    containerColor = Color.Transparent,
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White
                 )
             )
         },
-        containerColor = Color(0xFF141414)
+        containerColor = Color.Transparent
     ) { padding ->
         if (isLoading && characters.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -269,13 +275,13 @@ fun ChatScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF141414),
+                    containerColor = Color.Transparent,
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White
                 )
             )
         },
-        containerColor = Color(0xFF141414),
+        containerColor = Color.Transparent,
         bottomBar = {
             Column {
                 // Voice recording indicator with audio level
@@ -333,7 +339,7 @@ fun ChatScreen(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = if (voiceManager.audioLevel < 0.1f)
-                                        "Parlez plus fort" else "Microphone actif",
+                                        "Speak louder" else "Microphone active",
                                     color = Color.White.copy(alpha = 0.8f),
                                     fontSize = 12.sp
                                 )
@@ -345,7 +351,7 @@ fun ChatScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color(0xFF1F1F1F))
+                        .background(Color(0xFF1F1F1F).copy(alpha = 0.8f))
                         .padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {

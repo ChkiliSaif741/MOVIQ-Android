@@ -35,7 +35,7 @@ import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import tn.esprit.MOVIQ.ModelViews.Community.AiCharacterChatViewModel
 import tn.esprit.MOVIQ.Models.AiCharacterChatMessage
-import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 import tn.esprit.MOVIQ.utils.KtorConfig
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,6 +60,8 @@ fun AiCharacterChatScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        AuroraBackground()
+
 
         Scaffold(
             topBar = {

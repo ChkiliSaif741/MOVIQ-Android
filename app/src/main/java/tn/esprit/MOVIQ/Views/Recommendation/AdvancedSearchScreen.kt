@@ -40,6 +40,8 @@ import coil.compose.AsyncImage
 import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.Models.SearchSuggestion
 import tn.esprit.MOVIQ.ModelViews.Recommendation.AdvancedSearchViewModel
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 // Removed AnimatedBack import - using IconButton instead
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,15 +74,10 @@ fun AdvancedSearchScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF1a1a2e),
-                        Color(0xFF0f3460)
-                    )
-                )
-            )
+            .background(Color(0xFF1a1a2e))
     ) {
+        // Aurora Background
+        AuroraBackground()
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
@@ -1115,15 +1112,11 @@ fun FiltersBottomSheet(
                         Text("Reset")
                     }
                     
-                    Button(
+                    NebulaButton(
+                        text = "Apply",
                         onClick = onApply,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF6B4CE5)
-                        )
-                    ) {
-                        Text("Apply")
-                    }
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
             

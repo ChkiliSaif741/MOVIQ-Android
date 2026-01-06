@@ -32,6 +32,7 @@ import coil.request.ImageRequest
 import tn.esprit.MOVIQ.Models.*
 import tn.esprit.MOVIQ.ModelViews.Events.EventsViewModel
 import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,9 +88,11 @@ fun EventDetailScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(errorMessage!!, color = Color.White)
                     Spacer(modifier = Modifier.height(16.dp))
-                    Button(onClick = { viewModel.loadEventDetails(eventId) }) {
-                        Text("Retry")
-                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    NebulaButton(
+                        text = "Retry",
+                        onClick = { viewModel.loadEventDetails(eventId) }
+                    )
                 }
             }
         } else if (event != null) {

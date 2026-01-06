@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.sp
 import tn.esprit.MOVIQ.viewmodels.games.LocalMultiplayerViewModel
 import tn.esprit.MOVIQ.viewmodels.games.LocalAnswerResult
 import tn.esprit.MOVIQ.services.games.NineGuessQuestion
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @Composable
 fun LocalMultiplayerGameScreen(
@@ -38,18 +40,9 @@ fun LocalMultiplayerGameScreen(
 
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color(0xFF000000),
-                        Color(0xFF240027),
-                        Color(0xFF3A0067)
-                    )
-                )
-            )
+        modifier = Modifier.fillMaxSize()
     ) {
+        AuroraBackground()
         when {
             vm.isLoading -> LocalGameLoadingScreen()
             vm.showSummary -> {
@@ -257,30 +250,16 @@ private fun LocalMultiplayerGameContent(
                 else -> "Next Team"
             }
 
-            Button(
+            NebulaButton(
+                text = buttonLabel,
                 onClick = {
                     println("🚀 SUBMIT pressed by $groupName → ${vm.userAnswer}")
                     vm.submitAnswerAndNext()
                 },
                 enabled = !vm.isSubmitting && vm.userAnswer.isNotBlank(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFB86BFF)
-                )
-            ) {
-                if (vm.isSubmitting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = Color.White,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text(buttonLabel, color = Color.White, fontWeight = FontWeight.SemiBold)
-                }
-            }
+                isLoading = vm.isSubmitting,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
@@ -421,16 +400,11 @@ private fun LocalMultiplayerSummary(
 
         Spacer(Modifier.height(20.dp))
 
-        Button(
+        NebulaButton(
+            text = "Back to Games",
             onClick = onExit,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp),
-            shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB86BFF))
-        ) {
-            Text("Back to Games", color = Color.White, fontWeight = FontWeight.SemiBold)
-        }
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 

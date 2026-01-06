@@ -596,7 +596,7 @@ private fun EmojiGameSummary(
                     .padding(horizontal = 32.dp, vertical = 44.dp)
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    Text("$score XP", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("$score Point", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.height(12.dp))
                     Text("Correct: $correctCount / $totalRounds", color = Color.White.copy(0.7f), fontSize = 16.sp)
                     

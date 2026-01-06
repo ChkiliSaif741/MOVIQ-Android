@@ -28,25 +28,25 @@ import kotlin.math.roundToInt
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import tn.esprit.MOVIQ.Models.Movie
+import tn.esprit.MOVIQ.Models.QuickSuggestion
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
-import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @Composable
 fun SuggestionScreen(
     navController: NavController,
     viewModel: RecommendationViewModel
 ) {
-    var selectedMood by remember { mutableStateOf<String?>(null) }
     var selectedDuration by remember { mutableStateOf(120f) } // Default 2h in minutes
     
     val recommendations by viewModel.recommendations.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
+    val selectedMoods by viewModel.selectedMoods.collectAsState()
+    val currentSuggestion by viewModel.currentSuggestion.collectAsState()
     
     val suggestionHistory by viewModel.suggestionHistory.collectAsState()
-    
-    val moods = listOf("all", "happy", "sad", "thriller", "exciting", "drama")
-    val durations = listOf(60, 90, 120, 150, 180)
     
     // Show error message if any
     if (!errorMessage.isNullOrEmpty()) {
@@ -57,7 +57,6 @@ fun SuggestionScreen(
     
     // Load suggestion history on first load
     LaunchedEffect(Unit) {
-        // Load suggestion history only
         viewModel.getSuggestionHistory(4)
     }
     
@@ -65,10 +64,7 @@ fun SuggestionScreen(
     LaunchedEffect(recommendations) {
         if (recommendations.isNotEmpty()) {
             val movieId = recommendations[0].id
-            // Load similar movies
             viewModel.getSimilarMovies(movieId, 3)
-            
-            // Also reload suggestion history after new suggestion
             viewModel.getSuggestionHistory(4)
         }
     }
@@ -84,7 +80,8 @@ fun SuggestionScreen(
         modifier = Modifier.fillMaxSize()
     ) {
         // 🌈 Animated background
-        AnimatedBackground()
+        AuroraBackground()
+
         
         // Content
         Box(modifier = Modifier.fillMaxSize()) {
@@ -102,13 +99,13 @@ fun SuggestionScreen(
                 // Mood Selection
                 item {
                     MoodSelector(
-                        selectedMood = selectedMood,
-                        onMoodSelected = { selectedMood = it }
+                        selectedMoods = selectedMoods,
+                        onMoodToggle = { viewModel.toggleMood(it) }
                     )
                 }
                 
                 // Error message if no mood selected
-                if (selectedMood == null) {
+                if (selectedMoods.isEmpty()) {
                     item {
                         Box(
                             modifier = Modifier
@@ -130,7 +127,7 @@ fun SuggestionScreen(
                                     tint = Color(0xFFFF6B6B)
                                 )
                                 Text(
-                                    text = "Please select a mood to get a suggestion",
+                                    text = "Please select at least one mood",
                                     fontSize = 14.sp,
                                     color = Color(0xFFFF6B6B),
                                     fontWeight = FontWeight.Medium
@@ -150,43 +147,30 @@ fun SuggestionScreen(
                 
                 // Get Suggestion Button
                 item {
-                    Button(
+                    NebulaButton(
+                        text = "Get Suggestion",
                         onClick = {
                             viewModel.getQuickSuggestion(
-                                mood = selectedMood,
                                 availableTime = selectedDuration.toInt()
                             )
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp)
-                            .padding(horizontal = 20.dp)
-                            .clip(RoundedCornerShape(12.dp)),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF6B4CE5),
-                            disabledContainerColor = Color(0xFF6B4CE5).copy(alpha = 0.5f)
-                        ),
-                        enabled = !isLoading && selectedMood != null
-                    ) {
-                        if (isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                color = Color.White,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Text(
-                                text = "Get Suggestion",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                        }
-                    }
+                        enabled = !isLoading && selectedMoods.isNotEmpty(),
+                        isLoading = isLoading
+                    )
                 }
             
             // Suggestion Result - Top Suggestion For You
-            if (recommendations.isNotEmpty()) {
+            if (currentSuggestion != null) {
+                item {
+                    TopSuggestionForYou(
+                        movie = currentSuggestion!!.movie,
+                        reason = currentSuggestion!!.reason,
+                        matchPercentage = currentSuggestion!!.matchPercentage,
+                        navController = navController,
+                        httpClient = tn.esprit.MOVIQ.utils.KtorConfig.client
+                    )
+                }
+            } else if (recommendations.isNotEmpty()) {
                 item {
                     TopSuggestionForYou(
                         movie = recommendations[0],
@@ -271,8 +255,8 @@ private fun SuggestionHeader(navController: NavController) {
 
 @Composable
 private fun MoodSelector(
-    selectedMood: String?,
-    onMoodSelected: (String?) -> Unit
+    selectedMoods: Set<String>,
+    onMoodToggle: (String) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -288,11 +272,9 @@ private fun MoodSelector(
         )
         
         val moods = listOf(
-            "happy" to "Happy",
-            "sad" to "Sad",
-            "thriller" to "Thriller",
-            "exciting" to "Exciting",
-            "drama" to "Drama"
+            "Happy", "Sad", "Excited", "Bored", 
+            "Relaxed", "Stressed", "Angry", "Romantic", 
+            "Lonely", "Tired"
         )
         
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -301,13 +283,11 @@ private fun MoodSelector(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    row.forEach { (moodValue, moodLabel) ->
+                    row.forEach { moodLabel ->
                         MoodChip(
                             label = moodLabel,
-                            isSelected = selectedMood == moodValue,
-                            onClick = { 
-                                onMoodSelected(if (selectedMood == moodValue) null else moodValue)
-                            },
+                            isSelected = selectedMoods.contains(moodLabel),
+                            onClick = { onMoodToggle(moodLabel) },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -429,6 +409,8 @@ private fun formatDuration(minutes: Int): String {
 @Composable
 private fun TopSuggestionForYou(
     movie: Movie,
+    reason: String? = null,
+    matchPercentage: Int? = null,
     navController: NavController,
     httpClient: io.ktor.client.HttpClient = tn.esprit.MOVIQ.utils.KtorConfig.client
 ) {
@@ -450,6 +432,16 @@ private fun TopSuggestionForYou(
             color = Color.White,
             modifier = Modifier.padding(bottom = 16.dp)
         )
+        
+        // Reason Text (if available)
+        if (reason != null) {
+            Text(
+                text = reason,
+                fontSize = 14.sp,
+                color = Color.White.copy(alpha = 0.8f),
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+        }
         
         // Movie Poster
         Box(
@@ -557,19 +549,36 @@ private fun TopSuggestionForYou(
             
             Spacer(modifier = Modifier.weight(1f))
             
-            // Match percentage (placeholder)
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFF6B4CE5).copy(alpha = 0.3f))
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = "87% Match",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF6B4CE5)
-                )
+            // Match percentage
+            if (matchPercentage != null) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF6B4CE5).copy(alpha = 0.3f))
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = "$matchPercentage% Match",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF6B4CE5)
+                    )
+                }
+            } else {
+                 // Placeholder if no match percentage provided (legacy)
+                 Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF6B4CE5).copy(alpha = 0.3f))
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                     Text(
+                        text = "90% Match",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF6B4CE5)
+                    )
+                }
             }
         }
         

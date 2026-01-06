@@ -319,7 +319,7 @@ if (animationState >= AnimationState.EXPLODING) {
                     ) {
                         Icon(
                             imageVector = Icons.Default.BookmarkAdd,
-                            contentDescription = "Ajouté à la watchlist",
+                            contentDescription = "Added to watchlist",
                             tint = Color(0xFFFFC107),
                             modifier = Modifier.size(28.dp)
                         )

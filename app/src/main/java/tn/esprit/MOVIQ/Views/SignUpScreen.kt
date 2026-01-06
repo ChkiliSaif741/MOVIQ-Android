@@ -35,8 +35,11 @@ import tn.esprit.MOVIQ.ui.theme.LightPurple
 import tn.esprit.MOVIQ.ui.theme.Purple
 import tn.esprit.MOVIQ.ModelViews.isValidEmail
 import tn.esprit.MOVIQ.ModelViews.onCreateAccountClick
+
 import tn.esprit.MOVIQ.ui.theme.LocalAppDimens
 import tn.esprit.MOVIQ.ui.theme.previewColor
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -122,6 +125,7 @@ fun SignUpScreen(navController: NavHostController) {
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
+        AuroraBackground() // Unified background
 
         // SnackbarHost for displaying messages
         SnackbarHost(
@@ -390,7 +394,8 @@ fun SignUpScreen(navController: NavHostController) {
 
             Spacer(modifier = Modifier.height(dimens.medium1))
 
-            Button(
+            NebulaButton(
+                text = "Create account",
                 onClick = {
                     scope.launch {
                         isLoading = true
@@ -416,31 +421,10 @@ fun SignUpScreen(navController: NavHostController) {
                         }
                     }
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(dimens.buttonHeight),
+                modifier = Modifier, // no height modifier needed as NebulaButton handles it or we can pass it
                 enabled = isValid && !isLoading,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isValid && !isLoading) Purple else Color(0xFFC8A2FF),
-                    disabledContainerColor = Color(0xFFC8A2FF)
-                ),
-                shape = RoundedCornerShape(25.dp)
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = Color.White,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text(
-                        text = "Create account",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White
-                    )
-                }
-            }
+                isLoading = isLoading
+            )
 
             Spacer(modifier = Modifier.weight(1f))
 

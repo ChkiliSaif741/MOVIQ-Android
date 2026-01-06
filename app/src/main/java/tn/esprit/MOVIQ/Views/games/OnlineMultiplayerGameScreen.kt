@@ -20,6 +20,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tn.esprit.MOVIQ.ModelViews.games.OnlineMultiplayerViewModel
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @Composable
 fun OnlineMultiplayerGameScreen(
@@ -56,18 +58,9 @@ fun OnlineMultiplayerGameScreen(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color(0xFF000000),
-                        Color(0xFF240027),
-                        Color(0xFF3A0067)
-                    )
-                )
-            )
+        modifier = Modifier.fillMaxSize()
     ) {
+        AuroraBackground()
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -352,34 +345,13 @@ fun OnlineMultiplayerGameScreen(
                 }
 
                 // Submit Button
-                Button(
+                NebulaButton(
+                    text = "Submit Answer",
                     onClick = { viewModel.submitAnswer() },
                     enabled = userAnswer.isNotBlank() && !isSubmitting,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (userAnswer.isBlank() || isSubmitting) {
-                            Color.White.copy(alpha = 0.2f)
-                        } else {
-                            Color(0xFF40B8FF)
-                        }
-                    ),
-                    shape = RoundedCornerShape(18.dp)
-                ) {
-                    if (isSubmitting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = Color.White,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Text(
-                            text = "Submit Answer",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(vertical = 14.dp)
-                        )
-                    }
-                }
+                    isLoading = isSubmitting,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             Spacer(modifier = Modifier.weight(1f))

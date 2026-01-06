@@ -427,13 +427,17 @@ data class PersonSuggestion(
 @Serializable
 data class WatchProvider(
     @SerialName("provider_id")
+    @SerializedName("provider_id")
     val id: Int,
     @SerialName("provider_name")
+    @SerializedName("provider_name")
     val name: String,
     @SerialName("logo_path")
+    @SerializedName("logo_path")
     val logoPath: String? = null,
     val link: String? = null,
     @SerialName("display_priority")
+    @SerializedName("display_priority")
     val displayPriority: Int? = null,
     val price: String? = null,
     val currency: String? = null,

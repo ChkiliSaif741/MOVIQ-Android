@@ -42,18 +42,22 @@ import androidx.compose.material.icons.filled.PlayCircle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.Views.Components.UltraAttractiveCard
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 import kotlin.random.Random
 
 @Composable
 fun CommunityHubView(navController: NavController) {
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        AuroraBackground()
+        
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp)
+        ) {
         // Header
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -254,6 +258,7 @@ fun CommunityHubView(navController: NavController) {
         }
 
         Spacer(modifier = Modifier.height(48.dp))
+        }
     }
 
 }

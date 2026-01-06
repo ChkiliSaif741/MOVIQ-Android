@@ -78,6 +78,8 @@ import tn.esprit.MOVIQ.utils.ViewModelFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @Composable
 fun MovieRouletteScreen(
@@ -234,18 +236,8 @@ fun MovieRouletteScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        Color(0xFF05040A),
-                        Color(0xFF090013),
-                        Color(0xFF14021E)
-                    ),
-                    start = Offset.Zero,
-                    end = Offset(bgShift, bgShift)
-                )
-            )
     ) {
+        AuroraBackground()
         // Spotlight effect (Radial Gradient) pour matcher iOS
         Box(
             modifier = Modifier
@@ -697,7 +689,7 @@ private fun AILoadingAnimation(
                 
                 // Message principal
                 Text(
-                    text = "IA en train d'analyser\nvotre profil",
+                    text = "AI analyzing\nyour profile",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
@@ -707,7 +699,7 @@ private fun AILoadingAnimation(
                 
                 // Sous-message
                 Text(
-                    text = "Recherche du film parfait...",
+                    text = "Searching for the perfect movie...",
                     fontSize = 16.sp,
                     color = Color.White.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center
@@ -760,14 +752,14 @@ private fun LoadingState() {
             modifier = Modifier.size(38.dp)
         )
         Text(
-            text = "MOVIQ analyse les films pour vous...",
+            text = "MOVIQ is analyzing movies for you...",
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             color = Color.White,
             textAlign = TextAlign.Center
         )
         Text(
-            text = "Vos préférences, votre humeur et vos tendances récentes sont prises en compte.",
+            text = "Your preferences, mood, and recent trends are taken into account.",
             fontSize = 12.sp,
             color = Color.White.copy(alpha = 0.7f),
             textAlign = TextAlign.Center,
@@ -816,7 +808,7 @@ private fun EmptyStateCard(
         }
 
         Text(
-            text = errorMessage ?: "Aucun film disponible pour le moment",
+            text = errorMessage ?: "No movies available at the moment",
             color = Color.White,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
@@ -824,7 +816,7 @@ private fun EmptyStateCard(
         )
 
         Text(
-            text = "MOVIQ n’a plus de suggestions basées sur vos filtres actuels. Essayez plus tard ou modifiez vos critères.",
+            text = "MOVIQ has no more suggestions based on your current filters. Try again later or modify your criteria.",
             color = Color.White.copy(alpha = 0.75f),
             fontSize = 13.sp,
             textAlign = TextAlign.Center,
@@ -833,26 +825,13 @@ private fun EmptyStateCard(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Button(
+        NebulaButton(
+            text = "Go Back",
             onClick = onNavigateBack,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF6B4CE5)
-            ),
-            shape = RoundedCornerShape(16.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 4.dp)
-        ) {
-            Text(
-                "Revenir",
-                color = Color.White,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(
-                    vertical = 8.dp
-                )
-            )
-        }
+        )
     }
 }
 
@@ -864,9 +843,9 @@ fun AIHeaderRibbon(
     hasInsights: Boolean
 ) {
     val label = when {
-        hasInsights && totalSwipes >= 20 -> "Profil cinéphile personnalisé activé"
-        totalSwipes >= 5 -> "MOVIQ apprend votre style de films"
-        else -> "Commencez à swiper pour entraîner MOVIQ"
+        hasInsights && totalSwipes >= 20 -> "Personalized cinephile profile activated"
+        totalSwipes >= 5 -> "MOVIQ is learning your movie style"
+        else -> "Start swiping to train MOVIQ"
     }
 
     Row(
@@ -913,7 +892,7 @@ fun AIHeaderRibbon(
             }
             Column {
                 Text(
-                    text = "MOVIQ · Assistant cinéma IA",
+                    text = "MOVIQ · AI Cinema Assistant",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White
@@ -967,13 +946,13 @@ fun ProgressBarView(
         ) {
             Column {
             Text(
-                    text = "Profil cinéma en construction",
+                    text = "Cinema profile under construction",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White.copy(alpha = 0.95f)
                 )
                 Text(
-                    text = "Plus vous swypez, plus les recommandations s’affinent.",
+                    text = "The more you swipe, the more recommendations refine.",
                     fontSize = 9.sp,
                 fontWeight = FontWeight.Medium,
                     color = Color.White.copy(alpha = 0.7f)
@@ -1178,7 +1157,7 @@ private fun SwipeBadgeOverlay(isLike: Boolean) {
                 .shadow(12.dp, RoundedCornerShape(18.dp))
         ) {
             Text(
-                text = if (isLike) "J'AIME ❤️" else "PAS POUR MOI 👎",
+                text = if (isLike) "LIKE ❤️" else "NOPE 👎",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Color.White,
@@ -1391,7 +1370,7 @@ fun MovieCard(
                                 }
                         )
                         Text(
-                            text = "(toucher pour révéler le titre)",
+                            text = "(tap to reveal title)",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Medium,
                             color = Color.White.copy(alpha = 0.7f)
@@ -1459,7 +1438,7 @@ fun MovieCard(
                 }
 
                 Text(
-                    text = "Sélection affinée en temps réel par MOVIQ.",
+                    text = "Selection refined in real-time by MOVIQ.",
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium,
                     color = Color.White.copy(alpha = 0.6f),

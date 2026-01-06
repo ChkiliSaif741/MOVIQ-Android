@@ -110,7 +110,7 @@ fun AiCreateCharacterScreen(
 
             if (viewModel.errorMessage != null) {
                 Text(
-                    text = viewModel.errorMessage ?: "",
+                    text = "Something Went Wrong...",
                     color = Color(0xFFFF6B6B),
                     fontSize = 13.sp
                 )

@@ -39,6 +39,7 @@ import tn.esprit.MOVIQ.Models.Community.MovieSearchResult
 import tn.esprit.MOVIQ.Models.Community.Post
 import tn.esprit.MOVIQ.ModelViews.Community.CreatePostViewModel
 import tn.esprit.MOVIQ.ui.theme.MoviqColors
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,18 +78,14 @@ fun CreatePostView(
         tonalElevation = 0.dp,
         modifier = Modifier.fillMaxHeight(0.95f)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            MoviqColors.BackgroundStart,
-                            MoviqColors.BackgroundEnd
-                        )
-                    )
-                )
+        Box(
+            modifier = Modifier.fillMaxSize()
         ) {
+            AuroraBackground()
+
+            Column(
+                modifier = Modifier.fillMaxSize()
+            ) {
             TopBar(
                 onDismiss = onDismiss,
                 onPost = {
@@ -171,6 +168,7 @@ fun CreatePostView(
                     Spacer(modifier = Modifier.height(32.dp))
                 }
             }
+        }
         }
     }
 }
