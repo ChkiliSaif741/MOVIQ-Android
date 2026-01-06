@@ -93,7 +93,7 @@ data class NormalizedTextItem(
         const val MIN_SCALE = 0.33f     // Allows ~16sp minimum
         const val MAX_SCALE = 2.5f      // Allows ~120sp maximum
     }
-    
+
     val effectiveFontSize: Float get() = BASE_FONT_SIZE * scale
 }
 
@@ -130,9 +130,9 @@ val NormalizedTextItemSaver = Saver<NormalizedTextItem, Map<String, Any>>(
 // Helper to calculate image rectangle based on aspect ratio
 fun computeImageRect(canvasSize: IntSize, imageAspect: Float): Rect {
     if (canvasSize.width <= 0 || canvasSize.height <= 0) return Rect.Zero
-    
+
     val canvasAspect = canvasSize.width.toFloat() / canvasSize.height.toFloat()
-    
+
     return if (imageAspect > canvasAspect) {
         // Image wider than canvas - fit width, letterbox top/bottom
         val height = canvasSize.width / imageAspect
@@ -158,13 +158,13 @@ fun ManualMemeEditorScreen(
     val coroutineScope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val density = LocalDensity.current
-    
+
     // State - using rememberSaveable for rotation survival
     var textItems by rememberSaveable { mutableStateOf(listOf<NormalizedTextItem>()) }
     var selectedItemId by rememberSaveable { mutableStateOf<String?>(null) }
     var editingItemId by remember { mutableStateOf<String?>(null) }
     var isSaving by remember { mutableStateOf(false) }
-    
+
     // Canvas and image geometry
     // Canvas and image geometry
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
@@ -177,23 +177,23 @@ fun ManualMemeEditorScreen(
             imageRect = computeImageRect(canvasSize, imageAspectRatio)
         }
     }
-    
+
     // Colors
     val accentColor = Color(0xFF00FFFF)
     val backgroundColor = Color(0xFF0A0A0F)
     val surfaceColor = Color(0xFF1A1A1F)
-    
+
     // ========================================================================
     // COORDINATE CONVERSION HELPERS
     // ========================================================================
-    
+
     fun normalizedToPixel(nx: Float, ny: Float): Offset {
         return Offset(
             x = imageRect.left + nx * imageRect.width,
             y = imageRect.top + ny * imageRect.height
         )
     }
-    
+
     fun pixelToNormalized(px: Float, py: Float): Pair<Float, Float> {
         if (imageRect.width <= 0 || imageRect.height <= 0) return 0.5f to 0.5f
         return Pair(
@@ -201,13 +201,13 @@ fun ManualMemeEditorScreen(
             ((py - imageRect.top) / imageRect.height).coerceIn(0f, 1f)
         )
     }
-    
 
-    
+
+
     // ========================================================================
     // HELPER FUNCTIONS
     // ========================================================================
-    
+
     fun addTextItem() {
         val newItem = NormalizedTextItem(
             text = "TAP TO EDIT",
@@ -219,7 +219,7 @@ fun ManualMemeEditorScreen(
         selectedItemId = newItem.id
         editingItemId = null
     }
-    
+
     fun deleteSelectedItem() {
         selectedItemId?.let { id ->
             textItems = textItems.filter { it.id != id }
@@ -227,17 +227,17 @@ fun ManualMemeEditorScreen(
             editingItemId = null
         }
     }
-    
+
     fun updateItem(itemId: String, transform: (NormalizedTextItem) -> NormalizedTextItem) {
         textItems = textItems.map { if (it.id == itemId) transform(it) else it }
     }
-    
+
     fun deselectAll() {
         selectedItemId = null
         editingItemId = null
         focusManager.clearFocus()
     }
-    
+
     fun hitTest(pixelX: Float, pixelY: Float): NormalizedTextItem? {
         return textItems.lastOrNull { item ->
             val pos = normalizedToPixel(item.centerX, item.centerY)
@@ -246,15 +246,15 @@ fun ManualMemeEditorScreen(
             distance <= hitRadius
         }
     }
-    
+
     // ========================================================================
     // SAVE MEME - Frontend-Only Rendering
     // ========================================================================
-    
+
     fun saveMeme() {
         isSaving = true
         deselectAll()
-        
+
         coroutineScope.launch {
             try {
                 val loader = context.imageLoader
@@ -262,41 +262,41 @@ fun ManualMemeEditorScreen(
                     .data(templateUrl)
                     .allowHardware(false)
                     .build()
-                
+
                 val result = loader.execute(request)
                 val drawable = result.drawable ?: run {
                     isSaving = false
                     return@launch
                 }
-                
+
                 val originalWidth = drawable.intrinsicWidth
                 val originalHeight = drawable.intrinsicHeight
-                
+
                 // Target: 1080 width, preserve aspect ratio
                 val targetWidth = 1080
                 val targetHeight = (1080f * originalHeight / originalWidth).toInt()
-                
+
                 val bitmap = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
                 val canvas = AndroidCanvas(bitmap)
-                
+
                 // Draw background image
                 drawable.setBounds(0, 0, targetWidth, targetHeight)
                 drawable.draw(canvas)
-                
+
                 // Setup text paint (Impact style)
                 val textPaint = Paint().apply {
                     isAntiAlias = true
                     textAlign = Paint.Align.CENTER
                     typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
                 }
-                
+
                 val strokePaint = Paint().apply {
                     isAntiAlias = true
                     textAlign = Paint.Align.CENTER
                     typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
                     style = Paint.Style.STROKE
                 }
-                
+
                 // Draw all text items
                 textItems.forEach { item ->
                     val x = item.centerX * targetWidth
@@ -304,10 +304,10 @@ fun ManualMemeEditorScreen(
                     // Scale factor to match editor appearance
                     val scaleFactor = targetWidth.toFloat() / canvasSize.width.toFloat()
                     val fontSize = item.effectiveFontSize * scaleFactor * density.density
-                    
+
                     textPaint.textSize = fontSize
                     textPaint.color = item.color.toArgb()
-                    
+
                     strokePaint.textSize = fontSize
                     strokePaint.strokeWidth = fontSize / 12f
                     // Auto stroke color based on text color
@@ -316,22 +316,22 @@ fun ManualMemeEditorScreen(
                     } else {
                         android.graphics.Color.BLACK
                     }
-                    
+
                     canvas.save()
                     canvas.translate(x, y)
                     canvas.rotate(item.rotation)
-                    
+
                     // Draw stroke then fill - use 0f for y to center properly
                     // Use FontMetrics for better vertical centering
                     val fontMetrics = textPaint.fontMetrics
                     val yOffset = -(fontMetrics.descent + fontMetrics.ascent) / 2f
-                    
+
                     canvas.drawText(item.text, 0f, yOffset, strokePaint)
                     canvas.drawText(item.text, 0f, yOffset, textPaint)
-                    
+
                     canvas.restore()
                 }
-                
+
                 // Watermark
                 val watermarkPaint = Paint().apply {
                     isAntiAlias = true
@@ -349,13 +349,13 @@ fun ManualMemeEditorScreen(
                 }
                 canvas.drawText("@MOVIQ", targetWidth - 20f, targetHeight - 20f, watermarkStroke)
                 canvas.drawText("@MOVIQ", targetWidth - 20f, targetHeight - 20f, watermarkPaint)
-                
+
                 // Save to file
                 val file = File(context.cacheDir, "meme_${System.currentTimeMillis()}.png")
                 FileOutputStream(file).use { out ->
                     bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
                 }
-                
+
                 // Upload
                 viewModel.uploadManualMeme(
                     file = file,
@@ -376,11 +376,11 @@ fun ManualMemeEditorScreen(
             }
         }
     }
-    
+
     // ========================================================================
     // UI
     // ========================================================================
-    
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -394,7 +394,7 @@ fun ManualMemeEditorScreen(
                 isSaving = isSaving,
                 accentColor = accentColor
             )
-            
+
             // Canvas Area
             Box(
                 modifier = Modifier
@@ -441,11 +441,11 @@ fun ManualMemeEditorScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit
                 )
-                
+
                 // Text Items
                 textItems.forEach { item ->
                     val pixelPos = normalizedToPixel(item.centerX, item.centerY)
-                    
+
                     DraggableTextItem(
                         item = item,
                         pixelX = pixelPos.x,
@@ -474,9 +474,9 @@ fun ManualMemeEditorScreen(
                             updateItem(item.id) { it.copy(centerX = nx, centerY = ny) }
                         },
                         onScaleChange = { scaleDelta ->
-                            updateItem(item.id) { 
+                            updateItem(item.id) {
                                 it.copy(scale = (it.scale * scaleDelta).coerceIn(
-                                    NormalizedTextItem.MIN_SCALE, 
+                                    NormalizedTextItem.MIN_SCALE,
                                     NormalizedTextItem.MAX_SCALE
                                 ))
                             }
@@ -487,7 +487,7 @@ fun ManualMemeEditorScreen(
                         onDelete = { deleteSelectedItem() }
                     )
                 }
-                
+
                 // Floating Add Button
                 FloatingActionButton(
                     onClick = { addTextItem() },
@@ -500,7 +500,7 @@ fun ManualMemeEditorScreen(
                     Icon(Icons.Default.Add, "Add Text")
                 }
             }
-            
+
             // Bottom Toolbar
             if (selectedItemId != null) {
                 BottomToolbar(
@@ -517,11 +517,16 @@ fun ManualMemeEditorScreen(
                             updateItem(id) { it.copy(scale = scale) }
                         }
                     },
+                    onRotationChange = { rotation ->
+                        selectedItemId?.let { id ->
+                            updateItem(id) { it.copy(rotation = rotation) }
+                        }
+                    },
                     onDelete = { deleteSelectedItem() }
                 )
             }
         }
-        
+
         // Saving Overlay
         if (isSaving) {
             Box(
@@ -561,7 +566,7 @@ private fun TopBar(
         IconButton(onClick = onClose) {
             Icon(Icons.Default.Close, "Close", tint = Color.White)
         }
-        
+
         Button(
             onClick = onSave,
             enabled = !isSaving,
@@ -609,18 +614,18 @@ private fun DraggableTextItem(
 ) {
     val focusRequester = remember { FocusRequester() }
     val density = LocalDensity.current
-    
+
     // Track drag offset locally for smooth dragging
     var dragOffsetX by remember { mutableStateOf(0f) }
     var dragOffsetY by remember { mutableStateOf(0f) }
-    
+
     LaunchedEffect(isEditing) {
         if (isEditing) focusRequester.requestFocus()
     }
-    
+
     val fontSize = item.effectiveFontSize
     val strokeColor = if (item.color == Color.Black) Color.White else Color.Black
-    
+
     Box(
         modifier = Modifier
             .offset(
@@ -723,7 +728,7 @@ private fun DraggableTextItem(
                         )
                     }
             )
-            
+
             // Corner handles
             val handlePositions = listOf(
                 Alignment.TopStart to Offset(-20f, -20f),
@@ -751,7 +756,7 @@ private fun DraggableTextItem(
                         .border(2.dp, Color.White, CircleShape)
                 )
             }
-            
+
             // Delete button
             IconButton(
                 onClick = onDelete,
@@ -768,7 +773,7 @@ private fun DraggableTextItem(
                     modifier = Modifier.size(16.dp)
                 )
             }
-            
+
             // Size indicator
             Text(
                 text = "${item.effectiveFontSize.toInt()}sp",
@@ -781,7 +786,7 @@ private fun DraggableTextItem(
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             )
         }
-        
+
         // Text content
         Box(
             modifier = Modifier
@@ -853,6 +858,7 @@ private fun BottomToolbar(
     surfaceColor: Color,
     onColorChange: (Color) -> Unit,
     onScaleChange: (Float) -> Unit,
+    onRotationChange: (Float) -> Unit,
     onDelete: () -> Unit
 ) {
     val colors = listOf(
@@ -860,7 +866,7 @@ private fun BottomToolbar(
         Color.Red, Color.Green, Color.Blue,
         Color.Magenta, Color.Cyan, Color(0xFFFF6B00)
     )
-    
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -870,7 +876,7 @@ private fun BottomToolbar(
         if (selectedItem != null) {
             Text("Color", color = Color.Gray, fontSize = 12.sp)
             Spacer(modifier = Modifier.height(8.dp))
-            
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -890,9 +896,9 @@ private fun BottomToolbar(
                     )
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             // Size slider
             Text(
                 "Size: ${selectedItem.effectiveFontSize.toInt()}sp",
@@ -900,7 +906,7 @@ private fun BottomToolbar(
                 fontSize = 12.sp
             )
             Spacer(modifier = Modifier.height(8.dp))
-            
+
             Slider(
                 value = selectedItem.scale,
                 onValueChange = { onScaleChange(it) },
@@ -912,9 +918,31 @@ private fun BottomToolbar(
                     inactiveTrackColor = Color.Gray.copy(alpha = 0.3f)
                 )
             )
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
+            // Rotation slider
+            Text(
+                "Rotation: ${selectedItem.rotation.toInt()}°",
+                color = accentColor,
+                fontSize = 12.sp
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Slider(
+                value = selectedItem.rotation,
+                onValueChange = { onRotationChange(it) },
+                valueRange = -180f..180f,
+                steps = 36,
+                colors = SliderDefaults.colors(
+                    thumbColor = accentColor,
+                    activeTrackColor = accentColor,
+                    inactiveTrackColor = Color.Gray.copy(alpha = 0.3f)
+                )
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
             Button(
                 onClick = onDelete,
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935)),

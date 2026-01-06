@@ -3,11 +3,11 @@
   <component name="deploymentTargetSelector">
     <selectionStates>
       <SelectionState runConfigName="app">
-        <option name="selectionMode" value="DIALOG" />
-        <DropdownSelection timestamp="2025-12-25T16:45:23.057912700Z">
+        <option name="selectionMode" value="DROPDOWN" />
+        <DropdownSelection timestamp="2026-01-06T11:03:15.594073Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="PhysicalDevice" identifier="serial=RF8X20QF5MW" />
+              <DeviceId pluginId="LocalEmulator" identifier="path=/Users/chkilisaif/.android/avd/Pixel_7_Pro.avd" />
             </handle>
           </Target>
         </DropdownSelection>
@@ -15,12 +15,12 @@
           <targets>
             <Target type="DEFAULT_BOOT">
               <handle>
-                <DeviceId pluginId="PhysicalDevice" identifier="serial=R3CW20PX73E" />
+                <DeviceId pluginId="PhysicalDevice" identifier="serial=RF8X20QF5MW" />
               </handle>
             </Target>
             <Target type="DEFAULT_BOOT">
               <handle>
-                <DeviceId pluginId="PhysicalDevice" identifier="serial=RF8X20QF5MW" />
+                <DeviceId pluginId="LocalEmulator" identifier="path=/Users/chkilisaif/.android/avd/Pixel_7_Pro.avd" />
               </handle>
             </Target>
           </targets>

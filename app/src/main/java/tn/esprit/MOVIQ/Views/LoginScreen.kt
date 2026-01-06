@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -120,7 +121,8 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                 .fillMaxSize()
                 .padding(horizontal = dimens.medium2)
                 .padding(vertical = dimens.medium2)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.Center
         ) {
                 // Title Section
                 Text(
@@ -364,34 +366,6 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                         modifier = Modifier.weight(1f),
                         color = Color.Gray.copy(alpha = 0.3f),
                         thickness = 1.dp
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(dimens.small3))
-
-                // Sign in with Facebook
-                OutlinedButton(
-                    onClick = { signInWithFacebook() },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(dimens.buttonHeight),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = Color.White
-                    ),
-                    shape = RoundedCornerShape(25.dp),
-                    border = BorderStroke(1.dp, Color.Gray)
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.facebook),
-                        modifier = Modifier.size(22.dp),
-                        contentDescription = "facebook"
-                    )
-                    Spacer(modifier = Modifier.width(dimens.small1))
-                    Text(
-                        text = "Sign in with Facebook",
-                        color = Color.Black,
-                        fontSize = buttonFontSize,
-                        fontWeight = FontWeight.Medium
                     )
                 }
 
