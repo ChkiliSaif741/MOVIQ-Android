@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tn.esprit.MOVIQ.Models.games.MiniGameType
 import tn.esprit.MOVIQ.viewmodels.games.MiniGamesViewModel
-import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 
 @Composable
 fun MiniGamesScreen(
@@ -42,9 +41,9 @@ fun MiniGamesScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .background(Color.Transparent)
     ) {
-        AuroraBackground()
-        
+
         Column(
             modifier = Modifier
                 .fillMaxSize()

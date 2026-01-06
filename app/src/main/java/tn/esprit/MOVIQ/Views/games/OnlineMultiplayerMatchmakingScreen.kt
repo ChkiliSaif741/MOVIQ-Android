@@ -1,12 +1,7 @@
 package tn.esprit.MOVIQ.Views.games
 
 import androidx.compose.animation.*
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -114,7 +109,7 @@ fun OnlineMultiplayerMatchmakingScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.weight(0.4f))
 
             // Animation
             Crossfade(targetState = animIndex) { idx ->
@@ -129,51 +124,60 @@ fun OnlineMultiplayerMatchmakingScreen(
                 LottieAnimation(
                     composition = composition,
                     progress = { progress },
-                    modifier = Modifier.size(160.dp)
+                    modifier = Modifier.size(150.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.weight(0.4f))
 
             // Settings
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Rounds Selection
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Number of rounds",
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold
+                        color = Color.White.copy(0.9f),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
                     )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        viewModel.roundsOptions.forEach { r ->
+                        viewModel.roundsOptions.forEachIndexed { index, r ->
                             RoundChip(
                                 value = r,
                                 isSelected = selectedRounds == r,
                                 onClick = { viewModel.updateSelectedRounds(r) }
                             )
+                            if (index < viewModel.roundsOptions.size - 1) {
+                                Spacer(Modifier.width(12.dp))
+                            }
                         }
                     }
                 }
+
+                Spacer(Modifier.height(8.dp))
 
                 // Difficulty Selection
                 SwipeSelector(
                     title = "Difficulty",
                     options = viewModel.difficulties,
                     selectedOption = selectedDifficulty,
-                    onOptionChange = { option -> viewModel.updateSelectedDifficulty(option) }
+                    onOptionChange = { option: String -> viewModel.updateSelectedDifficulty(option) }
                 )
+
+                Spacer(Modifier.height(4.dp))
 
                 // Category Selection
                 SwipeSelector(
                     title = "Category",
                     options = viewModel.categories,
                     selectedOption = selectedCategory,
-                    onOptionChange = { option -> viewModel.updateSelectedCategory(option) }
+                    onOptionChange = { option: String -> viewModel.updateSelectedCategory(option) }
                 )
             }
 
@@ -436,7 +440,7 @@ fun PlayWithFriendsScreen(
 }
 
 @Composable
-fun RowScope.RoundChip(
+private fun RowScope.RoundChip(
     value: Int,
     isSelected: Boolean,
     onClick: () -> Unit
@@ -469,5 +473,123 @@ fun RowScope.RoundChip(
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(vertical = 8.dp)
         )
+    }
+}
+
+@Composable
+private fun SwipeSelector(
+    title: String,
+    options: List<String>,
+    selectedOption: String,
+    onOptionChange: (String) -> Unit
+) {
+    var index by remember(options) { mutableStateOf(options.indexOf(selectedOption).coerceAtLeast(0)) }
+    var dragOffset by remember { mutableStateOf(0f) }
+    val animatedOffset by animateDpAsState(
+        targetValue = dragOffset.dp,
+        animationSpec = tween(durationMillis = 300, easing = LinearEasing),
+        label = "SwipeAnimation"
+    )
+
+    // Arrow pulse
+    val arrowAlpha by rememberInfiniteTransition().animateFloat(
+        initialValue = 0.4f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(900, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        )
+    )
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = title,
+            color = Color.White.copy(alpha = 0.9f),
+            fontSize = 17.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+            text = "Swipe left or right",
+            color = Color.White.copy(alpha = 0.5f),
+            fontSize = 11.sp
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(58.dp)
+                .padding(horizontal = 20.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = 0.1f))
+                .pointerInput(options) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            if (dragOffset > 60) {
+                                if (index > 0) {
+                                    index--
+                                    onOptionChange(options[index])
+                                }
+                            } else if (dragOffset < -60) {
+                                if (index < options.lastIndex) {
+                                    index++
+                                    onOptionChange(options[index])
+                                }
+                            }
+                            dragOffset = 0f
+                        },
+                        onHorizontalDrag = { _, dragAmount ->
+                            dragOffset += dragAmount
+                            // Resistance at edges
+                            if ((index == 0 && dragOffset > 0) || (index == options.lastIndex && dragOffset < 0)) {
+                                dragOffset -= dragAmount * 0.7f
+                            }
+                        }
+                    )
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            // Animated arrows
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 15.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "◀",
+                    color = Color.White.copy(
+                        alpha = if (index > 0) arrowAlpha else 0.15f
+                    ),
+                    fontSize = 16.sp
+                )
+                Text(
+                    "▶",
+                    color = Color.White.copy(
+                        alpha = if (index < options.lastIndex) arrowAlpha else 0.15f
+                    ),
+                    fontSize = 16.sp
+                )
+            }
+
+            // Text with slide animation
+            Box(
+                modifier = Modifier.offset(x = animatedOffset),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = options[index],
+                    fontSize = 19.sp,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
     }
 }

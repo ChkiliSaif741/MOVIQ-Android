@@ -18,7 +18,6 @@ import java.util.UUID
 data class PlayerGroup(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
-    val members: MutableList<String>,
     val color: Color
 )
 
@@ -31,7 +30,6 @@ class LocalMultiplayerViewModel : ViewModel() {
         private set
 
     var groupError by mutableStateOf<String?>(null)
-    var currentEditingGroup by mutableStateOf<PlayerGroup?>(null) // For UI creating a new group
 
     // Predefined color palette for groups (matching iOS)
     private val colorPalette = listOf(
@@ -49,7 +47,7 @@ class LocalMultiplayerViewModel : ViewModel() {
         val trimmed = name.trim()
         
         if (trimmed.isEmpty()) {
-            groupError = "Group name cannot be empty"
+            groupError = "Team name cannot be empty"
             return false
         }
         
@@ -59,59 +57,15 @@ class LocalMultiplayerViewModel : ViewModel() {
         }
         
         if (groups.any { it.name.equals(trimmed, ignoreCase = true) }) {
-            groupError = "This group name already exists"
+            groupError = "This team name already exists"
             return false
         }
         
         val color = colorPalette[groups.size % colorPalette.size]
-        val newGroup = PlayerGroup(name = trimmed, members = mutableListOf(), color = color)
-        currentEditingGroup = newGroup
+        val newGroup = PlayerGroup(name = trimmed, color = color)
+        groups.add(newGroup)
         groupError = null
         return true
-    }
-    
-    fun addMemberToCurrentGroup(name: String) {
-        val group = currentEditingGroup ?: return
-        val trimmed = name.trim()
-        
-        if (trimmed.isEmpty()) {
-            groupError = "Member name cannot be empty"
-            return
-        }
-        
-        if (group.members.any { it.equals(trimmed, ignoreCase = true) }) {
-            groupError = "This member already exists in the group"
-            return
-        }
-        
-        if (group.members.size >= 4) {
-            groupError = "Maximum 4 members per group"
-            return
-        }
-        
-        // We need to create a new object to trigger recomposition if we were observing the list directly,
-        // but here we are modifying a property of a state object. 
-        // Better to update the list in place if possible, but for editing logic:
-        group.members.add(trimmed)
-        groupError = null
-    }
-    
-    fun finishEditingGroup() {
-        val group = currentEditingGroup ?: return
-        
-        if (group.members.isEmpty()) {
-            groupError = "Group must have at least 1 member"
-            return
-        }
-        
-        groups.add(group)
-        currentEditingGroup = null
-        groupError = null
-    }
-    
-    fun cancelEditingGroup() {
-        currentEditingGroup = null
-        groupError = null
     }
 
     fun removeGroup(group: PlayerGroup) {
@@ -120,13 +74,8 @@ class LocalMultiplayerViewModel : ViewModel() {
 
     fun clearGroups() {
         groups.clear()
-        currentEditingGroup = null
         groupError = null
     }
-    
-    // Helper to get raw players list if needed (for compatibility or simple lists)
-    val allPlayers: List<String>
-        get() = groups.flatMap { it.members }
 
     // ---------------------------------------------------------
     // 🧩 SETTINGS
@@ -186,7 +135,7 @@ class LocalMultiplayerViewModel : ViewModel() {
 
         println("🔥 VM → startLocalGame()")
         println("🔧 Settings: rounds=$selectedRounds, diff=$selectedDifficulty, cat=$selectedCategory")
-        println("👥 Groups: ${groups.joinToString { "${it.name} (${it.members.size})" }}")
+        println("👥 Teams: ${groups.joinToString { it.name }}")
 
         viewModelScope.launch {
             isLoading = true

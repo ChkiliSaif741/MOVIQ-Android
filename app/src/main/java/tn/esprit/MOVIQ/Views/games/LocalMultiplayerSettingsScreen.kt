@@ -33,17 +33,6 @@ fun LocalMultiplayerSettingsScreen(
     onBack: () -> Unit,
     onStartGame: () -> Unit
 ) {
-    // 🔥 Animation cycle (fire -> idea -> money)
-    val animations = listOf(R.raw.fire, R.raw.idea, R.raw.money)
-    var animIndex by remember { mutableStateOf(0) }
-    
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1600)
-            animIndex = (animIndex + 1) % animations.size
-        }
-    }
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -53,13 +42,13 @@ fun LocalMultiplayerSettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
             // HEADER
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
@@ -81,55 +70,65 @@ fun LocalMultiplayerSettingsScreen(
                 
                 Spacer(modifier = Modifier.weight(1f))
                 
-                // Balance
                 IconButton(onClick = {}, enabled = false) {
                      Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = Color.Transparent)
                 }
             }
             
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.weight(0.4f))
 
-            // ANIMATION CENTER
-            val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(animations[animIndex]))
+            // COMMUNITY ANIMATION (plays once)
+            val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.community))
+            val progress by animateLottieCompositionAsState(
+                composition = composition,
+                iterations = 1
+            )
             LottieAnimation(
                 composition = composition,
-                iterations = LottieConstants.IterateForever,
-                modifier = Modifier.size(160.dp)
+                progress = { progress },
+                modifier = Modifier.size(150.dp)
             )
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.weight(0.4f))
 
             // ROUNDS
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = "Number of rounds",
-                    color = Color.White,
-                    fontSize = 14.sp,
+                    color = Color.White.copy(0.9f),
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold
                 )
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    vm.roundsOptions.forEach { r ->
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    vm.roundsOptions.forEachIndexed { index, r ->
                         SettingRoundChip(
                             value = r,
                             isSelected = vm.selectedRounds == r,
                             onClick = { vm.selectedRounds = r }
                         )
+                        if (index < vm.roundsOptions.size - 1) {
+                            Spacer(Modifier.width(12.dp))
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.weight(0.6f))
             
             // DIFFICULTY (swipe)
             ServicesSwipeSelector(
                 title = "Difficulty",
                 options = vm.difficulties,
                 selectedOption = vm.selectedDifficulty,
-                onOptionChange = { option -> vm.selectedDifficulty = option }
+                onOptionChange = { option: String -> vm.selectedDifficulty = option }
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.weight(0.5f))
 
             // CATEGORY (swipe) - conditional based on game type
             if (vm.selectedGame == "Nine Guesses") {
@@ -137,14 +136,14 @@ fun LocalMultiplayerSettingsScreen(
                     title = "Category",
                     options = vm.nineGuessCategories,
                     selectedOption = vm.selectedNineGuessCategory,
-                    onOptionChange = { option -> vm.selectedNineGuessCategory = option }
+                    onOptionChange = { option: String -> vm.selectedNineGuessCategory = option }
                 )
             } else {
                 ServicesSwipeSelector(
                     title = "Category",
                     options = vm.categories,
                     selectedOption = vm.selectedCategory,
-                    onOptionChange = { option -> vm.selectedCategory = option }
+                    onOptionChange = { option: String -> vm.selectedCategory = option }
                 )
             }
 
@@ -155,7 +154,7 @@ fun LocalMultiplayerSettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 24.dp)
-                    .height(52.dp),
+                    .height(54.dp),
                 shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFFB86BFF)
@@ -164,7 +163,7 @@ fun LocalMultiplayerSettingsScreen(
                 Text(
                     text = "Start Game",
                     color = Color.White,
-                    fontSize = 16.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -180,25 +179,25 @@ private fun SettingRoundChip(
 ) {
     Box(
         modifier = Modifier
-            .defaultMinSize(minWidth = 44.dp, minHeight = 36.dp)
+            .defaultMinSize(minWidth = 50.dp, minHeight = 40.dp)
             .background(
-                if (isSelected) Color.White.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.05f),
+                if (isSelected) Color(0xFFB86BFF).copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f),
                 RoundedCornerShape(12.dp)
             )
             .border(
-                1.dp,
-                if (isSelected) Color.White else Color.White.copy(alpha = 0.3f),
+                1.5.dp,
+                if (isSelected) Color(0xFFB86BFF) else Color.White.copy(alpha = 0.3f),
                 RoundedCornerShape(12.dp)
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = "$value",
-            color = Color.White,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold
+            color = if (isSelected) Color.White else Color.White.copy(alpha = 0.8f),
+            fontSize = 15.sp,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
         )
     }
 }
@@ -210,10 +209,13 @@ private fun ServicesSwipeSelector(
     selectedOption: String,
     onOptionChange: (String) -> Unit
 ) {
-    var index by remember { mutableStateOf(options.indexOf(selectedOption)) }
-
-    // Slide animation offset
-    var slideOffset by remember { mutableStateOf(0f) }
+    var index by remember(options) { mutableStateOf(options.indexOf(selectedOption).coerceAtLeast(0)) }
+    var dragOffset by remember { mutableStateOf(0f) }
+    val animatedOffset by animateDpAsState(
+        targetValue = dragOffset.dp,
+        animationSpec = tween(durationMillis = 300, easing = LinearEasing),
+        label = "SwipeAnimation"
+    )
 
     // Arrow pulse
     val arrowAlpha by rememberInfiniteTransition().animateFloat(
@@ -229,7 +231,6 @@ private fun ServicesSwipeSelector(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth()
     ) {
-
         Text(
             text = title,
             color = Color.White.copy(alpha = 0.9f),
@@ -237,12 +238,12 @@ private fun ServicesSwipeSelector(
             fontWeight = FontWeight.SemiBold
         )
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
         Text(
             text = "Swipe left or right",
-            color = Color.White.copy(alpha = 0.55f),
-            fontSize = 12.sp
+            color = Color.White.copy(alpha = 0.5f),
+            fontSize = 11.sp
         )
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -251,45 +252,41 @@ private fun ServicesSwipeSelector(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(60.dp)
-                .padding(horizontal = 30.dp)
+                .padding(horizontal = 25.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White.copy(alpha = 0.12f))
-                .pointerInput(Unit) {
+                .background(Color.White.copy(alpha = 0.1f))
+                .pointerInput(options) {
                     detectHorizontalDragGestures(
                         onDragEnd = {
-                            // Reset slide offset after animation
-                            slideOffset = 0f
-                        }
-                    ) { _, dragAmount ->
-
-                        slideOffset = dragAmount / 4f   // smooth movement
-
-                        if (dragAmount < -75) {   // Swipe left
-                            if (index < options.lastIndex) {
-                                index++
-                                onOptionChange(options[index])
-                            } else {
-                                slideOffset = -20f  // bounce
+                            if (dragOffset > 60) {
+                                if (index > 0) {
+                                    index--
+                                    onOptionChange(options[index])
+                                }
+                            } else if (dragOffset < -60) {
+                                if (index < options.lastIndex) {
+                                    index++
+                                    onOptionChange(options[index])
+                                }
+                            }
+                            dragOffset = 0f
+                        },
+                        onHorizontalDrag = { _, dragAmount ->
+                            dragOffset += dragAmount
+                            // Resistance at edges
+                            if ((index == 0 && dragOffset > 0) || (index == options.lastIndex && dragOffset < 0)) {
+                                dragOffset -= dragAmount * 0.7f
                             }
                         }
-
-                        if (dragAmount > 75) {    // Swipe right
-                            if (index > 0) {
-                                index--
-                                onOptionChange(options[index])
-                            } else {
-                                slideOffset = 20f  // bounce
-                            }
-                        }
-                    }
+                    )
                 },
             contentAlignment = Alignment.Center
         ) {
-
             // Animated arrows
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
+                Modifier.fillMaxWidth().padding(horizontal = 15.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     "◀",
@@ -307,9 +304,9 @@ private fun ServicesSwipeSelector(
                 )
             }
 
-            // Slide animation
+            // Text with slide animation
             Box(
-                modifier = Modifier.offset(x = slideOffset.dp),
+                modifier = Modifier.offset(x = animatedOffset),
                 contentAlignment = Alignment.Center
             ) {
                 Text(

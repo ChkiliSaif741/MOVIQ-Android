@@ -1,9 +1,13 @@
-package tn.esprit.MOVIQ.Views.visual
+package tn.esprit.MOVIQ.Views.games
 
-import com.airbnb.lottie.compose.*
+import android.content.Context
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.ui.graphics.Brush
-
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,17 +17,21 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import tn.esprit.MOVIQ.ModelViews.visual.VisualQuizViewModel
-import tn.esprit.MOVIQ.Views.Components.AuroraBackground
-import tn.esprit.MOVIQ.Views.Components.NebulaButton
+import com.airbnb.lottie.compose.*
+import kotlinx.coroutines.delay
+import tn.esprit.MOVIQ.ModelViews.games.VisualQuizViewModel
 import tn.esprit.MOVIQ.R
+import tn.esprit.MOVIQ.Components.*
 
 @Composable
 fun MovieLoadingAnimation() {
@@ -39,301 +47,331 @@ fun MovieLoadingAnimation() {
         composition = composition,
         progress = { progress },
         modifier = Modifier
-            .size(250.dp)
+            .size(300.dp) // Large Panda as requested
             .padding(20.dp)
     )
 }
 
 @Composable
 fun VisualQuizScreen(
-    viewModel: VisualQuizViewModel = androidx.lifecycle.viewmodel.compose.viewModel(),
-    onQuit: () -> Unit = {}
+    viewModel: VisualQuizViewModel,
+    onQuit: () -> Unit
 ) {
+    val context = LocalContext.current
     val question = viewModel.currentQuestion
     val isLoading = viewModel.isLoading
     val errorMessage = viewModel.errorMessage
+    val totalRounds = viewModel.totalRounds
 
     var showExitDialog by remember { mutableStateOf(false) }
+    var showRedFlash by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { viewModel.loadQuestion() }
+    // Feedback effects & Automatic Transitions
+    LaunchedEffect(viewModel.showConfetti, viewModel.isAnswerSubmitted, viewModel.isCorrect) {
+        if (viewModel.showConfetti) {
+            try {
+                delay(1800) // Wait for confetti
+            } finally {
+                viewModel.clearFeedback()
+            }
+            viewModel.nextQuestion()
+        }
+        
+        if (viewModel.isAnswerSubmitted && viewModel.isCorrect == false) {
+            try {
+                showRedFlash = true
+                // Vibrate
+                val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vibrator.vibrate(VibrationEffect.createOneShot(500, VibrationEffect.DEFAULT_AMPLITUDE))
+                } else {
+                    vibrator.vibrate(500)
+                }
+                delay(1200) // Feedback delay
+            } finally {
+                showRedFlash = false
+            }
+            viewModel.nextQuestion()
+        }
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF000000), Color(0xFF1E003D), Color(0xFF350066))
+                )
+            )
     ) {
-        AuroraBackground()
-
+        // CONTENT
         Column(
-            Modifier
+            modifier = Modifier
                 .fillMaxSize()
-                .padding(20.dp)
+                .padding(horizontal = 22.dp)
         ) {
-
-            // TOP BAR
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Icon(
-                    Icons.Default.Close,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clickable { showExitDialog = true } // 🔥 Show confirmation dialog
+            
+            // HEADER (Premium Style)
+            if (!viewModel.isQuizFinished) {
+                VisualQuizHeader(
+                    onQuitClick = { showExitDialog = true },
+                    round = viewModel.questionIndex + 1,
+                    totalRounds = totalRounds,
+                    score = viewModel.score
                 )
 
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Visual Quiz", color = Color.White, fontWeight = FontWeight.Bold)
-                    Text("Question ${viewModel.questionIndex}/10", color = Color.White)
+                Spacer(Modifier.height(20.dp))
+
+                // TIMER BAR
+                val timerProgress = viewModel.timeRemaining.toFloat() / 30f
+                val timerColor = when {
+                    timerProgress > 0.6f -> Color(0xFF4CAF50) // Green
+                    timerProgress > 0.3f -> Color(0xFFFFC107) // Amber
+                    else -> Color(0xFFF44336) // Red
                 }
+                BELevelTimerBar(progress = timerProgress, color = timerColor)
 
-                Text(
-                    "Score: ${viewModel.score}",
-                    color = Color.White,
-                    modifier = Modifier
-                        .background(Color.White.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                )
+                Spacer(Modifier.height(24.dp))
             }
 
-            Spacer(Modifier.height(20.dp))
-
-            // FINISHED STATE
-            if (viewModel.isQuizFinished) {
-                VisualQuizSummary(
-                    score = viewModel.score,
-                    total = viewModel.maxQuestions,
-                    gamificationResult = viewModel.gamificationResult,
-                    onRestart = { viewModel.resetQuiz() },
-                    onQuit = onQuit
-                )
-                return@Column
-            }
-
-            // LOADING STATE
-            if (isLoading) {
-                Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    MovieLoadingAnimation()
+            // STATES
+            when {
+                viewModel.isQuizFinished -> {
+                    PremiumGameSummary(
+                        score = viewModel.score,
+                        total = totalRounds,
+                        gamificationResult = viewModel.gamificationResult,
+                        onRestart = { viewModel.resetQuiz() },
+                        onQuit = onQuit
+                    )
                 }
-                return@Column
-            }
-
-            // ERROR STATE
-            if (errorMessage != null) {
-                Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("😕", fontSize = 64.sp)
-                        Spacer(Modifier.height(16.dp))
-                        Text(
-                            text = errorMessage,
-                            color = Color.White,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 32.dp)
-                        )
-                        Spacer(Modifier.height(24.dp))
-                        Spacer(Modifier.height(24.dp))
-                        NebulaButton(
-                            text = "Try Again",
-                            onClick = { viewModel.retry() }
-                        )
+                isLoading -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        MovieLoadingAnimation()
                     }
                 }
-                return@Column
-            }
-
-            // SAFELY HANDLE NULL QUESTION
-            if (question == null) return@Column
-
-            AsyncImage(
-                model = question.imageUrl,
-                contentDescription = null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp)
-                    .clip(RoundedCornerShape(22.dp)),
-                contentScale = ContentScale.Crop
-            )
-
-            Spacer(Modifier.height(20.dp))
-
-            // ANSWER BUTTONS
-            question.options.forEach { option ->
-                AnswerButton(
-                    text = option,
-                    isSelected = viewModel.selectedAnswer == option,
-                    isCorrect = viewModel.isCorrect == true && option == question.correctTitle,
-                    isWrong = viewModel.selectedAnswer == option && viewModel.isCorrect == false,
-                ) {
-                    viewModel.selectAnswer(option)
+                errorMessage != null -> {
+                    VisualErrorState(message = errorMessage) { viewModel.loadQuestion() }
                 }
-                Spacer(Modifier.height(12.dp))
+                question != null -> {
+                    VisualQuizGameplayContent(viewModel = viewModel)
+                }
             }
-
-            Spacer(Modifier.height(20.dp))
-
-            NebulaButton(
-                text = "Next",
-                onClick = { viewModel.nextQuestion() }
-            )
         }
 
-        // 🔥 EXIT CONFIRMATION DIALOG
+        // OVERLAYS (Confetti / Flash)
+        if (viewModel.showConfetti) ConfettiOverlay()
+        if (showRedFlash) RedFlashOverlay()
+
+        // EXIT DIALOG
         if (showExitDialog) {
-            AlertDialog(
-                onDismissRequest = { showExitDialog = false },
-                title = { Text("Exit Quiz?") },
-                text = { Text("Are you sure you want to quit the visual quiz?") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        showExitDialog = false
-                        onQuit()
-                    }) {
-                        Text("Exit", color = Color.Red)
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showExitDialog = false }) {
-                        Text("Cancel")
-                    }
-                },
-                containerColor = Color(0xFF1A1A1A),
-                titleContentColor = Color.White,
-                textContentColor = Color.White
+            VisualExitDialog(
+                onDismiss = { showExitDialog = false },
+                onConfirm = {
+                    showExitDialog = false
+                    onQuit()
+                }
             )
         }
     }
 }
 
 @Composable
-fun AnswerButton(
-    text: String,
-    isSelected: Boolean,
-    isCorrect: Boolean,
-    isWrong: Boolean,
-    onClick: () -> Unit
-) {
-    val bg = when {
-        isCorrect -> Color(0xFF4CAF50)
-        isWrong -> Color(0xFFE53935)
-        isSelected -> Color.White.copy(alpha = 0.2f)
-        else -> Color.White.copy(alpha = 0.12f)
-    }
+fun VisualQuizHeader(onQuitClick: () -> Unit, round: Int, totalRounds: Int, score: Int) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        // Exit icon (Left)
+        Icon(
+            Icons.Default.Close,
+            contentDescription = "Exit",
+            tint = Color.White,
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .size(32.dp)
+                .clickable { onQuitClick() }
+        )
 
+        // Centered Round & Score Chips
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            VisualHeaderChip(text = "Round $round/$totalRounds", icon = "🎬", backgroundColor = Color.White.copy(0.1f))
+            VisualHeaderChip(text = "$score", icon = "Score", backgroundColor = Color.White.copy(0.12f))
+        }
+    }
+}
+
+@Composable
+fun VisualQuizGameplayContent(viewModel: VisualQuizViewModel) {
+    val question = viewModel.currentQuestion ?: return
+
+    Column(Modifier.fillMaxWidth()) {
+        AsyncImage(
+            model = question.imageUrl,
+            contentDescription = "Movie Scene",
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(240.dp)
+                .clip(RoundedCornerShape(26.dp))
+                .border(2.dp, Color.White.copy(0.1f), RoundedCornerShape(26.dp)),
+            contentScale = ContentScale.Crop
+        )
+
+        Spacer(Modifier.height(30.dp))
+
+        // OPTIONS
+        question.options.forEach { option ->
+            val isSelected = viewModel.selectedAnswer == option
+            val isAnswered = viewModel.isAnswerSubmitted
+            val isCorrectOption = option == question.correctTitle
+            
+            val bg = when {
+                isAnswered && isCorrectOption -> Color(0xFF4CAF50).copy(0.9f)
+                isAnswered && isSelected && !isCorrectOption -> Color(0xFFE53935).copy(0.9f)
+                isSelected -> Color.White.copy(alpha = 0.2f)
+                else -> Color.White.copy(alpha = 0.1f)
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 6.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(bg)
+                    .border(1.dp, Color.White.copy(0.05f), RoundedCornerShape(20.dp))
+                    .clickable(enabled = !isAnswered) { viewModel.selectAnswer(option) }
+                    .padding(20.dp)
+            ) {
+                Text(
+                    text = option,
+                    color = Color.White,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BELevelTimerBar(progress: Float, color: Color) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(bg)
-            .clickable { onClick() }
-            .padding(18.dp)
+            .height(24.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFF0F001A))
+            .border(1.5.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+            .padding(3.dp)
     ) {
-        Text(text, color = Color.White)
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(progress.coerceIn(0.01f, 1f))
+                .clip(RoundedCornerShape(9.dp))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(color.copy(alpha = 0.7f), color, color.copy(alpha = 0.85f))
+                    )
+                )
+        ) {
+            Box(Modifier.fillMaxWidth().height(5.dp).background(Color.White.copy(alpha = 0.25f)))
+        }
     }
 }
 
 @Composable
-fun VisualQuizSummary(
-    score: Int,
-    total: Int,
-    gamificationResult: tn.esprit.MOVIQ.Models.gamification.GamificationGameResult?,
-    onRestart: () -> Unit,
-    onQuit: () -> Unit
-) {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        // Trophy or Result Icon
-        Text(
-            text = if (score >= total / 2) "🏆" else "🍿",
-            fontSize = 80.sp
-        )
-        
-        Spacer(Modifier.height(24.dp))
-        
-        Text(
-            text = "Quiz Completed!",
-            color = Color.White,
-            fontSize = 32.sp,
-            fontWeight = FontWeight.Bold
-        )
+private fun RedFlashOverlay() {
+    Box(modifier = Modifier.fillMaxSize().background(
+        Brush.radialGradient(0.0f to Color.Transparent, 1.0f to Color.Red.copy(alpha = 0.25f))
+    ))
+}
 
-        Spacer(Modifier.height(16.dp))
-        
-        // Score Card
+@Composable
+private fun ConfettiOverlay() {
+    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.confetti))
+    val progress by animateLottieCompositionAsState(composition, iterations = LottieConstants.IterateForever)
+    Box(Modifier.fillMaxSize()) { LottieAnimation(composition, { progress }, modifier = Modifier.fillMaxSize()) }
+}
+
+
+@Composable
+fun VisualErrorState(message: String, onRetry: () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("😕", fontSize = 64.sp)
+            Spacer(Modifier.height(16.dp))
+            Text(text = message, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
+            Spacer(Modifier.height(24.dp))
+            Button(onClick = onRetry, colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(0.2f))) {
+                Text("Try Again", color = Color.White)
+            }
+        }
+    }
+}
+
+@Composable
+fun VisualExitDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(20.dp))
-                .background(Color.White.copy(alpha = 0.1f))
-                .padding(horizontal = 40.dp, vertical = 24.dp),
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF2E004F), Color(0xFF1A0033))
+                    )
+                )
+                .border(1.2.dp, Color.White.copy(0.1f), RoundedCornerShape(28.dp))
+                .padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "Your Score",
-                    color = Color.White.copy(alpha = 0.7f),
-                    fontSize = 16.sp
+                    "Exit Visual Quiz?",
+                    color = Color.White,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(12.dp))
                 Text(
-                    text = "$score / $total",
-                    color = Color(0xFFB86BFF),
-                    fontSize = 48.sp,
-                    fontWeight = FontWeight.Black
+                    "Your progress will not be saved. Are you sure you want to quit?",
+                    color = Color.White.copy(0.7f),
+                    fontSize = 15.sp,
+                    textAlign = TextAlign.Center
                 )
-                
-                // GAMIFICATION RESULTS (XP Text)
-                if (gamificationResult != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    tn.esprit.MOVIQ.Components.SimpleXpDisplay(xp = gamificationResult.xpGained)
-                } else {
-                     // Loading gamification...
-                     Spacer(modifier = Modifier.height(16.dp))
-                     CircularProgressIndicator(
-                         modifier = Modifier.size(24.dp),
-                         color = Color(0xFFB86BFF),
-                         strokeWidth = 2.dp
-                     )
+                Spacer(Modifier.height(24.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        border = ButtonDefaults.outlinedButtonBorder.copy(
+                            brush = SolidColor(Color.White.copy(0.2f))
+                        )
+                    ) {
+                        Text("Cancel", color = Color.White)
+                    }
+                    Button(
+                        onClick = onConfirm,
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935))
+                    ) {
+                        Text("Exit", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
-        
-        // RESULT POPUP
-        if (gamificationResult != null) {
-            var showRewardDialog by remember { mutableStateOf(true) }
-            
-            if (showRewardDialog) {
-                tn.esprit.MOVIQ.Components.GamificationRewardDialog(
-                    result = gamificationResult,
-                    onDismiss = { showRewardDialog = false }
-                )
-            }
-        }
-
-        Spacer(Modifier.height(48.dp))
-
-        // Buttons
-        NebulaButton(
-            text = "Play Again",
-            onClick = onRestart
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        Spacer(Modifier.height(16.dp))
-
-        NebulaButton(
-            text = "Back to Menu",
-            onClick = onQuit,
-            enabled = true // NebulaButton doesn't support custom colors easily, but it fits the theme
-        )
     }
 }

@@ -25,7 +25,7 @@ import com.google.gson.stream.JsonWriter
 import io.ktor.client.plugins.HttpResponseValidator
 
 object KtorConfig {
-    const val BASE_URL = "http://172.18.0.176:3000"
+    const val BASE_URL = "https://moviq-api.fly.dev"
     var tokenManager: TokenManager? = null
 
     fun initialize(context: Context) {
@@ -226,7 +226,7 @@ object KtorConfig {
             // Add base URL to all requests
             url {
                 protocol = URLProtocol.HTTP
-                host = "172.18.0.176"
+                host = "https://moviq-api.fly.dev"
                 port = 3000
             }
         }

@@ -31,20 +31,23 @@ open class SoloQuizViewModel : ViewModel() {
 
     // ⭐ SOLUTION 1: Use single API call with 10 questions from movies only
     // This avoids rate limiting by making just ONE request
-    fun loadQuestions(difficulty: String) {
+    fun loadQuestions(difficulty: String, category: String, amount: Int) {
         viewModelScope.launch(Dispatchers.IO) {
-            Log.d("QuizViewModel", "Starting to load questions with difficulty: $difficulty")
+            Log.d("QuizViewModel", "Starting to load questions with difficulty: $difficulty, category: $category, amount: $amount")
             try {
-                // Get 10 movie questions in ONE call (no rate limit issue)
+                // Map category name to OpenTDB ID
+                val categoryId = if (category.equals("Anime", ignoreCase = true)) 31 else 11
+                
+                // Get 'amount' questions in ONE call using the passed parameter
                 val movieUrl =
-                    "https://opentdb.com/api.php?amount=10&category=11&difficulty=$difficulty&type=multiple"
+                    "https://opentdb.com/api.php?amount=$amount&category=$categoryId&difficulty=$difficulty&type=multiple"
 
-                Log.d("QuizViewModel", "Fetching 10 movie questions...")
+                Log.d("QuizViewModel", "Fetching $amount questions for category $categoryId...")
                 val movieJson = fetchJson(movieUrl)
                 Log.d("QuizViewModel", "Movie JSON response received")
 
                 val movieQuestions = parseTrivia(movieJson)
-                Log.d("QuizViewModel", "Parsed ${movieQuestions.size} movie questions")
+                Log.d("QuizViewModel", "Parsed ${movieQuestions.size} questions")
 
                 val finalList = movieQuestions.shuffled()
 

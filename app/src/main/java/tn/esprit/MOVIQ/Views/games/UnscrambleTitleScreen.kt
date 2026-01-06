@@ -1,5 +1,6 @@
 package tn.esprit.MOVIQ.Views.games
 
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +13,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,12 +23,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.accompanist.flowlayout.FlowRow
+import com.google.accompanist.flowlayout.MainAxisAlignment
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.airbnb.lottie.compose.*
+import tn.esprit.MOVIQ.Components.*
 import tn.esprit.MOVIQ.ModelViews.games.UnscrambleTitleViewModel
 
 @Composable
@@ -38,15 +45,39 @@ fun UnscrambleTitleScreen(
         vm.loadQuestions()
     }
 
+    // State for visual feedback
+    var showRedFlash by remember { mutableStateOf(false) }
+    var showConfetti by remember { mutableStateOf(false) }
+    var showExitDialog by remember { mutableStateOf(false) }
+    
+    // Auto feedback triggers
+    LaunchedEffect(vm.feedbackMessage, vm.isCorrect) {
+        if (vm.feedbackMessage != null) {
+            if (vm.isCorrect) {
+                try {
+                    showConfetti = true
+                    kotlinx.coroutines.delay(2000)
+                } finally {
+                    showConfetti = false
+                }
+                vm.nextQuestion()
+            } else {
+                try {
+                    showRedFlash = true
+                    kotlinx.coroutines.delay(800)
+                } finally {
+                    showRedFlash = false
+                }
+            }
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF1A0028),
-                        Color(0xFF3C0061)
-                    )
+                    listOf(Color(0xFF000000), Color(0xFF1E003D), Color(0xFF350066))
                 )
             )
     ) {
@@ -56,59 +87,61 @@ fun UnscrambleTitleScreen(
                 color = Color.White
             )
         } else if (vm.gameFinished) {
-            GameFinishedScreen(
+            PremiumGameSummary(
                 score = vm.score,
+                total = vm.totalQuestions,
                 gamificationResult = vm.gamificationResult,
-                onPlayAgain = { vm.restartGame() },
-                onBack = onBack
+                onRestart = { vm.restartGame() },
+                onQuit = onBack
             )
         } else {
             vm.currentQuestion?.let { question ->
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(20.dp),
+                        .padding(horizontal = 22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Header
-                    Row(
-                        modifier = Modifier
+                    
+                    // HEADER (Premium Style)
+                    Box(
+                        Modifier
                             .fillMaxWidth()
-                            .padding(top = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(top = 16.dp),
+                        contentAlignment = Alignment.Center
                     ) {
+                        // Exit icon (Left)
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back",
+                            Icons.Default.Close,
+                            contentDescription = "Exit",
                             tint = Color.White,
                             modifier = Modifier
+                                .align(Alignment.CenterStart)
                                 .size(32.dp)
-                                .clickable { onBack() }
+                                .clickable { showExitDialog = true }
                         )
-                        Spacer(modifier = Modifier.weight(1f))
-                        Text(
-                            text = "Question ${vm.currentIndex + 1}/${vm.totalQuestions}",
-                            color = Color.White.copy(alpha = 0.7f),
-                            fontSize = 16.sp
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Text(
-                            text = "Score: ${vm.score}",
-                            color = Color.Yellow,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+
+                        // Centered Round & Score Chips
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            VisualHeaderChip(text = "Round ${vm.currentIndex + 1}/${vm.totalQuestions}", icon = "🎬", backgroundColor = Color.White.copy(0.1f))
+                            VisualHeaderChip(text = "${vm.score}", icon = "Score", backgroundColor = Color.White.copy(0.12f))
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(Modifier.height(24.dp))
 
                     // Hint Card (at top) - Scrollable
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 180.dp) // Limit max height
-                            .background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
-                            .padding(16.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(Color.White.copy(alpha = 0.1f))
+                            .border(1.dp, Color.White.copy(0.15f), RoundedCornerShape(22.dp))
+                            .padding(20.dp)
                     ) {
                         Column(
                             modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -117,21 +150,22 @@ fun UnscrambleTitleScreen(
                             Text(
                                 text = "HINT:",
                                 color = Color.White.copy(alpha = 0.7f),
-                                fontSize = 12.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = question.hint,
                                 color = Color.White,
-                                fontSize = 16.sp,
-                                lineHeight = 22.sp
+                                fontSize = 18.sp,
+                                lineHeight = 24.sp,
+                                fontWeight = FontWeight.Medium
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                text = "Year: ${question.year}",
-                                color = Color.Yellow,
-                                fontSize = 14.sp,
+                                text = "Released: ${question.year}",
+                                color = Color(0xFFFFD700),
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -143,7 +177,7 @@ fun UnscrambleTitleScreen(
                     Text(
                         text = "Your Answer:",
                         color = Color.White.copy(alpha = 0.7f),
-                        fontSize = 14.sp,
+                        fontSize = 15.sp,
                         modifier = Modifier.align(Alignment.Start)
                     )
                     
@@ -160,7 +194,7 @@ fun UnscrambleTitleScreen(
                     Text(
                         text = "Available Letters:",
                         color = Color.White.copy(alpha = 0.7f),
-                        fontSize = 14.sp,
+                        fontSize = 15.sp,
                         modifier = Modifier.align(Alignment.Start)
                     )
                     
@@ -177,7 +211,7 @@ fun UnscrambleTitleScreen(
                     vm.feedbackMessage?.let { msg ->
                         Text(
                             text = msg,
-                            color = if (vm.isCorrect) Color.Green else Color.Red,
+                            color = if (vm.isCorrect) Color(0xFF4CAF50) else Color(0xFFFF5252),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
@@ -188,7 +222,7 @@ fun UnscrambleTitleScreen(
 
                     // Action Buttons Row
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 30.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         // Clear Button
@@ -196,7 +230,7 @@ fun UnscrambleTitleScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(56.dp)
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(RoundedCornerShape(18.dp))
                                 .background(Color.White.copy(alpha = 0.1f))
                                 .clickable(enabled = vm.answerSlots.any { it != null && it != " " }) {
                                     vm.clearAnswer()
@@ -224,19 +258,19 @@ fun UnscrambleTitleScreen(
                                 .height(56.dp)
                                 .shadow(
                                     elevation = if (isActionEnabled) 8.dp else 2.dp,
-                                    shape = RoundedCornerShape(16.dp)
+                                    shape = RoundedCornerShape(18.dp)
                                 )
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(RoundedCornerShape(18.dp))
                                 .background(
                                     if (isActionEnabled) {
-                                        Brush.verticalGradient(
+                                        Brush.horizontalGradient(
                                             colors = listOf(
                                                 Color(0xFF9D4EDD),
                                                 Color(0xFF7828B4)
                                             )
                                         )
                                     } else {
-                                        Brush.verticalGradient(
+                                        Brush.horizontalGradient(
                                             colors = listOf(
                                                 Color(0xFF5A3068),
                                                 Color(0xFF3C1F4A)
@@ -261,54 +295,45 @@ fun UnscrambleTitleScreen(
                             )
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(30.dp))
                 }
             }
         }
+        
+        // OVERLAYS
+        if (showConfetti) ConfettiOverlay()
+        if (showRedFlash) RedFlashOverlay()
+
+        if (showExitDialog) {
+            UnscrambleExitDialog(
+                onDismiss = { showExitDialog = false },
+                onConfirm = onBack
+            )
+        }
     }
 }
+
+
 
 @Composable
 fun AnswerSlotsGrid(
     slots: List<String?>,
     onSlotClick: (Int) -> Unit
 ) {
-    // Group slots by words (split by space markers)
-    val words = mutableListOf<List<Pair<Int, String?>>>()
-    var currentWord = mutableListOf<Pair<Int, String?>>()
-    
-    slots.forEachIndexed { index, letter ->
-        if (letter == " ") {
-            if (currentWord.isNotEmpty()) {
-                words.add(currentWord.toList())
-                currentWord = mutableListOf()
-            }
-        } else {
-            currentWord.add(index to letter)
-        }
-    }
-    if (currentWord.isNotEmpty()) {
-        words.add(currentWord.toList())
-    }
-    
-    // Display each word on its own line to prevent splitting
-    Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    FlowRow(
+        mainAxisAlignment = MainAxisAlignment.Center,
+        mainAxisSpacing = 8.dp,
+        crossAxisSpacing = 12.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        words.forEach { word ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                word.forEach { (index, letter) ->
-                    AnswerSlot(
-                        letter = letter,
-                        onClick = { if (letter != null) onSlotClick(index) }
-                    )
-                }
+        slots.forEachIndexed { index, letter ->
+            if (letter == " ") {
+                // Larger spacer for word separation
+                Spacer(modifier = Modifier.width(24.dp))
+            } else {
+                AnswerSlot(
+                    letter = letter,
+                    onClick = { if (letter != null) onSlotClick(index) }
+                )
             }
         }
     }
@@ -415,126 +440,81 @@ fun LetterTile(
     }
 }
 
-// Extension for modifier alpha
-fun Modifier.alpha(alpha: Float) = this.then(Modifier.graphicsLayer(alpha = alpha))
+
+
 
 @Composable
-fun GameFinishedScreen(
-    score: Int,
-    gamificationResult: tn.esprit.MOVIQ.Models.gamification.GamificationGameResult?,
-    onPlayAgain: () -> Unit,
-    onBack: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(30.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Spacer(modifier = Modifier.weight(1f))
+private fun RedFlashOverlay() {
+    Box(modifier = Modifier.fillMaxSize().background(
+        Brush.radialGradient(0.0f to Color.Transparent, 1.0f to Color.Red.copy(alpha = 0.25f))
+    ))
+}
 
-        Text(text = "🎯", fontSize = 80.sp)
+@Composable
+private fun ConfettiOverlay() {
+    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(tn.esprit.MOVIQ.R.raw.confetti))
+    val progress by animateLottieCompositionAsState(composition, iterations = LottieConstants.IterateForever)
+    Box(Modifier.fillMaxSize()) { LottieAnimation(composition, { progress }, modifier = Modifier.fillMaxSize()) }
+}
 
-        Text(
-            text = "Game Over!",
-            color = Color.White,
-            fontSize = 36.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = "Final Score",
-                color = Color.White.copy(alpha = 0.7f),
-                fontSize = 18.sp
-            )
-            Text(
-                text = "$score",
-                color = Color.White,
-                fontSize = 64.sp,
-                fontWeight = FontWeight.Bold
-            )
-            
-            // XP Display
-            if (gamificationResult != null) {
-                tn.esprit.MOVIQ.Components.SimpleXpDisplay(xp = gamificationResult.xpGained)
-            }
-        }
-
-        if (gamificationResult != null) {
-            var showRewardDialog by remember { mutableStateOf(true) }
-            
-            if (showRewardDialog) {
-                tn.esprit.MOVIQ.Components.GamificationRewardDialog(
-                    result = gamificationResult,
-                    onDismiss = { showRewardDialog = false }
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.weight(1f))
-
-        // Play Again Button
+@Composable
+private fun UnscrambleExitDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
-                .shadow(4.dp, RoundedCornerShape(16.dp))
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(28.dp))
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFF7828B4),
-                            Color(0xFF50148C)
-                        )
+                        listOf(Color(0xFF2E004F), Color(0xFF1A0033))
                     )
                 )
-                .clickable { onPlayAgain() },
+                .border(1.2.dp, Color.White.copy(0.1f), RoundedCornerShape(28.dp))
+                .padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "Play Again",
-                    fontSize = 18.sp,
+                    "Exit Unscramble?",
                     color = Color.White,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Your progress will not be saved. Are you sure you want to quit?",
+                    color = Color.White.copy(0.7f),
+                    fontSize = 15.sp,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(24.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        border = ButtonDefaults.outlinedButtonBorder.copy(
+                            brush = SolidColor(Color.White.copy(0.2f))
+                        )
+                    ) {
+                        Text("Cancel", color = Color.White)
+                    }
+                    Button(
+                        onClick = onConfirm,
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935))
+                    ) {
+                        Text("Quit", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Back Button
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color.White.copy(alpha = 0.1f))
-                .clickable { onBack() },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "Back to Menu",
-                fontSize = 16.sp,
-                color = Color.White.copy(alpha = 0.7f),
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-
-        Spacer(modifier = Modifier.height(40.dp))
     }
 }
+
+// Extension for modifier alpha
+fun Modifier.alpha(alpha: Float) = this.then(Modifier.graphicsLayer(alpha = alpha))

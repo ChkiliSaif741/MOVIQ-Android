@@ -1,4 +1,4 @@
-package tn.esprit.MOVIQ.models.games
+package tn.esprit.MOVIQ.Models.games
 
 import tn.esprit.MOVIQ.Models.games.MiniGameType
 

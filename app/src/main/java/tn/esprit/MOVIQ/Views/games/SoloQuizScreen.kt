@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -18,24 +19,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.airbnb.lottie.compose.LottieAnimation
-import com.airbnb.lottie.compose.LottieCompositionSpec
-import com.airbnb.lottie.compose.LottieConstants
-import com.airbnb.lottie.compose.rememberLottieComposition
+import androidx.compose.ui.unit.sp
+import com.airbnb.lottie.compose.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.ModelViews.games.SoloQuizViewModel
 import tn.esprit.MOVIQ.Models.games.QuizQuestion
-import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
 import tn.esprit.MOVIQ.R
-
-
-
-
+import tn.esprit.MOVIQ.Components.VisualHeaderChip
 
 @Composable
 fun PandaLoadingAnimation() {
@@ -52,11 +50,11 @@ fun PandaLoadingAnimation() {
     )
 }
 
-
-
 @Composable
 fun SoloQuizScreen(
     difficulty: String = "easy",
+    category: String = "All Genres",
+    amount: Int = 10,
     viewModel: SoloQuizViewModel = androidx.lifecycle.viewmodel.compose.viewModel(),
     onQuit: () -> Unit = {},
     onFinished: (
@@ -68,9 +66,7 @@ fun SoloQuizScreen(
 )
 {
     LaunchedEffect(Unit) {
-        Log.d("oo","mmm")
-            viewModel.loadQuestions(difficulty)
-
+        viewModel.loadQuestions(difficulty, category, amount)
     }
 
     // ⭐ Total Quiz Timer
@@ -82,20 +78,37 @@ fun SoloQuizScreen(
     }
 
     val question = viewModel.currentQuestion
-    val total = viewModel.totalQuestions.takeIf { it > 0 } ?: 10
+    val total = viewModel.totalQuestions.takeIf { it > 0 } ?: amount
     val number = (viewModel.currentIndex + 1).coerceAtMost(total)
 
     val totalTime = 30
     var timeLeft by remember(viewModel.currentIndex) { mutableStateOf(totalTime) }
     var answerLocked by remember(viewModel.currentIndex) { mutableStateOf(false) }
+    var showExitDialog by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
+    var showConfetti by remember { mutableStateOf(false) }
+    var showRedFlash by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     if (question == null) {
         Box(
             Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
+            AnimatedBackground() // Base Background
+            
+            // Premium Dark Overlay
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFF000000), Color(0xFF1E003D), Color(0xFF350066))
+                        )
+                    )
+            )
+
             PandaLoadingAnimation()
         }
         return
@@ -106,6 +119,8 @@ fun SoloQuizScreen(
     LaunchedEffect(viewModel.currentIndex) {
         answerLocked = false
         timeLeft = totalTime
+        showConfetti = false
+        showRedFlash = false
 
         while (timeLeft > 0 && !answerLocked) {
             delay(1000)
@@ -115,8 +130,18 @@ fun SoloQuizScreen(
         if (timeLeft == 0) {
             answerLocked = true
             viewModel.selectedAnswer = null // no answer selected
+            
+            // Timeout -> Red Flash
+            showRedFlash = true
+            val vibrator = context.getSystemService(android.content.Context.VIBRATOR_SERVICE) as android.os.Vibrator
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                vibrator.vibrate(android.os.VibrationEffect.createOneShot(500, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                vibrator.vibrate(500)
+            }
 
-            delay(1000)
+            delay(1500)
+            showRedFlash = false
 
             val finished = viewModel.submitAnswerAndGoNext()
 
@@ -133,14 +158,16 @@ fun SoloQuizScreen(
 
     Box(Modifier.fillMaxSize()) {
 
-        AuroraBackground()
+        // 1. Base Background
+        AnimatedBackground()
 
+        // 2. Premium Dark Overlay (Aurora Theme)
         Box(
             Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.Black.copy(alpha = 0.25f), Color.Transparent)
+                        listOf(Color(0xFF000000), Color(0xFF1E003D), Color(0xFF350066))
                     )
                 )
         )
@@ -148,174 +175,311 @@ fun SoloQuizScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 40.dp),
+                .padding(horizontal = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            Row(Modifier.fillMaxWidth()) {
+            // ---------------- HEADER ----------------
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                // Exit icon (Left)
                 Icon(
                     Icons.Default.Close,
-                    contentDescription = "Quit",
-                    tint = Color.White,
+                    contentDescription = "Exit",
+                    tint = Color.White.copy(alpha = 0.8f),
                     modifier = Modifier
-                        .size(26.dp)
-                        .clickable { onQuit() }
+                        .align(Alignment.CenterStart)
+                        .size(32.dp)
+                        .clickable { showExitDialog = true }
+                        .background(Color.White.copy(0.1f), CircleShape)
+                        .padding(6.dp)
                 )
+
+                // Centered Round & Score Chips
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    VisualHeaderChip(text = "Round $number/$total", icon = "🎬", backgroundColor = Color.White.copy(0.1f))
+                    VisualHeaderChip(text = "${viewModel.score}", icon = "pts", backgroundColor = Color(0xFFFFD700).copy(0.2f))
+                }
             }
 
             Spacer(Modifier.height(20.dp))
 
-            Text("Question $number/$total", color = Color.White, fontWeight = FontWeight.Bold)
-            Text("Score: ${viewModel.score}", color = Color.White.copy(alpha = 0.8f))
+            // ---------------- LINEAR TIMER ----------------
+            val timerProgress = timeLeft.toFloat() / totalTime.toFloat()
+            val timerColor = when {
+                timerProgress > 0.6f -> Color(0xFF4CAF50) // Green
+                timerProgress > 0.3f -> Color(0xFFFFC107) // Amber
+                else -> Color(0xFFF44336) // Red
+            }
+
+            SoloQuizTimerBar(progress = timerProgress, color = timerColor)
+            
+            Spacer(Modifier.height(30.dp))
+
+            // ---------------- QUESTION CARD ----------------
+            // Similar styling to ReplayScene description card
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(0.8f) // Give it substantial space but allow flex
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(Color.White.copy(alpha = 0.1f))
+                    .border(1.dp, Color.White.copy(0.15f), RoundedCornerShape(26.dp))
+                    .padding(28.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = question.question,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp,
+                    lineHeight = 32.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
             Spacer(Modifier.height(30.dp))
 
-            TimerCircle(timeLeft = timeLeft, totalTime = totalTime)
+            // ---------------- OPTIONS LIST ----------------
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(bottom = 40.dp)
+            ) {
+                question.answers.forEach { answer ->
+                    // Logic for coloring
+                    val isCorrect = (answer == question.correctAnswer)
+                    val isSelected = (viewModel.selectedAnswer == answer)
+                    
+                    // Determine Background Gradient
+                    val gradientColors = when {
+                        answerLocked && isCorrect -> listOf(Color(0xFF4CAF50).copy(0.8f), Color(0xFF2E7D32).copy(0.8f))
+                        answerLocked && isSelected && !isCorrect -> listOf(Color(0xFFEF5350).copy(0.8f), Color(0xFFC62828).copy(0.8f))
+                        !answerLocked && isSelected -> listOf(Color(0xFFD178FF).copy(0.6f), Color(0xFF8B4CFF).copy(0.6f))
+                        else -> listOf(Color.White.copy(0.08f), Color.White.copy(0.04f))
+                    }
 
-            Spacer(Modifier.height(35.dp))
+                    val borderColor = when {
+                        answerLocked && isCorrect -> Color(0xFF4CAF50)
+                        answerLocked && isSelected && !isCorrect -> Color(0xFFEF5350)
+                        !answerLocked && isSelected -> Color(0xFFD178FF)
+                        else -> Color.White.copy(0.1f)
+                    }
 
-            QuestionCard(question.question)
+                    SoloAnswerOption(
+                        text = answer,
+                        backgroundGradient = gradientColors,
+                        borderColor = borderColor,
+                        enabled = !answerLocked,
+                        onClick = {
+                            if (!answerLocked) {
+                                viewModel.selectAnswer(answer)
+                                answerLocked = true
 
-            Spacer(Modifier.height(30.dp))
+                                // Trigger Effects
+                                val correct = (answer == question.correctAnswer)
+                                if (correct) {
+                                    showConfetti = true
+                                } else {
+                                    showRedFlash = true
+                                    // Vibrate on Error
+                                    val vibrator = context.getSystemService(android.content.Context.VIBRATOR_SERVICE) as android.os.Vibrator
+                                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                                        vibrator.vibrate(android.os.VibrationEffect.createOneShot(500, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+                                    } else {
+                                        vibrator.vibrate(500)
+                                    }
+                                }
 
-            question.answers.forEach { answer ->
-                val isCorrect = answer == question.correctAnswer
-                val isSelected = viewModel.selectedAnswer == answer
-
-                val bgColor = when {
-                    !answerLocked && isSelected -> Color.White.copy(alpha = 0.22f)
-                    answerLocked && isCorrect -> Color(0xFF4CAF50)
-                    answerLocked && isSelected && !isCorrect -> Color(0xFFE53935)
-                    else -> Color.White.copy(alpha = 0.12f)
-                }
-
-                AnswerCard(
-                    text = answer,
-                    backgroundColor = bgColor,
-                    enabled = !answerLocked,
-                    onClick = {
-                        if (!answerLocked) {
-                            viewModel.selectAnswer(answer)
-                            answerLocked = true
-
-                            scope.launch {
-                                delay(1000)
-
-                                val finished = viewModel.submitAnswerAndGoNext()
-
-                                if (finished) {
-                                    onFinished(
-                                        viewModel.score,
-                                        viewModel.currentIndex,
-                                        viewModel.totalQuestions,
-                                        viewModel.totalTimeSpent
-                                    )
+                                scope.launch {
+                                    delay(2000) // Wait for animation
+                                    showConfetti = false
+                                    showRedFlash = false
+                                    
+                                    val finished = viewModel.submitAnswerAndGoNext()
+                                    if (finished) {
+                                        onFinished(
+                                            viewModel.score,
+                                            viewModel.currentIndex,
+                                            viewModel.totalQuestions,
+                                            viewModel.totalTimeSpent
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
-                )
-
-                Spacer(Modifier.height(15.dp))
+                    )
+                }
             }
+        }
+        
+        // Overlays
+        if (showRedFlash) {
+            RedFlashOverlay()
+        }
+        
+        if (showConfetti) {
+           ConfettiOverlay()
+        }
+
+        if (showExitDialog) {
+            SoloExitDialog(
+                onDismiss = { showExitDialog = false },
+                onConfirm = onQuit
+            )
         }
     }
 }
 
 
-// ---------------- TIMER -----------------
+// ---------------- COMPONENTS -----------------
 
 @Composable
-fun TimerCircle(timeLeft: Int, totalTime: Int, size: Dp = 120.dp) {
-
-    val progress = timeLeft.toFloat() / totalTime.toFloat()
-
-    val startColor = Color(0xFF00E676)
-    val midColor  = Color(0xFFFFC400)
-    val endColor  = Color(0xFFE53935)
-
-    val t = 1f - progress
-
-    val firstBlend = lerp(startColor, midColor, t.coerceIn(0f, 0.5f) * 2f)
-    val finalBlend = if (t < 0.5f) firstBlend else lerp(midColor, endColor, (t - 0.5f) * 2f)
-
-    val timerColor by animateColorAsState(
-        targetValue = finalBlend,
-        animationSpec = tween(500),
-        label = "timerSmoothColor"
-    )
-
-    Box(
-        modifier = Modifier.size(size),
-        contentAlignment = Alignment.Center
-    ) {
-
+fun SoloExitDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
-                .size(size * 0.75f)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.10f))
-        )
-
-        CircularProgressIndicator(
-            progress = progress,
-            strokeWidth = 8.dp,
-            color = timerColor,
-            trackColor = Color.White.copy(alpha = 0.25f),
-            modifier = Modifier.fillMaxSize()
-        )
-
-        // ⭐ TEXT IS ALWAYS WHITE
-        Text(
-            "${timeLeft}s",
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-            fontSize = MaterialTheme.typography.headlineSmall.fontSize
-        )
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF2E004F), Color(0xFF1A0033))
+                    )
+                )
+                .border(1.2.dp, Color.White.copy(0.1f), RoundedCornerShape(28.dp))
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    "Exit Solo Quiz?",
+                    color = Color.White,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Your progress will not be saved. Are you sure you want to quit?",
+                    color = Color.White.copy(0.7f),
+                    fontSize = 15.sp,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(24.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        border = ButtonDefaults.outlinedButtonBorder.copy(
+                            brush = SolidColor(Color.White.copy(0.2f))
+                        )
+                    ) {
+                        Text("Cancel", color = Color.White)
+                    }
+                    Button(
+                        onClick = onConfirm,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935))
+                    ) {
+                        Text("Exit", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
     }
 }
 
-fun lerp(start: Color, end: Color, fraction: Float): Color {
-    return Color(
-        red = (start.red + (end.red - start.red) * fraction),
-        green = (start.green + (end.green - start.green) * fraction),
-        blue = (start.blue + (end.blue - start.blue) * fraction),
-        alpha = (start.alpha + (end.alpha - start.alpha) * fraction)
+@Composable
+fun RedFlashOverlay() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Red.copy(alpha = 0.3f))
     )
 }
 
+@Composable
+fun ConfettiOverlay() {
+    val composition by rememberLottieComposition(
+        LottieCompositionSpec.RawRes(R.raw.confetti)
+    )
+    val progress by animateLottieCompositionAsState(
+        composition = composition,
+        iterations = 1 
+    )
 
-// ---------------- UI COMPONENTS -----------------
+    LottieAnimation(
+        composition = composition,
+        progress = { progress },
+        modifier = Modifier.fillMaxSize(),
+        contentScale = androidx.compose.ui.layout.ContentScale.FillBounds
+    )
+}
 
 @Composable
-fun QuestionCard(text: String) {
+fun SoloQuizTimerBar(progress: Float, color: Color) {
     Box(
-        Modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(Color.White.copy(alpha = 0.12f))
-            .padding(22.dp)
+            .height(12.dp) // Sleek height
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color(0xFF0F001A))
+            .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(6.dp))
     ) {
-        Text(text, color = Color.White, fontWeight = FontWeight.SemiBold)
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(progress.coerceIn(0.01f, 1f))
+                .clip(RoundedCornerShape(6.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(color.copy(alpha = 0.7f), color)
+                    )
+                )
+        )
     }
 }
 
 @Composable
-fun AnswerCard(
+fun SoloAnswerOption(
     text: String,
-    backgroundColor: Color,
+    backgroundGradient: List<Color>,
+    borderColor: Color,
     enabled: Boolean,
     onClick: () -> Unit
 ) {
     Box(
-        Modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(backgroundColor)
-            .clickable(enabled) { onClick() }
-            .padding(18.dp)
+            .height(56.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Brush.horizontalGradient(backgroundGradient))
+            .border(1.dp, borderColor, RoundedCornerShape(18.dp))
+            .clickable(enabled = enabled) { onClick() }
+            .padding(horizontal = 20.dp),
+        contentAlignment = Alignment.CenterStart
     ) {
-        Text(text, color = Color.White)
+        Text(
+            text = text,
+            color = Color.White,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold
+        )
     }
 }
 

@@ -2,13 +2,15 @@ package tn.esprit.MOVIQ.ModelViews.games
 
 import android.util.Log
 import androidx.compose.runtime.*
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tn.esprit.MOVIQ.services.games.UnscrambleTitleApi
 import tn.esprit.MOVIQ.services.games.UnscrambleQuestion
+import tn.esprit.MOVIQ.utils.TokenManager
 
 data class LetterTile(
     val letter: String,
@@ -16,7 +18,7 @@ data class LetterTile(
     val isUsed: Boolean = false
 )
 
-class UnscrambleTitleViewModel : ViewModel() {
+class UnscrambleTitleViewModel(application: Application) : AndroidViewModel(application) {
 
     var questions by mutableStateOf<List<UnscrambleQuestion>>(emptyList())
     var currentIndex by mutableStateOf(0)
@@ -215,8 +217,14 @@ class UnscrambleTitleViewModel : ViewModel() {
                 )
 
                 println("🚀 Submitting Unscramble score for $userId: $score points")
+                println("🚀 Submitting Unscramble score for $userId: $score points")
                 val service = tn.esprit.MOVIQ.services.games.ScoreService()
-                val response = service.submitEmojiScore(submission) // Reuse generic submission or ensure proper endpoint
+                
+                // Get token from TokenManager
+                val tokenManager = TokenManager(getApplication())
+                val token = tokenManager.getAccessToken()
+                
+                val response = service.submitEmojiScore(submission, token) // Reuse generic submission or ensure proper endpoint
 
                 if (response != null) {
                     println("✅ Unscramble Score submitted successfully")
