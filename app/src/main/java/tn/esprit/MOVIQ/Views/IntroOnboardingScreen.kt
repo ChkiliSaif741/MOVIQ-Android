@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.Models.IntroPage
 import tn.esprit.MOVIQ.Models.introPages
 import tn.esprit.MOVIQ.ui.theme.PrimaryPurple
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 
 @OptIn(ExperimentalPagerApi::class)
 @Composable
@@ -62,8 +63,8 @@ fun IntroOnboardingScreen(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
-        // Background avec gradient animé
-        SimpleMovieBackground()
+        // Aurora Background
+        AuroraBackground()
 
         Column(
             modifier = Modifier

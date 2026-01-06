@@ -27,6 +27,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import tn.esprit.MOVIQ.ModelViews.gamification.GamificationViewModel
 import tn.esprit.MOVIQ.Models.gamification.Card
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,16 +48,9 @@ fun CollectionScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color.Black,
-                        Color(0xFF3B0A45),
-                        Color(0xFF4B0082)
-                    )
-                )
-            )
     ) {
+        AuroraBackground()
+        
         Scaffold(
             topBar = {
                 TopAppBar(

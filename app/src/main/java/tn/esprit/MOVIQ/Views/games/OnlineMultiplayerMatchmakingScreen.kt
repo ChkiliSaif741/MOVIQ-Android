@@ -30,6 +30,8 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.barcode.common.Barcode
 import androidx.compose.ui.platform.LocalContext
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @Composable
 fun OnlineMultiplayerMatchmakingScreen(
@@ -65,18 +67,9 @@ fun OnlineMultiplayerMatchmakingScreen(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color(0xFF000000),
-                        Color(0xFF240027),
-                        Color(0xFF3A0067)
-                    )
-                )
-            )
+        modifier = Modifier.fillMaxSize()
     ) {
+        AuroraBackground()
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -191,57 +184,28 @@ fun OnlineMultiplayerMatchmakingScreen(
             Spacer(modifier = Modifier.weight(1f))
 
             // Buttons Row
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Find Random Match
-                Button(
+                NebulaButton(
+                    text = "Find Match",
                     onClick = { viewModel.findMatch(isPrivate = false) },
                     enabled = !isLoading,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isLoading) Color.White.copy(alpha = 0.2f) else Color(0xFF40B8FF)
-                    ),
-                    shape = RoundedCornerShape(18.dp)
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = Color.White,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Text(
-                            text = "Find Match",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(vertical = 12.dp),
-                            maxLines = 1
-                        )
-                    }
-                }
+                    isLoading = isLoading,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 // Play with Friends
-                Button(
+                NebulaButton(
+                    text = "Play with Friends",
                     onClick = { showFriendsDialog = true },
                     enabled = !isLoading,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isLoading) Color.White.copy(alpha = 0.2f) else Color(0xFF9C27B0)
-                    ),
-                    shape = RoundedCornerShape(18.dp)
-                ) {
-                    Text(
-                        text = "Play with Friends",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(vertical = 12.dp),
-                        maxLines = 1
-                    )
-                }
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             errorMessage?.let { error ->
@@ -289,15 +253,11 @@ fun PlayWithFriendsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF000000), Color(0xFF240027), Color(0xFF3A0067))
-                )
-            )
             .pointerInput(Unit) {
                 // Consume all touches to prevent interaction with background
             }
     ) {
+        AuroraBackground()
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -467,15 +427,12 @@ fun PlayWithFriendsScreen(
                     
                     Spacer(modifier = Modifier.height(32.dp))
                     
-                    Button(
+                    NebulaButton(
+                        text = "Connect",
                         onClick = { viewModel.joinPrivateGame(joinCodeInput) },
                         enabled = joinCodeInput.length == 6,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF40B8FF)),
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Text("Connect", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    }
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }

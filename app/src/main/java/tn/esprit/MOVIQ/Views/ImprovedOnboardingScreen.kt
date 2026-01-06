@@ -37,6 +37,8 @@ import tn.esprit.MOVIQ.ui.theme.PrimaryPurple
 import tn.esprit.MOVIQ.utils.KtorConfig
 import java.text.SimpleDateFormat
 import java.util.*
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -97,6 +99,7 @@ fun ImprovedOnboardingScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        AuroraBackground()
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -238,7 +241,8 @@ fun ImprovedOnboardingScreen(
                     }
 
                     // Next/Finish button
-                    Button(
+                    NebulaButton(
+                        text = if (currentStep < totalSteps - 1) "Next" else "Finish",
                         onClick = {
                             if (currentStep < totalSteps - 1) {
                                 currentStep++
@@ -340,29 +344,8 @@ fun ImprovedOnboardingScreen(
                             }
                         },
                         enabled = canProceed && !isLoading,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = PrimaryPurple,
-                            disabledContainerColor = PrimaryPurple.copy(alpha = 0.5f)
-                        )
-                    ) {
-                        if (isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                color = Color.White,
-                                strokeWidth = 2.dp
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Saving...")
-                        } else {
-                            Text(if (currentStep < totalSteps - 1) "Next" else "Finish")
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Icon(
-                                if (currentStep < totalSteps - 1) Icons.Default.ArrowForward 
-                                else Icons.Default.Check,
-                                contentDescription = null
-                            )
-                        }
-                    }
+                        isLoading = isLoading
+                    )
                 }
             }
         }

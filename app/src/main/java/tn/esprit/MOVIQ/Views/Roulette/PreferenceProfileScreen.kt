@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import tn.esprit.MOVIQ.ModelViews.Roulette.RouletteViewModel
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Models.*
 
 @Composable
 fun PreferenceProfileScreen(
@@ -62,18 +64,8 @@ fun PreferenceProfileScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        Color(0xFF05040A),
-                        Color(0xFF090013),
-                        Color(0xFF14021E)
-                    ),
-                    start = Offset.Zero,
-                    end = Offset(shift, shift)
-                )
-            )
     ) {
+        AuroraBackground()
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -98,13 +90,13 @@ fun PreferenceProfileScreen(
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "MOVIQ · Profil cinéma IA",
+                        text = "MOVIQ · AI Cinema Profile",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White
                     )
                     Text(
-                        text = "Analyse de vos préférences",
+                        text = "Analyzing your preferences",
                         fontSize = 11.sp,
                         color = Color.White.copy(alpha = 0.7f)
                     )
@@ -220,7 +212,7 @@ fun PreferenceProfileScreen(
                                                 fontSize = 26.sp
                                             )
                                             Text(
-                                                text = "Profil de personnalité",
+                                                text = "Personality Profile",
                                                 fontSize = 18.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = Color.White
@@ -248,49 +240,46 @@ fun PreferenceProfileScreen(
                             // Thèmes préférés
                             if (insights.preferredThemes.isNotEmpty()) {
                                 PreferenceSection(
-                                    title = "🎭 Thèmes récurrents",
+                                    title = "🎭 Recurring Themes",
                                     items = insights.preferredThemes
                                 )
                             }
 
-                            // Tonalité préférée
-                            PreferenceInfoCard(
-                                title = "🎨 Tonalité",
-                                value = when (insights.preferredTone.lowercase()) {
-                                    "feel-good" -> "Feel-good 😊"
-                                    "dark" -> "Sombre 🌑"
-                                    "intense" -> "Intense 🔥"
-                                    "light" -> "Léger ✨"
-                                    else -> "Équilibré ⚖️"
-                                }
+                                PreferenceInfoCard(
+                                    title = "🎨 Tone",
+                                    value = when (insights.preferredTone.lowercase()) {
+                                        "feel-good" -> "Feel-good 😊"
+                                        "dark" -> "Dark 🌑"
+                                        "intense" -> "Intense 🔥"
+                                        "light" -> "Light ✨"
+                                        else -> "Balanced ⚖️"
+                                    }
                             )
 
-                            // Durée préférée
-                            PreferenceInfoCard(
-                                title = "⏱️ Durée",
-                                value = when (insights.preferredDuration.lowercase()) {
-                                    "short" -> "Courts métrages (< 90 min)"
-                                    "medium" -> "Classique (90–120 min)"
-                                    "long" -> "Longs films (> 120 min)"
-                                    else -> "Variable"
-                                }
+                                PreferenceInfoCard(
+                                    title = "⏱️ Duration",
+                                    value = when (insights.preferredDuration.lowercase()) {
+                                        "short" -> "Short films (< 90 min)"
+                                        "medium" -> "Classic (90–120 min)"
+                                        "long" -> "Long films (> 120 min)"
+                                        else -> "Variable"
+                                    }
                             )
 
-                            // Rating préféré
-                            PreferenceInfoCard(
-                                title = "⭐ Niveau de notes",
-                                value = when (insights.preferredRating.lowercase()) {
-                                    "high" -> "Vous aimez les films très bien notés (8+)"
-                                    "medium" -> "Vous explorez les films entre 6 et 8"
-                                    "low" -> "Vous êtes curieux, même sous 6"
-                                    else -> "Tous niveaux"
-                                }
+                                PreferenceInfoCard(
+                                    title = "⭐ Rating Level",
+                                    value = when (insights.preferredRating.lowercase()) {
+                                        "high" -> "You like highly rated films (8+)"
+                                        "medium" -> "You explore films between 6 and 8"
+                                        "low" -> "You are curious, even under 6"
+                                        else -> "All levels"
+                                    }
                             )
 
                             // Époques préférées
                             if (insights.preferredEra.isNotEmpty()) {
                                 PreferenceSection(
-                                    title = "📅 Périodes appréciées",
+                                    title = "📅 Preferred Periods",
                                     items = insights.preferredEra
                                 )
                             }
@@ -303,7 +292,7 @@ fun PreferenceProfileScreen(
                                         verticalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
                                         Text(
-                                            text = "💡 Conseils de MOVIQ",
+                                            text = "💡 MOVIQ Tips",
                                             fontSize = 18.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White
@@ -402,7 +391,7 @@ fun NeonCard(
 }
 
 @Composable
-fun AIAnalysisSection(insights: tn.esprit.MOVIQ.Models.PreferenceInsights) {
+fun AIAnalysisSection(insights: PreferenceInsights) {
     var isExpanded by remember { mutableStateOf(true) }
     val animatedAlpha by animateFloatAsState(
         targetValue = if (isExpanded) 1f else 0.95f,
@@ -491,13 +480,13 @@ fun AIAnalysisSection(insights: tn.esprit.MOVIQ.Models.PreferenceInsights) {
                         }
                         Column {
                             Text(
-                                text = "Analyse intelligente",
+                                text = "Smart Analysis",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color.White
                             )
                             Text(
-                                text = "Comment MOVIQ comprend votre goût",
+                                text = "How MOVIQ understands your taste",
                                 fontSize = 12.sp,
                                 color = Color(0xFFFFD700).copy(alpha = 0.9f),
                                 fontWeight = FontWeight.SemiBold
@@ -511,7 +500,7 @@ fun AIAnalysisSection(insights: tn.esprit.MOVIQ.Models.PreferenceInsights) {
                     ) {
                         Icon(
                             imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                            contentDescription = if (isExpanded) "Réduire" else "Afficher",
+                            contentDescription = if (isExpanded) "Collapse" else "Expand",
                             tint = Color(0xFFFFD700),
                             modifier = Modifier.size(24.dp)
                         )
@@ -550,7 +539,7 @@ fun AIAnalysisSection(insights: tn.esprit.MOVIQ.Models.PreferenceInsights) {
                                     fontSize = 24.sp
                                 )
                                 Text(
-                                    text = "Raisonnement de MOVIQ",
+                                    text = "MOVIQ Reasoning",
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = Color(0xFFFFD700)
@@ -615,7 +604,7 @@ fun AIAnalysisSection(insights: tn.esprit.MOVIQ.Models.PreferenceInsights) {
                                         fontSize = 22.sp
                                     )
                                     Text(
-                                        text = "Données analysées",
+                                        text = "Analyzed Data",
                                         fontSize = 16.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = Color.White
@@ -637,7 +626,7 @@ fun AIAnalysisSection(insights: tn.esprit.MOVIQ.Models.PreferenceInsights) {
                                 }
                                 data.averageRating?.let {
                                     Text(
-                                        text = "⭐ Note moyenne : ${String.format("%.1f", it)}/10",
+                                        text = "⭐ Average Rating : ${String.format("%.1f", it)}/10",
                                         fontSize = 13.sp,
                                         color = Color(0xFFFFD700),
                                         fontWeight = FontWeight.SemiBold
@@ -645,7 +634,7 @@ fun AIAnalysisSection(insights: tn.esprit.MOVIQ.Models.PreferenceInsights) {
                                 }
                                 data.mostLikedGenre?.let {
                                     Text(
-                                        text = "🎬 Genre dominant : $it",
+                                        text = "🎬 Dominant Genre : $it",
                                         fontSize = 13.sp,
                                         color = Color(0xFFFFD700),
                                         fontWeight = FontWeight.SemiBold

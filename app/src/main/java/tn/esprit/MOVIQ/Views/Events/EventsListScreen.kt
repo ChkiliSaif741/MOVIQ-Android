@@ -612,7 +612,7 @@ private fun PremiumEventCard(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Ouvert aux prédictions",
+                                text = "Open for predictions",
                                 color = Color(0xFF4CAF50),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
@@ -628,7 +628,7 @@ private fun PremiumEventCard(
 private fun formatDate(dateString: String): String {
     return try {
         val inputFormat = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US)
-        val outputFormat = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.FRENCH)
+        val outputFormat = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.US)
         val date = inputFormat.parse(dateString)
         date?.let { outputFormat.format(it) } ?: dateString
     } catch (e: Exception) {

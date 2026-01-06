@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.sp
 import tn.esprit.MOVIQ.viewmodels.games.LocalMultiplayerViewModel
 import tn.esprit.MOVIQ.viewmodels.games.PlayerGroup
 
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+
 @Composable
 fun LocalMultiplayerTeamSetupScreen(
     vm: LocalMultiplayerViewModel,
@@ -39,16 +41,9 @@ fun LocalMultiplayerTeamSetupScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color.Black,
-                        Color(0xFF3B0045),
-                        Color(0xFF4A0082)
-                    )
-                )
-            )
+            .background(Color.Black)
     ) {
+        AuroraBackground()
         Column(
             modifier = Modifier
                 .fillMaxSize()

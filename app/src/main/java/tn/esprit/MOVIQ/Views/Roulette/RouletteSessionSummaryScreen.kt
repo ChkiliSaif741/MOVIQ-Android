@@ -32,6 +32,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.zIndex
 import kotlin.random.Random
 import tn.esprit.MOVIQ.ModelViews.Roulette.RouletteViewModel
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @Composable
 fun RouletteSessionSummaryScreen(
@@ -79,19 +81,8 @@ fun RouletteSessionSummaryScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        Color(0xFF05010B),
-                        Color(0xFF120017),
-                        Color(0xFF1C0620),
-                        Color(0xFF05010B)
-                    ),
-                    start = Offset(shift, 0f),
-                    end = Offset(0f, shift)
-                )
-            )
     ) {
+        AuroraBackground()
         // Légère lumière de projecteur au centre
         Box(
             modifier = Modifier
@@ -245,24 +236,44 @@ fun RouletteSessionSummaryScreen(
                 .padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            CinemaPrimaryButton(
+            NebulaButton(
                 text = "View My Selection",
                 onClick = onViewSelection
             )
 
-            CinemaPrimaryButton(
+            NebulaButton(
                 text = "Back to Roulette",
                 onClick = {
                     viewModel.resetSessionStats()
                     onContinue()
-                },
-                accent = Color(0xFFCE9BFF)
+                }
             )
 
-            CinemaSecondaryButton(
-                text = "View Full AI Profile",
-                onClick = onViewPreferences
-            )
+            OutlinedButton(
+                onClick = onViewPreferences,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(25.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = Color.White
+                ),
+                border = ButtonDefaults.outlinedButtonBorder.copy(
+                    width = 1.dp,
+                    brush = Brush.horizontalGradient(
+                        listOf(
+                            Color(0xFF0080FF).copy(alpha = 0.8f), 
+                            tn.esprit.MOVIQ.ui.theme.PrimaryPurple.copy(alpha = 0.9f)
+                        )
+                    )
+                )
+            ) {
+                Text(
+                    text = "View Full AI Profile",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
     }
 }

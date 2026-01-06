@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import tn.esprit.MOVIQ.Models.ChatMessage
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
-import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 import tn.esprit.MOVIQ.utils.VoiceManager
 import androidx.compose.runtime.DisposableEffect
 
@@ -80,7 +80,8 @@ fun ChatbotScreen(
         modifier = Modifier.fillMaxSize()
     ) {
         // Animated background
-        AnimatedBackground()
+        AuroraBackground()
+
         
         Column(modifier = Modifier.fillMaxSize()) {
             // Header
@@ -270,7 +271,7 @@ private fun ChatInput(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = if (voiceManager.audioLevel < 0.1f) 
-                                "Parlez plus fort" else "Microphone actif",
+                                "Speak louder" else "Microphone active",
                             color = Color.White.copy(alpha = 0.8f),
                             fontSize = 12.sp
                         )

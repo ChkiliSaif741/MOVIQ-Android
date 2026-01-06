@@ -45,8 +45,8 @@ class RecommendationViewModel(
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage
     
-    private val _selectedMood = MutableStateFlow("all")
-    val selectedMood: StateFlow<String> = _selectedMood
+    private val _selectedMoods = MutableStateFlow<Set<String>>(emptySet())
+    val selectedMoods: StateFlow<Set<String>> = _selectedMoods
     
     private val _selectedDuration = MutableStateFlow<Int?>(null)
     val selectedDuration: StateFlow<Int?> = _selectedDuration
@@ -54,6 +54,9 @@ class RecommendationViewModel(
     private val _suggestionHistory = MutableStateFlow<List<Movie>>(emptyList())
     val suggestionHistory: StateFlow<List<Movie>> = _suggestionHistory
     
+    private val _currentSuggestion = MutableStateFlow<QuickSuggestion?>(null)
+    val currentSuggestion: StateFlow<QuickSuggestion?> = _currentSuggestion
+
     // MARK: - Get Personalized Recommendations
     fun getRecommendations(
         mood: String? = null,
@@ -77,14 +80,26 @@ class RecommendationViewModel(
     
     // MARK: - Get Quick Suggestion
     fun getQuickSuggestion(mood: String? = null, availableTime: Int? = null) {
+        // If mood is passed as argument, use it (legacy support), otherwise use selectedMoods
+        val moodParam = mood ?: _selectedMoods.value.joinToString(",")
+        
+        if (moodParam.isEmpty()) {
+            _errorMessage.value = "Please select at least one mood"
+            return
+        }
+
         viewModelScope.launch {
             _isLoading.value = true
+            // Force reset recommendations to show loading state effectively
+            _recommendations.value = emptyList()
+            _currentSuggestion.value = null
             _errorMessage.value = null
             
             try {
-                val suggestion = recommendationService.getQuickSuggestion(mood, availableTime)
+                val suggestion = recommendationService.getQuickSuggestion(moodParam, availableTime)
                 if (suggestion != null) {
                     _recommendations.value = listOf(suggestion.movie)
+                    _currentSuggestion.value = suggestion
                 }
             } catch (e: Exception) {
                 _errorMessage.value = e.message ?: "Erreur lors du chargement de la suggestion"
@@ -261,9 +276,49 @@ class RecommendationViewModel(
         }
     }
     
-    // MARK: - Update Selected Mood
-    fun setSelectedMood(mood: String) {
-        _selectedMood.value = mood
+    // MARK: - Toggle Mood (Smart Switching)
+    fun toggleMood(mood: String) {
+        val currentMoods = _selectedMoods.value.toMutableSet()
+        
+        if (currentMoods.contains(mood)) {
+            currentMoods.remove(mood)
+        } else {
+            // Auto-resolve conflicts
+            val conflicting = getConflictingMoods(mood)
+            for (conflict in conflicting) {
+                if (currentMoods.contains(conflict)) {
+                    currentMoods.remove(conflict)
+                }
+            }
+            currentMoods.add(mood)
+        }
+        
+        _selectedMoods.value = currentMoods
+    }
+    
+    // MARK: - Get Conflicting Moods
+    private fun getConflictingMoods(newMood: String): List<String> {
+        val conflicts = mapOf(
+            "Happy" to listOf("Sad", "Angry", "Stressed", "Lonely", "Bored", "Depressed"),
+            "Sad" to listOf("Happy", "Excited", "Relaxed"),
+            "Excited" to listOf("Sad", "Bored", "Tired", "Relaxed", "Calm"),
+            "Bored" to listOf("Excited", "Stressed", "Happy", "Angry"),
+            "Relaxed" to listOf("Stressed", "Angry", "Excited", "Anxious", "Scared"),
+            "Stressed" to listOf("Relaxed", "Bored", "Happy", "Calm"),
+            "Angry" to listOf("Happy", "Relaxed", "Bored", "Calm"),
+            "Tired" to listOf("Excited", "Energetic"),
+            "Romantic" to listOf("Angry"),
+            "Lonely" to listOf("Happy")
+        )
+        // Normalize keys to title case if needed, but assuming input is already Capitalized or we handle case sensitivity
+        // Here we assume input matches keys (e.g. "Happy", "Sad") or we filter case-insensitively
+        
+        // For safety, let's map case-insensitively
+        val normalizedInput = newMood.replaceFirstChar { it.uppercase() }
+        val conflicting = conflicts[normalizedInput] ?: emptyList()
+        
+        // Also map lowercase versions just in case
+        return conflicting + conflicting.map { it.lowercase() }
     }
     
     // MARK: - Update Selected Duration
