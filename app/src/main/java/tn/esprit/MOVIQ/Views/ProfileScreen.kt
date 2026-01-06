@@ -158,6 +158,17 @@ fun ProfileScreen(
                             fontWeight = FontWeight.Medium,
                             color = Color.White
                         )
+                        
+                        // Level Indicator
+                        gamificationProfile?.stats?.level?.let { level ->
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "•  Level $level",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = Color.White.copy(alpha = 0.8f)
+                            )
+                        }
                     }
                 }
 

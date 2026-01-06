@@ -94,7 +94,16 @@ class GamificationViewModel(application: Application) : AndroidViewModel(applica
             try {
                 val success = service.equipBadge(token, userId, badgeId)
                 if (success) {
-                    loadData() // Refresh profile to show new badge
+                    // Update local state immediately without full reload
+                    val newBadge = allBadges.find { it.id == badgeId } 
+                                 ?: profile?.badges?.find { it.id == badgeId }
+                    
+                    if (newBadge != null) {
+                        profile = profile?.copy(equippedBadge = newBadge)
+                    } else {
+                        // Fallback if badge details not found locally
+                        loadData()
+                    }
                 } else {
                     errorMessage = "Failed to equip badge"
                 }

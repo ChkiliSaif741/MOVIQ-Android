@@ -1,6 +1,7 @@
 package tn.esprit.MOVIQ.Views.games
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -9,16 +10,23 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.blur 
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.airbnb.lottie.compose.*
 import kotlinx.coroutines.delay
+import android.os.Vibrator
+import android.os.VibrationEffect
+import android.os.Build
+import android.content.Context
 import tn.esprit.MOVIQ.viewmodels.games.EmojiMovieGamePlayViewModel
 import tn.esprit.MOVIQ.viewmodels.games.EmojiMovieAnswerResult
 import tn.esprit.MOVIQ.R
@@ -34,11 +42,29 @@ fun EmojiMovieGameplayScreen(
  {
     var showQuitDialog by remember { mutableStateOf(false) }
 
-    // Auto-clear confetti
-    LaunchedEffect(vm.showConfetti) {
+    val context = LocalContext.current
+    var showRedFlash by remember { mutableStateOf(false) }
+
+    // Feedback effects & Automatic Transitions
+    LaunchedEffect(vm.showConfetti, vm.lastAnswerCorrect, vm.isAnswerSubmitted) {
         if (vm.showConfetti) {
-            delay(1300)
+            delay(1800) // Wait for confetti to be visible
             vm.clearConfetti()
+            vm.nextRound(totalRounds)
+        }
+        
+        if (vm.isAnswerSubmitted && vm.lastAnswerCorrect == false) {
+            showRedFlash = true
+            // Vibrate
+            val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createOneShot(500, VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                vibrator.vibrate(500)
+            }
+            delay(1200) // Feedback delay
+            showRedFlash = false
+            vm.nextRound(totalRounds)
         }
     }
 
@@ -55,6 +81,46 @@ fun EmojiMovieGameplayScreen(
                 )
             )
     ) {
+        if (!vm.showSummary) {
+            // EXIT BUTTON (TOP-LEFT)
+            IconButton(
+                onClick = { showQuitDialog = true },
+                modifier = Modifier
+                    .padding(top = 16.dp, start = 8.dp)
+                    .align(Alignment.TopStart)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ChevronLeft,
+                    contentDescription = "Exit",
+                    tint = Color.White,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+
+            // CENTERED ROUNDS & SCORE (UNDER CHEVRON LEVEL)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 86.dp)
+                    .align(Alignment.TopCenter),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                HeaderChip(
+                    text = "Round ${vm.currentIndex + 1}/$totalRounds",
+                    icon = "🎯",
+                    backgroundColor = Color.White.copy(0.08f)
+                )
+
+                Spacer(modifier = Modifier.width(20.dp))
+
+                HeaderChip(
+                    text = "Score: ${vm.totalGameScore}",
+                    icon = "⭐",
+                    backgroundColor = Color(0xFFFFD700).copy(0.15f)
+                )
+            }
+        }
 
         when {
             vm.isLoading -> {
@@ -125,25 +191,64 @@ fun EmojiMovieGameplayScreen(
             ConfettiOverlay()
         }
 
+        if (showRedFlash) {
+            RedFlashOverlay()
+        }
+
+        // CUSTOM EXIT DIALOG
         if (showQuitDialog) {
-            AlertDialog(
-                onDismissRequest = { showQuitDialog = false },
-                title = { Text("Quit Game?") },
-                text = { Text("Are you sure you want to quit this game?") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        showQuitDialog = false
-                        onExit()
-                    }) {
-                        Text("Quit", color = Color.Red)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.7f))
+                    .pointerInput(Unit) { /* intercept touches */ },
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(horizontal = 40.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Color(0xFF1F0035))
+                        .border(1.5.dp, Color(0xFFB86BFF).copy(0.4f), RoundedCornerShape(24.dp))
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "Quit Game?",
+                        color = Color.White,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        "Are you sure you want to exit? Your progress for this game will be lost.",
+                        color = Color.White.copy(0.7f),
+                        fontSize = 15.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(28.dp))
+                    
+                    Button(
+                        onClick = {
+                            showQuitDialog = false
+                            onExit()
+                        },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935))
+                    ) {
+                        Text("Quit Game", color = Color.White, fontWeight = FontWeight.Bold)
                     }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showQuitDialog = false }) {
-                        Text("Cancel")
+                    
+                    Spacer(modifier = Modifier.height(10.dp))
+                    
+                    TextButton(
+                        onClick = { showQuitDialog = false }
+                    ) {
+                        Text("Stay & Play", color = Color.White.copy(0.6f))
                     }
                 }
-            )
+            }
         }
     }
 }
@@ -162,85 +267,48 @@ private fun EmojiGamePlayContent(
             .padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        
+        Spacer(modifier = Modifier.weight(0.25f)) // Pushing content down to clear top-left header
 
-        // HEADER
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onExit) {
-                Icon(
-                    imageVector = Icons.Default.ChevronLeft,
-                    contentDescription = null,
-                    tint = Color.White
-                )
-            }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            Text(
-                "Round ${vm.currentIndex + 1}/$totalRounds",
-                color = Color.White,
-                fontSize = 16.sp
-            )
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            Text(
-                "Score: ${vm.totalGameScore}",
-                color = Color.White,
-                fontSize = 16.sp
-            )
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.weight(0.5f))
 
         // -----------------------------
         // TIMER PROGRESS BAR
         // -----------------------------
         if (vm.timeRemaining > 0) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "Time: ${vm.timeRemaining}s",
-                        color = if (vm.timeRemaining <= 5) Color(0xFFE53935) else Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "⏱️",
-                        fontSize = 20.sp
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                LinearProgressIndicator(
+                Text(
+                    "Time Left: ${vm.timeRemaining}s",
+                    color = if (vm.timeRemaining <= 5) Color(0xFFE53935) else Color.White.copy(0.9f),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(bottom = 6.dp)
+                )
+                
+                BELevelTimerBar(
                     progress = vm.timeRemaining / 30f,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp)),
-                    color = if (vm.timeRemaining <= 5) Color(0xFFE53935) else Color(0xFFD178FF),
-                    trackColor = Color.White.copy(alpha = 0.2f)
+                    color = if (vm.timeRemaining <= 5) Color(0xFFE53935) else Color(0xFFD178FF)
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.weight(0.4f))
 
         // -----------------------------
-        // EMOJI CARD — auto-wrapping & resizing
+        // EMOJI CARD
         // -----------------------------
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 140.dp, max = 260.dp)
-                .clip(RoundedCornerShape(30.dp))
-                .background(Color.White.copy(alpha = 0.10f))
-                .padding(vertical = 35.dp, horizontal = 12.dp),
+                .heightIn(min = 160.dp, max = 220.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.White.copy(0.12f), Color.White.copy(0.05f))
+                    )
+                )
+                .border(1.dp, Color.White.copy(0.1f), RoundedCornerShape(24.dp))
+                .padding(vertical = 30.dp, horizontal = 16.dp),
             contentAlignment = Alignment.Center
         ) {
             AutoResizedEmojiText(
@@ -248,7 +316,7 @@ private fun EmojiGamePlayContent(
             )
         }
 
-        Spacer(modifier = Modifier.height(30.dp))
+        Spacer(modifier = Modifier.weight(0.5f))
 
         // -----------------------------
         // TEXT FIELD
@@ -258,89 +326,96 @@ private fun EmojiGamePlayContent(
             onValueChange = { vm.updateUserAnswer(it) },
             placeholder = {
                 Text(
-                    "Type your guess...",
-                    color = Color.White.copy(alpha = 0.55f),
+                    "What's the movie?",
+                    color = Color.White.copy(alpha = 0.4f),
                     fontSize = 16.sp
                 )
             },
-            enabled = !vm.isAnswerSubmitted, // disable after submitting
+            enabled = !vm.isAnswerSubmitted,
             singleLine = true,
             textStyle = LocalTextStyle.current.copy(
                 color = Color.White,
-                fontSize = 18.sp,
+                fontSize = 19.sp,
                 fontWeight = FontWeight.Medium
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(Color.White.copy(alpha = 0.10f))
-                .padding(top = 4.dp),
-            shape = RoundedCornerShape(22.dp),
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color.White.copy(alpha = 0.05f)),
+            shape = RoundedCornerShape(18.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Color.White,
-                unfocusedBorderColor = Color.White.copy(alpha = 0.45f),
-                cursorColor = Color.White
+                focusedBorderColor = Color(0xFFB86BFF),
+                unfocusedBorderColor = Color.White.copy(alpha = 0.25f),
+                cursorColor = Color(0xFFB86BFF),
+                disabledBorderColor = Color.White.copy(0.1f)
             )
         )
 
-        Spacer(modifier = Modifier.height(22.dp))
+        Spacer(modifier = Modifier.weight(0.4f))
 
         // -----------------------------
         // SUBMIT/NEXT BUTTON
         // -----------------------------
+        val buttonGradient = if (vm.isAnswerSubmitted) {
+            Brush.linearGradient(listOf(Color(0xFF4CAF50), Color(0xFF2E7D32)))
+        } else {
+            Brush.linearGradient(listOf(Color(0xFFD178FF), Color(0xFF8B4CFF)))
+        }
+
         Button(
             onClick = {
-                if (vm.isAnswerSubmitted) {
-                    vm.nextRound(totalRounds)
-                } else {
+                if (!vm.isAnswerSubmitted) {
                     vm.submitAnswer()
                 }
             },
-            enabled = if (vm.isAnswerSubmitted) true else vm.userAnswer.isNotBlank(),
+            enabled = !vm.isAnswerSubmitted && vm.userAnswer.isNotBlank(),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp),
+                .height(56.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(if (vm.userAnswer.isNotBlank() && !vm.isAnswerSubmitted) buttonGradient else SolidColor(Color.White.copy(0.1f))),
             shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent)
+            colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                Color(0xFFD178FF),
-                                Color(0xFF8B4CFF)
-                            )
-                        )
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                val buttonText = when {
-                    vm.isAnswerSubmitted -> if (vm.currentIndex + 1 >= totalRounds) "Finish" else "Next"
-                    else -> "Submit"
-                }
-                Text(
-                    buttonText,
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp
-                )
+            val buttonText = when {
+                vm.isCheckingAnswer -> "Checking..."
+                vm.isAnswerSubmitted -> if (vm.lastAnswerCorrect == true) "Correct!" else "Incorrect"
+                else -> "Check Answer"
             }
+            Text(
+                buttonText,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp
+            )
         }
 
         // -----------------------------
-        // FEEDBACK SECTION (Simplified)
+        // FEEDBACK SECTION (EMPTY)
         // -----------------------------
-        if (vm.isAnswerSubmitted) {
-            Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.weight(0.3f))
+        
+        // Removed explicit feedback text as requested (replaced by full-screen effects)
+        Spacer(modifier = Modifier.height(38.dp))
+    }
+}
 
-            // Simple feedback text
+@Composable
+private fun HeaderChip(text: String, icon: String, backgroundColor: Color) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(backgroundColor)
+            .border(1.2.dp, Color.White.copy(0.15f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(icon, fontSize = 16.sp)
+            Spacer(Modifier.width(8.dp))
             Text(
-                text = if (vm.lastAnswerCorrect == true) "✅ Correct!" else "❌ Wrong!",
-                color = if (vm.lastAnswerCorrect == true) Color(0xFF4CAF50) else Color(0xFFE53935),
-                fontSize = 24.sp,
+                text = text,
+                color = Color.White,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -393,6 +468,59 @@ private fun FeedbackCard(text: String, color: Color) {
 }
 
 @Composable
+private fun BELevelTimerBar(progress: Float, color: Color) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(24.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFF0F001A)) // Dark background container
+            .border(1.5.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+            .padding(3.dp)
+    ) {
+        // Progress Fill
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(progress.coerceIn(0.01f, 1f))
+                .clip(RoundedCornerShape(9.dp))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            color.copy(alpha = 0.7f), // Top gloss
+                            color,                      // Mid base
+                            color.copy(alpha = 0.85f)   // Bottom shadow
+                        )
+                    )
+                )
+        ) {
+            // Light top highlight for beveled look
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(5.dp)
+                    .background(Color.White.copy(alpha = 0.25f))
+            )
+        }
+    }
+}
+
+@Composable
+private fun RedFlashOverlay() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.radialGradient(
+                    0.0f to Color.Transparent,
+                    0.5f to Color.Red.copy(alpha = 0.05f),
+                    1.0f to Color.Red.copy(alpha = 0.25f)
+                )
+            )
+    )
+}
+
+@Composable
 private fun ConfettiOverlay() {
     val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.confetti))
     val progress by animateLottieCompositionAsState(
@@ -402,14 +530,12 @@ private fun ConfettiOverlay() {
 
     Box(
         modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.TopCenter
+        contentAlignment = Alignment.Center
     ) {
         LottieAnimation(
             composition,
             { progress },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(300.dp)
+            modifier = Modifier.fillMaxSize()
         )
     }
 }
@@ -432,215 +558,105 @@ private fun EmojiGameSummary(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 20.dp, vertical = 24.dp),
+            .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Spacer(Modifier.height(60.dp))
+        Text("Quiz Results", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+        Spacer(Modifier.height(8.dp))
         Text(
-            text = "Quiz Summary",
-            color = Color.White,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold
+            if (accuracy >= 70f) "🎬 Masterful performance!" else "🍿 Keep watching movies!",
+            color = Color.White.copy(0.7f), fontSize = 17.sp
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(Modifier.height(80.dp)) // Spacer to push card down
 
-        val feedback = when {
-            accuracy >= 90f -> "🔥 Movie genius! Incredible score."
-            accuracy >= 70f -> "🎬 Great job! You really know your movies."
-            accuracy >= 40f -> "⭐ Not bad! Keep practicing."
-            else -> "💪 Don’t give up! Try again."
-        }
-
-        Text(
-            text = feedback,
-            color = Color.White.copy(alpha = 0.8f),
-            fontSize = 16.sp
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Score card
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(Color.White.copy(alpha = 0.08f))
-                .padding(18.dp)
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = "$score Points", // Display points properly
-                    color = Color.White,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = "Accuracy: ${accuracy.toInt()}% ($correctCount/$totalRounds)",
-                    color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 16.sp
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // XP Display (White)
-                if (gamificationResult != null) {
-                    tn.esprit.MOVIQ.Components.SimpleXpDisplay(xp = gamificationResult.xpGained)
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-
-                // Accuracy bar
-                Box(
-                    modifier = Modifier
-                        .width(220.dp)
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White.copy(alpha = 0.15f))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .width(220.dp * (accuracy.coerceIn(0f, 100f) / 100f))
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        Color(0xFFE484FF),
-                                        Color(0xFF9B5CFF)
-                                    )
-                                )
-                            )
-                    )
-                }
+        // BADGE & CARD OVERLAP
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            val badgeRes = when {
+                accuracy >= 90f -> R.raw.gold_badge
+                accuracy >= 70f -> R.raw.silver_badge
+                else -> R.raw.bronze_badge
             }
-        }
+            val badgeComp by rememberLottieComposition(LottieCompositionSpec.RawRes(badgeRes))
+            val badgeProg by animateLottieCompositionAsState(badgeComp, iterations = 1)
 
-        // -----------------------------
-        // GAMIFICATION POPUP
-        // -----------------------------
-        if (gamificationResult != null) {
-            var showRewardDialog by remember { mutableStateOf(true) }
-            
-            if (showRewardDialog) {
-                tn.esprit.MOVIQ.Components.GamificationRewardDialog(
-                    result = gamificationResult,
-                    onDismiss = { showRewardDialog = false }
-                )
-            }
-        }
+            LottieAnimation(badgeComp, { badgeProg }, modifier = Modifier.size(250.dp).offset(y = (-80).dp))
 
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Answers list
-        Text(
-            text = "Your answers",
-            color = Color.White.copy(alpha = 0.9f),
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .clip(RoundedCornerShape(24.dp))
-                .background(Color.Black.copy(alpha = 0.35f))
-                .padding(12.dp)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxSize()
+            // LIQUID GLASS CARD
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 80.dp) // Moved up even more
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(Brush.verticalGradient(
+                        listOf(Color.White.copy(0.22f), Color.White.copy(0.08f), Color.White.copy(0.04f))
+                    ))
+                    .border(1.2.dp, Brush.verticalGradient(listOf(Color.White.copy(0.4f), Color.White.copy(0.1f))), RoundedCornerShape(28.dp))
+                    .padding(horizontal = 32.dp, vertical = 44.dp)
             ) {
-                androidx.compose.foundation.lazy.LazyColumn {
-                    items(results.size) { index ->
-                        val result = results[index]
-                        ResultRow(result = result)
-                        Spacer(modifier = Modifier.height(8.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                    Text("$score XP", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.height(12.dp))
+                    Text("Correct: $correctCount / $totalRounds", color = Color.White.copy(0.7f), fontSize = 16.sp)
+                    
+                    if (gamificationResult != null) {
+                        Spacer(Modifier.height(28.dp))
+
+                        // XP Display
+                        tn.esprit.MOVIQ.Components.SimpleXpDisplay(xp = gamificationResult.xpGained)
+                        Spacer(Modifier.height(24.dp))
+
+                        // Accuracy bar (Classic Thin Style)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.85f)
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color.White.copy(alpha = 0.1f))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .fillMaxWidth(accuracy.coerceIn(0f, 100f) / 100f)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(Color(0xFFD178FF), Color(0xFF8B4CFF))
+                                        )
+                                    )
+                            )
+                        }
+                        
+                        Spacer(Modifier.height(24.dp))
                     }
                 }
-            }
+            } // Closing the Card Box
+
+        } // Closing the Overlap Box (Badge + Card)
+
+        if (gamificationResult != null) {
+            var showReward by remember { mutableStateOf(true) }
+            if (showReward) tn.esprit.MOVIQ.Components.GamificationRewardDialog(gamificationResult) { showReward = false }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
+        Spacer(Modifier.height(40.dp))
         Button(
             onClick = onPlayAgain,
-            modifier = Modifier
-                .fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(56.dp),
             shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFFB86BFF)
-            )
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB86BFF))
         ) {
-            Text("Play Again", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text("Play Again", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
+        Spacer(Modifier.height(12.dp))
         OutlinedButton(
             onClick = onBack,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(56.dp),
             shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = Color.White
-            ),
-            border = ButtonDefaults.outlinedButtonBorder.copy(
-                width = 1.dp
-            )
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+            border = ButtonDefaults.outlinedButtonBorder.copy(width = 1.2.dp, brush = SolidColor(Color.White.copy(0.3f)))
         ) {
-            Text("Back", color = Color.White)
+            Text("Back to Menu", color = Color.White, fontSize = 16.sp)
         }
-    }
-}
-
-@Composable
-private fun ResultRow(result: EmojiMovieAnswerResult) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(Color.White.copy(alpha = 0.05f))
-            .padding(12.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Text(
-            text = result.question.emojis,
-            fontSize = 26.sp
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = result.question.answer,
-                color = Color.White,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-
-            if (result.isCorrect) {
-                Text(
-                    text = "Correct",
-                    color = Color(0xFF4CAF50),
-                    fontSize = 14.sp
-                )
-            } else {
-                Text(
-                    text = "Your answer: ${result.userAnswer.ifBlank { "—" }}",
-                    color = Color.White.copy(alpha = 0.8f),
-                    fontSize = 14.sp
-                )
-            }
-        }
-
-        val icon = if (result.isCorrect) "✔" else "✘"
-        val color = if (result.isCorrect) Color(0xFF4CAF50) else Color(0xFFE53935)
-
-        Text(
-            text = icon,
-            color = color,
-            fontSize = 18.sp
-        )
     }
 }

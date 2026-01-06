@@ -18,6 +18,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -130,11 +131,19 @@ fun BadgeItem(badge: Badge, isOwned: Boolean, isEquipped: Boolean, onClick: () -
             modifier = Modifier.size(64.dp)
         ) {
             // Icon
-            Text(
-                text = if (badge.iconUrl.length <= 2) badge.iconUrl else "🏅",
-                fontSize = 40.sp,
-                color = if (isOwned) Color.Unspecified else Color.White.copy(alpha = 0.2f)
-            )
+            if (badge.iconUrl.startsWith("http")) {
+                AsyncImage(
+                    model = badge.iconUrl,
+                    contentDescription = null,
+                    modifier = Modifier.size(56.dp).clip(CircleShape).then(if (!isOwned) Modifier.alpha(0.3f) else Modifier)
+                )
+            } else {
+                Text(
+                    text = badge.iconUrl,
+                    fontSize = 40.sp,
+                    color = if (isOwned) Color.Unspecified else Color.White.copy(alpha = 0.2f)
+                )
+            }
             
             // Overlays
             if (!isOwned) {

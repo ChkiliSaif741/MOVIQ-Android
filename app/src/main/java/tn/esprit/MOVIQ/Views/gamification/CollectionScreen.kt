@@ -146,7 +146,8 @@ fun CardItem(card: Card, isOwned: Boolean, onClick: () -> Unit) {
                     model = card.imageUrl,
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    error = androidx.compose.ui.res.painterResource(android.R.drawable.ic_menu_gallery)
                 )
             } else {
                 Text("?", color = Color.Gray, fontSize = 32.sp, fontWeight = FontWeight.Bold)
@@ -199,7 +200,8 @@ fun CardDetailDialog(card: Card, onDismiss: () -> Unit) {
                         .fillMaxWidth()
                         .aspectRatio(0.7f)
                         .clip(RoundedCornerShape(16.dp)),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    error = androidx.compose.ui.res.painterResource(android.R.drawable.ic_menu_gallery)
                 )
 
                 Spacer(Modifier.height(16.dp))
