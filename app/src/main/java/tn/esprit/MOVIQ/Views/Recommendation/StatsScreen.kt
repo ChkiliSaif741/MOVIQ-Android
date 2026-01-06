@@ -34,6 +34,7 @@ import tn.esprit.MOVIQ.Models.ViewingStatistics
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
 import tn.esprit.MOVIQ.ModelViews.StatsViewModel
 import tn.esprit.MOVIQ.ModelViews.TimePeriod
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -69,7 +70,8 @@ fun StatsScreen(
             .background(Color(0xFF0F0F1A)) // Deep dark base
     ) {
         // Video Background (Dynamic Aurora)
-        VideoBackground()
+        AuroraBackground()
+
         
         // Content
         if (userStats != null) {

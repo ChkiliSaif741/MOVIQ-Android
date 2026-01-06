@@ -22,6 +22,8 @@ import kotlinx.coroutines.delay
 import tn.esprit.MOVIQ.viewmodels.games.EmojiMovieGamePlayViewModel
 import tn.esprit.MOVIQ.viewmodels.games.EmojiMovieAnswerResult
 import tn.esprit.MOVIQ.R
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @Composable
 fun EmojiMovieGameplayScreen(
@@ -43,18 +45,9 @@ fun EmojiMovieGameplayScreen(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color(0xFF000000),
-                        Color(0xFF240027),
-                        Color(0xFF3A0067)
-                    )
-                )
-            )
+        modifier = Modifier.fillMaxSize()
     ) {
+        AuroraBackground()
 
         when {
             vm.isLoading -> {
@@ -288,7 +281,16 @@ private fun EmojiGamePlayContent(
         // -----------------------------
         // SUBMIT/NEXT BUTTON
         // -----------------------------
-        Button(
+        // -----------------------------
+        // SUBMIT/NEXT BUTTON
+        // -----------------------------
+        val buttonText = when {
+            vm.isAnswerSubmitted -> if (vm.currentIndex + 1 >= totalRounds) "Finish" else "Next"
+            else -> "Submit"
+        }
+
+        NebulaButton(
+            text = buttonText,
             onClick = {
                 if (vm.isAnswerSubmitted) {
                     vm.nextRound(totalRounds)
@@ -297,38 +299,8 @@ private fun EmojiGamePlayContent(
                 }
             },
             enabled = if (vm.isAnswerSubmitted) true else vm.userAnswer.isNotBlank(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp),
-            shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                Color(0xFFD178FF),
-                                Color(0xFF8B4CFF)
-                            )
-                        )
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                val buttonText = when {
-                    vm.isAnswerSubmitted -> if (vm.currentIndex + 1 >= totalRounds) "Finish" else "Next"
-                    else -> "Submit"
-                }
-                Text(
-                    buttonText,
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp
-                )
-            }
-        }
+            modifier = Modifier.fillMaxWidth()
+        )
 
         // -----------------------------
         // FEEDBACK SECTION (Simplified)
@@ -565,17 +537,11 @@ private fun EmojiGameSummary(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Button(
+        NebulaButton(
+            text = "Play Again",
             onClick = onPlayAgain,
-            modifier = Modifier
-                .fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFFB86BFF)
-            )
-        ) {
-            Text("Play Again", color = Color.White, fontWeight = FontWeight.SemiBold)
-        }
+            modifier = Modifier.fillMaxWidth()
+        )
 
         Spacer(modifier = Modifier.height(8.dp))
 

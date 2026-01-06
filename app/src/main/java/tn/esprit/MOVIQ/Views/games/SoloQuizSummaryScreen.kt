@@ -19,7 +19,8 @@ import com.airbnb.lottie.compose.*
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import tn.esprit.MOVIQ.ModelViews.games.SoloQuizSummaryViewModel
-import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 import tn.esprit.MOVIQ.R
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
@@ -86,17 +87,7 @@ fun SoloQuizSummaryScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
 
-        AnimatedBackground()
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Black.copy(alpha = 0.25f), Color.Transparent)
-                    )
-                )
-        )
+        AuroraBackground()
 
         Column(
             modifier = Modifier
@@ -206,37 +197,21 @@ fun SoloQuizSummaryScreen(
             // -----------------------------------------------------
             // 🔄 RETRY
             // -----------------------------------------------------
-            Button(
-                onClick = onRetry,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(26.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFA259FF)
-                )
-            ) {
-                Text("Retry Quiz", color = Color.White)
-            }
+            NebulaButton(
+                text = "Retry Quiz",
+                onClick = onRetry
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
             // -----------------------------------------------------
             // ⬅ BACK
             // -----------------------------------------------------
-            Button(
-                onClick = onBackToGames,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(26.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.White.copy(alpha = 0.12f),
-                    contentColor = Color.White
-                )
-            ) {
-                Text("Go Back")
-            }
+            Spacer(modifier = Modifier.height(16.dp))
+            NebulaButton(
+                text = "Go Back",
+                onClick = onBackToGames
+            )
         }
     }
 }

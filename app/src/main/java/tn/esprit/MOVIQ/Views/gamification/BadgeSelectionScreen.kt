@@ -29,6 +29,7 @@ import tn.esprit.MOVIQ.ModelViews.gamification.GamificationViewModel
 import tn.esprit.MOVIQ.Models.gamification.Badge
 
 import androidx.compose.ui.graphics.Brush
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,16 +49,8 @@ fun BadgeSelectionScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color.Black,
-                        Color(0xFF3B0A45),
-                        Color(0xFF4B0082)
-                    )
-                )
-            )
     ) {
+        AuroraBackground()
         Scaffold(
             topBar = {
                 TopAppBar(

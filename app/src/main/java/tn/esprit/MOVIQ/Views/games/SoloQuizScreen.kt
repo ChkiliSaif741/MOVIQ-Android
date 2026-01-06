@@ -30,7 +30,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.ModelViews.games.SoloQuizViewModel
 import tn.esprit.MOVIQ.Models.games.QuizQuestion
-import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 import tn.esprit.MOVIQ.R
 
 
@@ -133,7 +133,7 @@ fun SoloQuizScreen(
 
     Box(Modifier.fillMaxSize()) {
 
-        AnimatedBackground()
+        AuroraBackground()
 
         Box(
             Modifier

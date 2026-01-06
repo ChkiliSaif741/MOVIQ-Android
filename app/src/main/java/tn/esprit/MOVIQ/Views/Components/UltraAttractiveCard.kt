@@ -2,6 +2,7 @@ package tn.esprit.MOVIQ.Views.Components
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -218,18 +219,20 @@ fun UltraAttractiveCard(
             )
         }
         
-        // Border gradient
+        // Border gradient (Refined to be subtle and actual border)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(RoundedCornerShape(24.dp))
-                .background(
+                .border(
+                    width = 1.dp,
                     brush = Brush.linearGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.4f),
+                            Color.White.copy(alpha = 0.3f),
                             Color.White.copy(alpha = 0.1f)
                         )
-                    )
+                    ),
+                    shape = RoundedCornerShape(24.dp)
                 )
         )
     }

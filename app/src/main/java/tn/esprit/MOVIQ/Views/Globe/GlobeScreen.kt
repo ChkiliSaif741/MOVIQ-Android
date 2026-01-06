@@ -44,6 +44,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.services.RecommendationService
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,8 +104,8 @@ fun GlobeScreen(
     }
     
     Box(modifier = Modifier.fillMaxSize()) {
-        // Starfield background
-        StarfieldBackground()
+        // Aurora Background
+        AuroraBackground()
         
         // 3D Globe WebView
         GlobeWebView(

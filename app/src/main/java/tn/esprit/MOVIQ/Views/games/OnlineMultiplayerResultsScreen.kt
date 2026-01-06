@@ -15,6 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tn.esprit.MOVIQ.ModelViews.games.OnlineMultiplayerViewModel
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @Composable
 fun OnlineMultiplayerResultsScreen(
@@ -41,18 +43,9 @@ fun OnlineMultiplayerResultsScreen(
     val isTie = winnerId == null
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color(0xFF000000),
-                        Color(0xFF240027),
-                        Color(0xFF3A0067)
-                    )
-                )
-            )
+        modifier = Modifier.fillMaxSize()
     ) {
+        AuroraBackground()
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -187,26 +180,14 @@ fun OnlineMultiplayerResultsScreen(
             }
 
             // Back Button
-            Button(
+            NebulaButton(
+                text = "Back to Games",
                 onClick = {
                     viewModel.reset()
                     onExit()
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 24.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF40B8FF)
-                ),
-                shape = RoundedCornerShape(18.dp)
-            ) {
-                Text(
-                    text = "Back to Games",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(vertical = 14.dp)
-                )
-            }
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

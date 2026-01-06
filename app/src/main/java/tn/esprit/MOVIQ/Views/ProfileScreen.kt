@@ -36,6 +36,8 @@ import tn.esprit.MOVIQ.ui.theme.PrimaryPurple
 import tn.esprit.MOVIQ.utils.KtorConfig
 
 import tn.esprit.MOVIQ.ModelViews.gamification.GamificationViewModel
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @Composable
 fun ProfileScreen(
@@ -59,18 +61,9 @@ fun ProfileScreen(
     Box(modifier = Modifier.fillMaxSize()) {
 
         // 🌫️ Voile pour lisibilité
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Black.copy(alpha = 0.45f),
-                            PrimaryPurple.copy(alpha = 0.25f)
-                        )
-                    )
-                )
-        )
+        // Aurora Background
+        AuroraBackground()
+
 
         Column(
             modifier = Modifier
@@ -172,52 +165,11 @@ fun ProfileScreen(
             }
 
             // ✏️ Bouton Éditer le profil
-            Button(
-                onClick = {
-                    navController.navigate("edit-profile")
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(25.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Transparent
-                )
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(
-                                    Color(0xFF0080FF).copy(alpha = 0.8f),
-                                    PrimaryPurple.copy(alpha = 0.7f)
-                                )
-                            ),
-                            shape = RoundedCornerShape(25.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = null,
-                            tint = Color.White
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            "Edit Profile",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                    }
-                }
-            }
+            // ✏️ Bouton Éditer le profil
+            NebulaButton(
+                text = "Edit Profile",
+                onClick = { navController.navigate("edit-profile") }
+            )
 
             Spacer(modifier = Modifier.height(20.dp))
 

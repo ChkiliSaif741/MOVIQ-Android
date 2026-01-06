@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import tn.esprit.MOVIQ.Models.*
 import tn.esprit.MOVIQ.ModelViews.Events.EventsViewModel
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,18 +40,25 @@ fun EventLeaderboardScreen(
         viewModel.loadEventDetails(eventId)
     }
     
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Leaderboard") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, "Back")
-                    }
-                }
-            )
-        }
-    ) { paddingValues ->
+    Box(modifier = Modifier.fillMaxSize()) {
+        AuroraBackground()
+        
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                TopAppBar(
+                    title = { Text("Leaderboard", color = Color.White) },
+                    navigationIcon = {
+                        IconButton(onClick = { navController.popBackStack() }) {
+                            Icon(Icons.Default.ArrowBack, "Back", tint = Color.White)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent
+                    )
+                )
+            }
+        ) { paddingValues ->
         when {
             isLoadingLeaderboard -> {
                 Box(
@@ -102,10 +111,11 @@ fun EventLeaderboardScreen(
                             )
                         }
                     }
-                }
-            }
         }
     }
+}
+    }
+}
 }
 
 @Composable
@@ -249,7 +259,7 @@ fun LeaderboardEntryItem(
                 // User info
                 Column {
                     Text(
-                        text = "Joueur #$rank",
+                        text = "Player #$rank",
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium
                     )

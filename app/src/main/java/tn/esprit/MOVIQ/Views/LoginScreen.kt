@@ -45,6 +45,7 @@ import tn.esprit.MOVIQ.ui.theme.LightPurple
 import tn.esprit.MOVIQ.ui.theme.previewColor
 import tn.esprit.MOVIQ.utils.KtorConfig.tokenManager
 import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -298,7 +299,8 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                 Spacer(modifier = Modifier.height(dimens.small3))
 
                 // Login button
-                Button(
+                NebulaButton(
+                    text = "Log in",
                     onClick = {
                         onLoginButtonClick(
                             navController = navController,
@@ -313,31 +315,10 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                             userService
                         )
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(dimens.buttonHeight),
+                    modifier = Modifier.fillMaxWidth(),
                     enabled = isValid && !isLoading,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (!isLoading) Purple else Color(0xFFC8A2FF),
-                        disabledContainerColor = Color(0xFFC8A2FF)
-                    ),
-                    shape = RoundedCornerShape(25.dp)
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = Color.White,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Text(
-                            text = "Log in",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White
-                        )
-                    }
-                }
+                    isLoading = isLoading
+                )
 
                 // Flexible spacer - pushes bottom content down
                 Spacer(modifier = Modifier.height(dimens.small2))

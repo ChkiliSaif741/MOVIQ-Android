@@ -32,6 +32,8 @@ import tn.esprit.MOVIQ.utils.ViewModelFactory
 import tn.esprit.MOVIQ.utils.TokenManager
 import io.ktor.client.HttpClient
 import tn.esprit.MOVIQ.utils.KtorConfig
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,27 +54,30 @@ fun WatchlistScreen(
     val watchlists by viewModel.watchlists.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Mes Playlists", color = Color.White) },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, "Back", tint = Color.White)
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { showCreateDialog = true }) {
-                        Icon(Icons.Default.Add, "Add", tint = Color.White)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Black
+    Box(modifier = Modifier.fillMaxSize()) {
+        AuroraBackground()
+        
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text("My Playlists", color = Color.White) },
+                    navigationIcon = {
+                        IconButton(onClick = { navController.popBackStack() }) {
+                            Icon(Icons.Default.ArrowBack, "Back", tint = Color.White)
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { showCreateDialog = true }) {
+                            Icon(Icons.Default.Add, "Add", tint = Color.White)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent // Transparent top bar
+                    )
                 )
-            )
-        },
-        containerColor = Color.Black
-    ) { paddingValues ->
+            },
+            containerColor = Color.Transparent
+        ) { paddingValues ->
         if (isLoading && watchlists.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -112,6 +117,7 @@ fun WatchlistScreen(
             )
         }
     }
+    }
 }
 
 @Composable
@@ -136,7 +142,7 @@ private fun EmptyWatchlistView(
         Spacer(modifier = Modifier.height(16.dp))
         
         Text(
-            text = "Aucune playlist",
+            text = "No Playlists",
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White
@@ -145,7 +151,7 @@ private fun EmptyWatchlistView(
         Spacer(modifier = Modifier.height(8.dp))
         
         Text(
-            text = "Créez votre première playlist pour sauvegarder vos films à regarder plus tard",
+            text = "Create your first playlist to save movies for later",
             fontSize = 14.sp,
             color = Color.White.copy(alpha = 0.7f),
             modifier = Modifier.padding(horizontal = 16.dp)
@@ -153,14 +159,10 @@ private fun EmptyWatchlistView(
         
         Spacer(modifier = Modifier.height(24.dp))
         
-        Button(
-            onClick = onCreateClick,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF6B4CE5)
-            )
-        ) {
-            Text("Créer une playlist")
-        }
+        NebulaButton(
+            text = "Create Playlist",
+            onClick = onCreateClick
+        )
     }
 }
 
@@ -204,7 +206,7 @@ private fun WatchlistCard(
                     }
                     
                     Text(
-                        text = "${watchlist.movies.size} film${if (watchlist.movies.size > 1) "s" else ""}",
+                        text = "${watchlist.movies.size} movie${if (watchlist.movies.size > 1) "s" else ""}",
                         fontSize = 12.sp,
                         color = Color.White.copy(alpha = 0.5f)
                     )
@@ -223,7 +225,7 @@ private fun WatchlistCard(
             
             if (watchlist.movies.isEmpty()) {
                 Text(
-                    text = "Aucun film dans cette playlist",
+                    text = "No movies in this playlist",
                     fontSize = 12.sp,
                     color = Color.White.copy(alpha = 0.5f),
                     modifier = Modifier.padding(vertical = 8.dp)
@@ -271,8 +273,8 @@ private fun WatchlistCard(
     if (showDeleteAlert) {
         AlertDialog(
             onDismissRequest = { showDeleteAlert = false },
-            title = { Text("Supprimer la playlist") },
-            text = { Text("Êtes-vous sûr de vouloir supprimer cette playlist ?") },
+            title = { Text("Delete Playlist") },
+            text = { Text("Are you sure you want to delete this playlist?") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -285,7 +287,7 @@ private fun WatchlistCard(
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteAlert = false }) {
-                    Text("Annuler")
+                    Text("Cancel", color = Color.White)
                 }
             },
             containerColor = Color(0xFF1A1A2E),
@@ -302,10 +304,9 @@ private fun CreateWatchlistDialog(
 ) {
     var name by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
-    
-    AlertDialog(
+        AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nouvelle playlist", color = Color.White) },
+        title = { Text("New Playlist", color = Color.White) },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -313,7 +314,7 @@ private fun CreateWatchlistDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Nom de la playlist") },
+                    label = { Text("Playlist Name") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White,
@@ -326,7 +327,7 @@ private fun CreateWatchlistDialog(
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = { Text("Description (optionnel)") },
+                    label = { Text("Description (optional)") },
                     modifier = Modifier.fillMaxWidth(),
                     maxLines = 3,
                     colors = OutlinedTextFieldDefaults.colors(
@@ -339,24 +340,20 @@ private fun CreateWatchlistDialog(
             }
         },
         confirmButton = {
-            Button(
+            NebulaButton(
+                text = "Create",
                 onClick = {
                     viewModel.createWatchlist(
-                        name = if (name.isEmpty()) "Ma playlist" else name,
+                        name = if (name.isEmpty()) "My Playlist" else name,
                         description = if (description.isEmpty()) null else description
                     )
                     onDismiss()
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF6B4CE5)
-                )
-            ) {
-                Text("Créer")
-            }
+                }
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Annuler", color = Color.White)
+                Text("Cancel", color = Color.White)
             }
         },
         containerColor = Color(0xFF1A1A2E),

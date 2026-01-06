@@ -25,6 +25,8 @@ import coil.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.ModelViews.AppViewModel
 import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 import tn.esprit.MOVIQ.services.AuthService
 import tn.esprit.MOVIQ.services.UserService
 import tn.esprit.MOVIQ.ui.theme.PrimaryPurple
@@ -107,6 +109,8 @@ fun WelcomeScreen(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
+        AuroraBackground()
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -118,13 +122,13 @@ fun WelcomeScreen(
             Text(
                 text = "Welcome to",
                 fontSize = 24.sp,
-                color = Color.Gray
+                color = Color.White.copy(alpha=0.7f)
             )
             Text(
                 text = "MOVIQ",
                 fontSize = 40.sp,
                 fontWeight = FontWeight.Bold,
-                color = PrimaryPurple
+                color = Color.White
             )
 
             Spacer(modifier = Modifier.height(40.dp))
@@ -152,7 +156,8 @@ fun WelcomeScreen(
             Text(
                 text = username,
                 fontSize = 24.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White
             )
 
             if (bio != "none") {
@@ -160,7 +165,7 @@ fun WelcomeScreen(
                 Text(
                     text = "\"$bio\"",
                     fontSize = 14.sp,
-                    color = Color.Gray
+                    color = Color.White.copy(alpha=0.7f)
                 )
             }
 
@@ -172,11 +177,16 @@ fun WelcomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = Color.White,
+                    containerColor = Color.Transparent
+                ),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White)
             ) {
-                Icon(Icons.Default.CameraAlt, contentDescription = null)
+                Icon(Icons.Default.CameraAlt, contentDescription = null, tint = Color.White)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Upload My Photo")
+                Text("Upload My Photo", color = Color.White)
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -191,26 +201,12 @@ fun WelcomeScreen(
             }
 
             // Continue Button
-            Button(
+            NebulaButton(
+                text = "Continue to MOVIQ",
                 onClick = { completeSetup() },
                 enabled = !isLoading,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = PrimaryPurple
-                )
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = Color.White
-                    )
-                } else {
-                    Text("Continue to MOVIQ", fontSize = 16.sp)
-                }
-            }
+                isLoading = isLoading
+            )
         }
     }
 }

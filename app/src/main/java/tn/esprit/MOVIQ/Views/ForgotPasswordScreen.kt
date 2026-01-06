@@ -26,6 +26,8 @@ import tn.esprit.MOVIQ.ModelViews.*
 import tn.esprit.MOVIQ.ui.theme.LightPurple
 import tn.esprit.MOVIQ.ui.theme.Purple
 import tn.esprit.MOVIQ.ui.theme.previewColor
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +69,8 @@ fun ForgotPasswordScreen(navController: NavHostController) {
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
+        AuroraBackground()
+
 
         // Content layer on top
         Column(
@@ -222,7 +226,8 @@ fun ForgotPasswordScreen(navController: NavHostController) {
         val buttonText =
             if (selectedMethod == "Email") "Send reset link" else "Send SMS"
 
-        Button(
+        NebulaButton(
+            text = buttonText,
             onClick = {
                 onButtonSendClick(
                     scope,
@@ -232,23 +237,8 @@ fun ForgotPasswordScreen(navController: NavHostController) {
                     inputValue
                 )
             },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            enabled = isValid,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (isValid) Purple else Color(0xFFC8A2FF),
-                disabledContainerColor = Color(0xFFC8A2FF)
-            ),
-            shape = RoundedCornerShape(25.dp)
-        ) {
-            Text(
-                text = buttonText,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White
-            )
-        }
+            enabled = isValid
+        )
 
         Spacer(modifier = Modifier.weight(1f))
 

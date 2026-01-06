@@ -18,7 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import tn.esprit.MOVIQ.ModelViews.games.SoloDifficultyViewModel
-import tn.esprit.MOVIQ.Views.shared.AnimatedBackground
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 
 @Composable
 fun SoloDifficultyScreen(
@@ -28,8 +28,7 @@ fun SoloDifficultyScreen(
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
 
- 
-
+        AuroraBackground()
         // 🔮 Dark overlay
         Box(
             modifier = Modifier

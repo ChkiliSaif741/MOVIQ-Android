@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.sp
 import com.airbnb.lottie.compose.*
 import kotlinx.coroutines.delay
 import tn.esprit.MOVIQ.R
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @Composable
 fun EmojiMovieStartScreen(
@@ -54,14 +56,9 @@ fun EmojiMovieStartScreen(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF1A0028), Color(0xFF3C0061))
-                )
-            )
+        modifier = Modifier.fillMaxSize()
     ) {
+        AuroraBackground()
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -190,19 +187,12 @@ fun SectionTitle(text: String) {
 
 @Composable
 fun StartButton(enabled: Boolean, onClick: () -> Unit) {
-    Button(
+    NebulaButton(
+        text = "Start Game",
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(52.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (enabled) Color(0xFFB86BFF) else Color.White.copy(0.2f)
-        )
-    ) {
-        Text("Start Game", color = Color.White, fontSize = 17.sp)
-    }
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 

@@ -21,8 +21,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import tn.esprit.MOVIQ.models.games.MiniGameType
+import tn.esprit.MOVIQ.Models.games.MiniGameType
 import tn.esprit.MOVIQ.viewmodels.games.MiniGamesViewModel
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 
 @Composable
 fun MiniGamesScreen(
@@ -41,17 +42,9 @@ fun MiniGamesScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color.Black,
-                        Color(0xFF3B0A45),
-                        Color(0xFF4B0082)
-                    )
-                )
-            )
     ) {
-
+        AuroraBackground()
+        
         Column(
             modifier = Modifier
                 .fillMaxSize()

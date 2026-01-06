@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 
 @Composable
 fun MultiplayerSelectionScreen(
@@ -32,16 +33,8 @@ fun MultiplayerSelectionScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color(0xFF000000),
-                        Color(0xFF240027),
-                        Color(0xFF3A0067)
-                    )
-                )
-            )
     ) {
+        AuroraBackground()
         Column(
             modifier = Modifier
                 .fillMaxSize()

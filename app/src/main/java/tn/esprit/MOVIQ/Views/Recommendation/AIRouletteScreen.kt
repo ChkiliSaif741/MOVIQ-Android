@@ -36,6 +36,8 @@ import tn.esprit.MOVIQ.Managers.HapticManager
 import tn.esprit.MOVIQ.Managers.ParticleEngine
 import tn.esprit.MOVIQ.Managers.SwipeEngine
 import tn.esprit.MOVIQ.Models.Movie
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 import android.content.Context
 
 // MARK: - AI Roulette Screen
@@ -81,21 +83,10 @@ fun AIRouletteScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AIRouletteDesignTokens.Colors.moviqDark)
     ) {
         // Animated Background Gradient
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            AIRouletteDesignTokens.Colors.moviqPurple.copy(alpha = 0.1f),
-                            AIRouletteDesignTokens.Colors.moviqDark
-                        )
-                    )
-                )
-        )
+        AuroraBackground()
+
         
         // Particle Layer
         ParticleView(engine = particleEngine)
@@ -328,26 +319,15 @@ fun AIRouletteScreen(
                         )
                     }
                     
-                    Button(
+                    NebulaButton(
+                        text = "Start Over",
                         onClick = {
                             currentIndex = 0
                             showNoMoreMovies = false
                             showWheelAnimation = false
                             swipeEngine.reset()
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = AIRouletteDesignTokens.Colors.neonCyan
-                        )
-                    ) {
-                        Text(
-                            text = "Start Over",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White,
-                            modifier = Modifier.padding(vertical = 12.dp)
-                        )
-                    }
+                        }
+                    )
                 }
             }
             

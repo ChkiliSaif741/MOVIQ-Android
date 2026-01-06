@@ -23,6 +23,8 @@ import tn.esprit.MOVIQ.ModelViews.resetPassword
 import tn.esprit.MOVIQ.ui.theme.LightPurple
 import tn.esprit.MOVIQ.ui.theme.Purple
 import tn.esprit.MOVIQ.ui.theme.previewColor
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,6 +79,8 @@ fun ResetPasswordScreen(navController: NavHostController) {
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
+        AuroraBackground()
+
 
         // Content layer on top
         Column(
@@ -215,29 +219,15 @@ fun ResetPasswordScreen(navController: NavHostController) {
         Spacer(modifier = Modifier.height(32.dp))
 
         // Reset Password button
-        Button(
+        NebulaButton(
+            text = "Reset Password",
             onClick = {
                 if (isValid) {
                     resetPassword(navController,scope,resetToken ,password)
                 }
             },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            enabled = isValid,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (isValid) Purple else Color(0xFFC8A2FF),
-                disabledContainerColor = Color(0xFFC8A2FF)
-            ),
-            shape = RoundedCornerShape(25.dp)
-        ) {
-            Text(
-                text = "Reset Password",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White
-            )
-        }
+            enabled = isValid
+        )
     }
     }
 }

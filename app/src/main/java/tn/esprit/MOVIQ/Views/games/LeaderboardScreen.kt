@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import tn.esprit.MOVIQ.Models.games.LeaderboardEntry
 import tn.esprit.MOVIQ.viewmodels.games.LeaderboardViewModel
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @Composable
 fun LeaderboardScreen(
@@ -41,16 +43,9 @@ fun LeaderboardScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color(0xFF000000),
-                        Color(0xFF240027),
-                        Color(0xFF3A0067)
-                    )
-                )
-            )
     ) {
+        AuroraBackground()
+        
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -124,14 +119,11 @@ fun LeaderboardScreen(
                             fontSize = 16.sp
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(
-                            onClick = { vm.loadLeaderboard(userId) },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFFB86BFF)
-                            )
-                        ) {
-                            Text("Retry")
-                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        NebulaButton(
+                            text = "Retry",
+                            onClick = { vm.loadLeaderboard(userId) }
+                        )
                     }
                 }
             } else if (vm.leaderboard.isEmpty()) {

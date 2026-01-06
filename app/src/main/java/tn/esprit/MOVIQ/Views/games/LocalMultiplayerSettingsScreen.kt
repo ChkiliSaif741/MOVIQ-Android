@@ -25,6 +25,8 @@ import kotlinx.coroutines.delay
 import tn.esprit.MOVIQ.R
 import tn.esprit.MOVIQ.viewmodels.games.LocalMultiplayerViewModel
 
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+
 @Composable
 fun LocalMultiplayerSettingsScreen(
     vm: LocalMultiplayerViewModel,
@@ -45,17 +47,9 @@ fun LocalMultiplayerSettingsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color(0xFF000000),
-                        Color(0xFF240027),
-                        Color(0xFF3A0067)
-                    )
-                )
-            )
+            .background(Color.Black)
     ) {
-
+        AuroraBackground()
         Column(
             modifier = Modifier
                 .fillMaxSize()

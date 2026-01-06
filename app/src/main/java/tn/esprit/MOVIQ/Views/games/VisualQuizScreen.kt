@@ -21,7 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import tn.esprit.MOVIQ.ModelViews.visual.VisualQuizViewModel
-
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 import tn.esprit.MOVIQ.R
 
 @Composable
@@ -59,16 +60,8 @@ fun VisualQuizScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color(0xFF000000),
-                        Color(0xFF240027),
-                        Color(0xFF3A0067)
-                    )
-                )
-            )
     ) {
+        AuroraBackground()
 
         Column(
             Modifier
@@ -145,14 +138,11 @@ fun VisualQuizScreen(
                             modifier = Modifier.padding(horizontal = 32.dp)
                         )
                         Spacer(Modifier.height(24.dp))
-                        Button(
-                            onClick = { viewModel.retry() },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.White.copy(alpha = 0.2f)
-                            )
-                        ) {
-                            Text("Try Again", color = Color.White)
-                        }
+                        Spacer(Modifier.height(24.dp))
+                        NebulaButton(
+                            text = "Try Again",
+                            onClick = { viewModel.retry() }
+                        )
                     }
                 }
                 return@Column
@@ -188,12 +178,10 @@ fun VisualQuizScreen(
 
             Spacer(Modifier.height(20.dp))
 
-            Button(
-                onClick = { viewModel.nextQuestion() },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Next")
-            }
+            NebulaButton(
+                text = "Next",
+                onClick = { viewModel.nextQuestion() }
+            )
         }
 
         // 🔥 EXIT CONFIRMATION DIALOG
@@ -333,42 +321,19 @@ fun VisualQuizSummary(
         Spacer(Modifier.height(48.dp))
 
         // Buttons
-        Button(
-            onClick = onRestart,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFFB86BFF)
-            )
-        ) {
-            Text(
-                "Play Again",
-                color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
+        NebulaButton(
+            text = "Play Again",
+            onClick = onRestart
+        )
 
         Spacer(Modifier.height(16.dp))
 
-        Button(
+        Spacer(Modifier.height(16.dp))
+
+        NebulaButton(
+            text = "Back to Menu",
             onClick = onQuit,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color.White.copy(alpha = 0.1f)
-            )
-        ) {
-            Text(
-                "Back to Menu",
-                color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
+            enabled = true // NebulaButton doesn't support custom colors easily, but it fits the theme
+        )
     }
 }

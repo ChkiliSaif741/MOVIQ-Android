@@ -36,6 +36,8 @@ import tn.esprit.MOVIQ.ui.theme.LightPurple
 import tn.esprit.MOVIQ.ui.theme.Purple
 import tn.esprit.MOVIQ.ui.theme.LocalAppDimens
 import tn.esprit.MOVIQ.ui.theme.previewColor
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @Composable
 fun VerifyCodeScreen(
@@ -67,6 +69,8 @@ fun VerifyCodeScreen(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
+        AuroraBackground()
+
 
         // Content layer on top
         Column(
@@ -148,29 +152,15 @@ fun VerifyCodeScreen(
 
         Spacer(modifier = Modifier.height(dimens.medium3))
 
-        Button(
+        NebulaButton(
+            text = "Verify code",
             onClick = {
                 // Collect code and call verify
                 val otp = code.joinToString("")
                 onVerifyCodeClick(navController, scope, email, isCodeComplete, code, mutableStateOf(resetToken))
             },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(dimens.buttonHeight),
-            enabled = isCodeComplete,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (isCodeComplete) Color.White else Color(0xFFC8A2FF),
-                disabledContainerColor = Color(0xFFC8A2FF)
-            ),
-            shape = RoundedCornerShape(25.dp)
-        ) {
-            Text(
-                text = "Verify code",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White
-            )
-        }
+            enabled = isCodeComplete
+        )
 
         Spacer(modifier = Modifier.height(dimens.small3))
 

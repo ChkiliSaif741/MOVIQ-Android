@@ -34,6 +34,8 @@ import coil.compose.AsyncImage
 import tn.esprit.MOVIQ.Models.CastMember
 import tn.esprit.MOVIQ.Models.Movie
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.ui.viewinterop.AndroidView
@@ -243,14 +245,12 @@ fun MovieDetailScreen(
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = { navController.popBackStack() },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF6366F1)
-                    )
-                ) {
-                    Text("Back", color = Color.White)
-                }
+                Spacer(modifier = Modifier.height(16.dp))
+                NebulaButton(
+                     text = "Back",
+                     onClick = { navController.popBackStack() },
+                     modifier = Modifier.width(200.dp)
+                )
             }
         }
         return
@@ -273,15 +273,10 @@ fun MovieDetailScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            dominantColor,
-                            Color.Black
-                        )
-                    )
-                )
+                .background(Color.Black)
         ) {
+            // Aurora Background
+            AuroraBackground()
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -302,8 +297,6 @@ fun MovieDetailScreen(
                 // Action buttons
                 item {
                     ActionButtons(
-                        isFavorite = isFavorite,
-                        onFavoriteClick = { isFavorite = !isFavorite },
                         onWatchlistClick = {
                             watchlistViewModel.loadWatchlists()
                             showAddToWatchlistDialog = true
@@ -682,8 +675,6 @@ private fun MovieTitleSection(movie: Movie) {
 
 @Composable
 private fun ActionButtons(
-    isFavorite: Boolean,
-    onFavoriteClick: () -> Unit,
     onWatchlistClick: () -> Unit,
     onChatClick: () -> Unit,
     onExploreUniverseClick: () -> Unit = {}
@@ -695,32 +686,9 @@ private fun ActionButtons(
             .clip(RoundedCornerShape(12.dp))
             .background(Color.White.copy(alpha = 0.1f))
             .padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Favorite button
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .clickable { onFavoriteClick() }
-                .padding(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                contentDescription = "Favorite",
-                modifier = Modifier.size(24.dp),
-                tint = if (isFavorite) Color(0xFFFF1744) else Color.White
-            )
-            Text(
-                text = "Favorite",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color.White.copy(alpha = 0.8f)
-            )
-        }
-        
         // Watchlist button
         Column(
             modifier = Modifier
@@ -740,7 +708,8 @@ private fun ActionButtons(
                 text = "My List",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
-                color = Color.White.copy(alpha = 0.8f)
+                color = Color.White.copy(alpha = 0.8f),
+                textAlign = TextAlign.Center
             )
         }
 
@@ -763,7 +732,8 @@ private fun ActionButtons(
                 text = "Chat",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
-                color = Color.White.copy(alpha = 0.8f)
+                color = Color.White.copy(alpha = 0.8f),
+                textAlign = TextAlign.Center
             )
         }
         
@@ -786,7 +756,8 @@ private fun ActionButtons(
                 text = "Universe",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
-                color = Color.White.copy(alpha = 0.8f)
+                color = Color.White.copy(alpha = 0.8f),
+                textAlign = TextAlign.Center
             )
         }
         
@@ -808,7 +779,8 @@ private fun ActionButtons(
                 text = "Share",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
-                color = Color.White.copy(alpha = 0.8f)
+                color = Color.White.copy(alpha = 0.8f),
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -1414,7 +1386,7 @@ private fun WatchProviderCard(
             
             // Provider name with fixed height for perfect alignment (even if 2 lines)
             Text(
-                text = provider.name,
+                text = provider.name ?: "Platform",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.White,
@@ -1428,9 +1400,9 @@ private fun WatchProviderCard(
             
             // Price display
             if (showPrice) {
-                if (provider.displayPrice != null) {
-                    val priceText = provider.displayPrice!!
-                    val isReallyLowest = isLowestPrice && !priceText.contains("0.00")
+                val price = provider.displayPrice
+                if (!price.isNullOrEmpty()) {
+                    val isReallyLowest = isLowestPrice && !price.contains("0.00")
                     val priceColor = if (isReallyLowest) Color(0xFFFFD700) else Color(0xFF4CAF50)
                     
                     Row(
@@ -1448,7 +1420,7 @@ private fun WatchProviderCard(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = priceText,
+                            text = price,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = priceColor,
@@ -1555,33 +1527,22 @@ private fun WatchProviderCard(
 }
 
 private fun openProviderLink(context: android.content.Context, provider: tn.esprit.MOVIQ.Models.WatchProvider) {
-    // Open the provider-specific link (not TMDB)
-    if (!provider.platformLink.isNullOrEmpty()) {
+    // 1. Try platform link first (usually TMDB watch link)
+    val url = provider.platformLink ?: provider.getDeepLinkUrl()
+    
+    if (!url.isNullOrEmpty()) {
         try {
-            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(provider.platformLink))
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
             intent.flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK
             context.startActivity(intent)
-            android.util.Log.d("WatchProvider", "Opening provider link: ${provider.platformLink}")
+            android.util.Log.d("WatchProvider", "Opening link: $url")
             return
         } catch (e: Exception) {
-            android.util.Log.e("WatchProvider", "Error opening provider link: ${e.message}")
+            android.util.Log.e("WatchProvider", "Error opening link: ${e.message}")
+            android.widget.Toast.makeText(context, "Cannot open link", android.widget.Toast.LENGTH_SHORT).show()
         }
-    }
-    
-    // Fallback to deep link to app if available
-    val deepLink = provider.getDeepLinkUrl()
-    if (!deepLink.isNullOrEmpty()) {
-        try {
-            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(deepLink))
-            intent.flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK
-            
-            if (intent.resolveActivity(context.packageManager) != null) {
-                context.startActivity(intent)
-                android.util.Log.d("WatchProvider", "Opening deep link: $deepLink")
-            }
-        } catch (e: Exception) {
-            android.util.Log.e("WatchProvider", "Error opening deep link: ${e.message}")
-        }
+    } else {
+        android.widget.Toast.makeText(context, "No link available for this provider", android.widget.Toast.LENGTH_SHORT).show()
     }
 }
 

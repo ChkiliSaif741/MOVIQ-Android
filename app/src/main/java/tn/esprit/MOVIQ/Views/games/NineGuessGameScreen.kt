@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
 import tn.esprit.MOVIQ.services.games.NineGuessQuestion
 import tn.esprit.MOVIQ.viewmodels.games.LocalMultiplayerViewModel
 import tn.esprit.MOVIQ.viewmodels.games.PlayerGroup
@@ -74,17 +75,9 @@ fun NineGuessGameScreen(
     val answererGroup = groups.getOrNull(answererIndex)
     
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF1A0028),
-                        Color(0xFF3C0061)
-                    )
-                )
-            )
+        modifier = Modifier.fillMaxSize()
     ) {
+        AuroraBackground()
         Column(
             modifier = Modifier
                 .fillMaxSize()

@@ -45,6 +45,8 @@ import tn.esprit.MOVIQ.services.RecommendationService
 import tn.esprit.MOVIQ.utils.FollowedActorsManager
 import java.text.SimpleDateFormat
 import java.util.*
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 enum class FollowedTab {
     ACTORS, RUMORS, UPCOMING
@@ -169,23 +171,8 @@ fun FollowedActorsAndRumorsScreen(
     )
     
     Box(modifier = Modifier.fillMaxSize()) {
-        // Animated gradient background
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFF0F0C29),
-                            Color(0xFF302B63),
-                            Color(0xFF24243e),
-                            Color(0xFF1a1a2e)
-                        ),
-                        start = Offset(gradientOffset, gradientOffset),
-                        end = Offset(gradientOffset + 1000f, gradientOffset + 1000f)
-                    )
-                )
-        )
+        // Aurora Background
+        AuroraBackground()
         
         Column(modifier = Modifier.fillMaxSize()) {
             // Magical Header with animated tabs
@@ -1080,45 +1067,12 @@ private fun MagicalRumorCard(
                     
                     Spacer(modifier = Modifier.height(16.dp))
                     
-                    // Action button with gradient
-                    Button(
+                    // Action button with NebulaButton
+                    NebulaButton(
+                        text = "View Profile",
                         onClick = onActorClick,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.Transparent
-                        ),
-                        contentPadding = PaddingValues(0.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(
-                                    Brush.horizontalGradient(colors = typeColors),
-                                    RoundedCornerShape(16.dp)
-                                )
-                                .padding(vertical = 14.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Person,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = "View Profile",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp
-                                )
-                            }
-                        }
-                    }
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }

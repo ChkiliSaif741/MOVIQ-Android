@@ -38,6 +38,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.*
+import tn.esprit.MOVIQ.Views.Components.AuroraBackground
+import tn.esprit.MOVIQ.Views.Components.NebulaButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,6 +105,8 @@ fun EditProfileScreen(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
+        AuroraBackground()
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -589,7 +593,9 @@ fun EditProfileScreen(
             }
 
             // Save Button
-            Button(
+            // Save Button
+            NebulaButton(
+                text = "Save Changes",
                 onClick = {
                     scope.launch {
                         isLoading = true
@@ -677,27 +683,8 @@ fun EditProfileScreen(
                     }
                 },
                 enabled = !isLoading && selectedDate != null && selectedGender.isNotEmpty() && dateError == null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = PrimaryPurple,
-                    disabledContainerColor = Color.Gray
-                )
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = Color.White,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Icon(Icons.Default.Check, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Save Changes", fontSize = 16.sp)
-                }
-            }
+                isLoading = isLoading
+            )
 
             Spacer(modifier = Modifier.height(24.dp))
         }

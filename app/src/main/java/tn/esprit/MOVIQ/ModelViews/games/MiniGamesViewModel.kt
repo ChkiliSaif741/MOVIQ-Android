@@ -2,8 +2,8 @@ package tn.esprit.MOVIQ.viewmodels.games
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
+import tn.esprit.MOVIQ.Models.games.MiniGameType
 import tn.esprit.MOVIQ.models.games.MiniGame
-import tn.esprit.MOVIQ.models.games.MiniGameType
 
 class MiniGamesViewModel : ViewModel() {
 
