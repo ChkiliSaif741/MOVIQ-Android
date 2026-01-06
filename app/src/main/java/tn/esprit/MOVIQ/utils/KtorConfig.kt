@@ -227,6 +227,7 @@ object KtorConfig {
             url {
                 protocol = URLProtocol.HTTPS
                 host = "moviq-api.fly.dev"
+                port = 443
             }
         }
     }
