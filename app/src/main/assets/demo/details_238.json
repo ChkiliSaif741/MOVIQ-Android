@@ -1,0 +1,54 @@
+{
+ "id": "238",
+ "title": "The Godfather",
+ "synopsis": "The aging patriarch of a crime dynasty hands control to his reluctant youngest son.",
+ "genre": [
+  "Drama",
+  "Crime"
+ ],
+ "duration": 175,
+ "releaseDate": "1972-07-15",
+ "posterUrl": "https://image.tmdb.org/t/p/w500/3bhkrj58Vtu7enYsRolD1fZdja1.jpg",
+ "backdropUrl": "https://image.tmdb.org/t/p/w1280/tmU7GeKVybMWFButWEGl2M4GeiP.jpg",
+ "rating": 8.7,
+ "actors": [
+  "Marlon Brando",
+  "Al Pacino",
+  "James Caan",
+  "Diane Keaton"
+ ],
+ "director": "Francis Ford Coppola",
+ "tmdbId": 238,
+ "trailerUrl": "https://www.youtube.com/watch?v=sY1S34973zA",
+ "originalLanguage": "en",
+ "language": "English",
+ "dominantColor": "#2B1A10",
+ "cast": [
+  {
+   "id": 2380,
+   "name": "Marlon Brando",
+   "character": "Lead",
+   "profilePath": null
+  },
+  {
+   "id": 2381,
+   "name": "Al Pacino",
+   "character": "Co-lead",
+   "profilePath": null
+  },
+  {
+   "id": 2382,
+   "name": "James Caan",
+   "character": "Supporting",
+   "profilePath": null
+  },
+  {
+   "id": 2383,
+   "name": "Diane Keaton",
+   "character": "Supporting",
+   "profilePath": null
+  }
+ ],
+ "budget": "$158M",
+ "revenue": 488000000
+}

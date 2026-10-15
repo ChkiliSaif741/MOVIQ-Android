@@ -1,0 +1,55 @@
+{
+ "id": "27205",
+ "title": "Inception",
+ "synopsis": "A thief who steals secrets from inside dreams is offered one last job: plant an idea instead of taking one.",
+ "genre": [
+  "Action",
+  "Science Fiction",
+  "Thriller"
+ ],
+ "duration": 148,
+ "releaseDate": "2010-07-15",
+ "posterUrl": "https://image.tmdb.org/t/p/w500/ljsZTbVsrQSqZgWeep2B1QiDKuh.jpg",
+ "backdropUrl": "https://image.tmdb.org/t/p/w1280/s3TBrRGB1iav7gFOCNx3H31MoES.jpg",
+ "rating": 8.4,
+ "actors": [
+  "Leonardo DiCaprio",
+  "Joseph Gordon-Levitt",
+  "Elliot Page",
+  "Tom Hardy"
+ ],
+ "director": "Christopher Nolan",
+ "tmdbId": 27205,
+ "trailerUrl": "https://www.youtube.com/watch?v=YoHD9XEInc0",
+ "originalLanguage": "en",
+ "language": "English",
+ "dominantColor": "#1B2A41",
+ "cast": [
+  {
+   "id": 272050,
+   "name": "Leonardo DiCaprio",
+   "character": "Lead",
+   "profilePath": null
+  },
+  {
+   "id": 272051,
+   "name": "Joseph Gordon-Levitt",
+   "character": "Co-lead",
+   "profilePath": null
+  },
+  {
+   "id": 272052,
+   "name": "Elliot Page",
+   "character": "Supporting",
+   "profilePath": null
+  },
+  {
+   "id": 272053,
+   "name": "Tom Hardy",
+   "character": "Supporting",
+   "profilePath": null
+  }
+ ],
+ "budget": "$105M",
+ "revenue": 855000000
+}

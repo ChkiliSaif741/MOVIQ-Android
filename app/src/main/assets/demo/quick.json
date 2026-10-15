@@ -1,0 +1,32 @@
+{
+ "id": "q1",
+ "movie": {
+  "id": "157336",
+  "title": "Interstellar",
+  "synopsis": "With Earth dying, a former pilot leads a crew through a wormhole in search of a new home for humanity.",
+  "genre": [
+   "Adventure",
+   "Drama",
+   "Science Fiction"
+  ],
+  "duration": 169,
+  "releaseDate": "2014-07-15",
+  "posterUrl": "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
+  "backdropUrl": "https://image.tmdb.org/t/p/w1280/xJHokMbljvjADYdit5fK5VQsXEG.jpg",
+  "rating": 8.4,
+  "actors": [
+   "Matthew McConaughey",
+   "Anne Hathaway",
+   "Jessica Chastain",
+   "Michael Caine"
+  ],
+  "director": "Christopher Nolan",
+  "tmdbId": 157336,
+  "trailerUrl": "https://www.youtube.com/watch?v=zSWdZVtXT7E",
+  "originalLanguage": "en",
+  "language": "English",
+  "dominantColor": "#0B1F3A"
+ },
+ "reason": "You like thoughtful sci-fi and have a free evening: this is a perfect fit.",
+ "matchPercentage": 96
+}

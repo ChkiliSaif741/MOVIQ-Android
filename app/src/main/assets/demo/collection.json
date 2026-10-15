@@ -1,0 +1,50 @@
+[
+ {
+  "id": "s1",
+  "name": "Sci-Fi Essentials",
+  "cardIds": [
+   "c1",
+   "c2",
+   "c3",
+   "c4"
+  ],
+  "completionReward": {
+   "badgeId": "b4",
+   "xp": 500
+  },
+  "cards": [
+   {
+    "id": "c1",
+    "title": "Inception",
+    "imageUrl": "https://image.tmdb.org/t/p/w500/ljsZTbVsrQSqZgWeep2B1QiDKuh.jpg",
+    "rarity": "RARE",
+    "collectionSetId": "s1",
+    "type": "MOVIE_POSTER"
+   },
+   {
+    "id": "c2",
+    "title": "Interstellar",
+    "imageUrl": "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
+    "rarity": "EPIC",
+    "collectionSetId": "s1",
+    "type": "MOVIE_POSTER"
+   },
+   {
+    "id": "c3",
+    "title": "Dune",
+    "imageUrl": "https://image.tmdb.org/t/p/w500/d5NXSklXo0qyIYkgV94XAgMIckC.jpg",
+    "rarity": "COMMON",
+    "collectionSetId": "s1",
+    "type": "MOVIE_POSTER"
+   },
+   {
+    "id": "c4",
+    "title": "Joker",
+    "imageUrl": "https://image.tmdb.org/t/p/w500/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg",
+    "rarity": "LEGENDARY",
+    "collectionSetId": "s1",
+    "type": "MOVIE_POSTER"
+   }
+  ]
+ }
+]

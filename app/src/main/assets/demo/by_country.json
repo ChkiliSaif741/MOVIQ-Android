@@ -1,0 +1,107 @@
+[
+ {
+  "id": "496243",
+  "title": "Parasite",
+  "synopsis": "A poor family schemes its way into the lives of a wealthy household, with consequences nobody planned.",
+  "genre": [
+   "Comedy",
+   "Thriller",
+   "Drama"
+  ],
+  "duration": 133,
+  "releaseDate": "2019-07-15",
+  "posterUrl": "https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+  "backdropUrl": "https://image.tmdb.org/t/p/w1280/TU9NIjwzjoKPwQHoHshkFcQUCG.jpg",
+  "rating": 8.5,
+  "actors": [
+   "Song Kang-ho",
+   "Lee Sun-kyun",
+   "Cho Yeo-jeong",
+   "Choi Woo-shik"
+  ],
+  "director": "Bong Joon-ho",
+  "tmdbId": 496243,
+  "trailerUrl": "https://www.youtube.com/watch?v=5xH0HfJHsaY",
+  "originalLanguage": "en",
+  "language": "English",
+  "dominantColor": "#243B2F"
+ },
+ {
+  "id": "129",
+  "title": "Spirited Away",
+  "synopsis": "A girl wandering into a world of spirits must work in a bathhouse to free her parents.",
+  "genre": [
+   "Animation",
+   "Family",
+   "Fantasy"
+  ],
+  "duration": 125,
+  "releaseDate": "2001-07-15",
+  "posterUrl": "https://image.tmdb.org/t/p/w500/39wmItIWsg5sZMyRUHLkWBcuVCM.jpg",
+  "backdropUrl": "https://image.tmdb.org/t/p/w1280/Ab8mkHmkYADjU7wQiOkia9BzGvS.jpg",
+  "rating": 8.5,
+  "actors": [
+   "Rumi Hiiragi",
+   "Miyu Irino",
+   "Mari Natsuki"
+  ],
+  "director": "Hayao Miyazaki",
+  "tmdbId": 129,
+  "trailerUrl": "https://www.youtube.com/watch?v=ByXuk9QqQkk",
+  "originalLanguage": "en",
+  "language": "English",
+  "dominantColor": "#3E2A5C"
+ },
+ {
+  "id": "238",
+  "title": "The Godfather",
+  "synopsis": "The aging patriarch of a crime dynasty hands control to his reluctant youngest son.",
+  "genre": [
+   "Drama",
+   "Crime"
+  ],
+  "duration": 175,
+  "releaseDate": "1972-07-15",
+  "posterUrl": "https://image.tmdb.org/t/p/w500/3bhkrj58Vtu7enYsRolD1fZdja1.jpg",
+  "backdropUrl": "https://image.tmdb.org/t/p/w1280/tmU7GeKVybMWFButWEGl2M4GeiP.jpg",
+  "rating": 8.7,
+  "actors": [
+   "Marlon Brando",
+   "Al Pacino",
+   "James Caan",
+   "Diane Keaton"
+  ],
+  "director": "Francis Ford Coppola",
+  "tmdbId": 238,
+  "trailerUrl": "https://www.youtube.com/watch?v=sY1S34973zA",
+  "originalLanguage": "en",
+  "language": "English",
+  "dominantColor": "#2B1A10"
+ },
+ {
+  "id": "680",
+  "title": "Pulp Fiction",
+  "synopsis": "The lives of two hitmen, a boxer and a gangster's wife intertwine in four tales of violence and redemption.",
+  "genre": [
+   "Thriller",
+   "Crime"
+  ],
+  "duration": 154,
+  "releaseDate": "1994-07-15",
+  "posterUrl": "https://image.tmdb.org/t/p/w500/d5iIlFn5s0ImszYzBPb8JPIfbXD.jpg",
+  "backdropUrl": "https://image.tmdb.org/t/p/w1280/suaEOtk1N1sgg2MTM7oZd2cfVp3.jpg",
+  "rating": 8.5,
+  "actors": [
+   "John Travolta",
+   "Samuel L. Jackson",
+   "Uma Thurman",
+   "Bruce Willis"
+  ],
+  "director": "Quentin Tarantino",
+  "tmdbId": 680,
+  "trailerUrl": "https://www.youtube.com/watch?v=s7EdQ4FqbhY",
+  "originalLanguage": "en",
+  "language": "English",
+  "dominantColor": "#4A2A0F"
+ }
+]

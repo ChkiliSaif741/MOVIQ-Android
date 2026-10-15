@@ -1,0 +1,47 @@
+{
+ "id": "335984",
+ "title": "Blade Runner 2049",
+ "synopsis": "A new blade runner unearths a secret that could plunge what remains of society into chaos.",
+ "genre": [
+  "Science Fiction",
+  "Drama"
+ ],
+ "duration": 164,
+ "releaseDate": "2017-07-15",
+ "posterUrl": "https://image.tmdb.org/t/p/w500/gajva2L0rPYkEWjzgKTDpzG6Hkt.jpg",
+ "backdropUrl": "https://image.tmdb.org/t/p/w1280/ilRyazdMJwN05exqhwK4tMKBYZs.jpg",
+ "rating": 7.6,
+ "actors": [
+  "Ryan Gosling",
+  "Harrison Ford",
+  "Ana de Armas"
+ ],
+ "director": "Denis Villeneuve",
+ "tmdbId": 335984,
+ "trailerUrl": "https://www.youtube.com/watch?v=gCcx85zbxz4",
+ "originalLanguage": "en",
+ "language": "English",
+ "dominantColor": "#4A2A1A",
+ "cast": [
+  {
+   "id": 3359840,
+   "name": "Ryan Gosling",
+   "character": "Lead",
+   "profilePath": null
+  },
+  {
+   "id": 3359841,
+   "name": "Harrison Ford",
+   "character": "Co-lead",
+   "profilePath": null
+  },
+  {
+   "id": 3359842,
+   "name": "Ana de Armas",
+   "character": "Supporting",
+   "profilePath": null
+  }
+ ],
+ "budget": "$184M",
+ "revenue": 934000000
+}

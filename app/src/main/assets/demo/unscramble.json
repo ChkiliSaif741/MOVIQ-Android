@@ -1,0 +1,51 @@
+[
+ {
+  "scrambledTitle": "RETSLELRANIT",
+  "availableLetters": [
+   "R",
+   "E",
+   "T",
+   "S",
+   "L",
+   "E",
+   "L",
+   "R",
+   "A",
+   "N",
+   "I",
+   "T"
+  ],
+  "correctTitle": "Interstellar",
+  "hint": "Nolan's journey through a wormhole",
+  "year": 2014
+ },
+ {
+  "scrambledTitle": "XIRTAM EHT",
+  "availableLetters": [
+   "X",
+   "I",
+   "R",
+   "T",
+   "A",
+   "M",
+   "E",
+   "H",
+   "T"
+  ],
+  "correctTitle": "The Matrix",
+  "hint": "Red pill or blue pill?",
+  "year": 1999
+ },
+ {
+  "scrambledTitle": "DENU",
+  "availableLetters": [
+   "D",
+   "E",
+   "N",
+   "U"
+  ],
+  "correctTitle": "Dune",
+  "hint": "Spice, sand and sandworms",
+  "year": 2021
+ }
+]

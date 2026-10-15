@@ -1,0 +1,29 @@
+{
+ "movie": {
+  "id": "550",
+  "title": "Fight Club",
+  "synopsis": "An insomniac office worker and a soap salesman start an underground club that spirals out of control.",
+  "genre": [
+   "Drama",
+   "Thriller"
+  ],
+  "duration": 139,
+  "releaseDate": "1999-07-15",
+  "posterUrl": "https://image.tmdb.org/t/p/w500/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg",
+  "backdropUrl": "https://image.tmdb.org/t/p/w1280/hZkgoQYus5vegHoetLkCJzb17zJ.jpg",
+  "rating": 8.4,
+  "actors": [
+   "Brad Pitt",
+   "Edward Norton",
+   "Helena Bonham Carter"
+  ],
+  "director": "David Fincher",
+  "tmdbId": 550,
+  "trailerUrl": "https://www.youtube.com/watch?v=qtRKdVHc-cE",
+  "originalLanguage": "en",
+  "language": "English",
+  "dominantColor": "#3B2A1A"
+ },
+ "hasMore": true,
+ "remainingCount": 6
+}

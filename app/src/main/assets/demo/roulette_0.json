@@ -1,0 +1,32 @@
+{
+ "movie": {
+  "id": "155",
+  "title": "The Dark Knight",
+  "synopsis": "Batman raises the stakes in his war on crime as the Joker pushes Gotham into chaos.",
+  "genre": [
+   "Drama",
+   "Action",
+   "Crime",
+   "Thriller"
+  ],
+  "duration": 152,
+  "releaseDate": "2008-07-15",
+  "posterUrl": "https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg",
+  "backdropUrl": "https://image.tmdb.org/t/p/w1280/nMKdUUepR0i5zn0y1T4CsSB5chy.jpg",
+  "rating": 8.5,
+  "actors": [
+   "Christian Bale",
+   "Heath Ledger",
+   "Aaron Eckhart",
+   "Gary Oldman"
+  ],
+  "director": "Christopher Nolan",
+  "tmdbId": 155,
+  "trailerUrl": "https://www.youtube.com/watch?v=EXeTwQWrcwY",
+  "originalLanguage": "en",
+  "language": "English",
+  "dominantColor": "#1A1A1A"
+ },
+ "hasMore": true,
+ "remainingCount": 9
+}

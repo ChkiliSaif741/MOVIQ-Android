@@ -22,6 +22,12 @@ jobs:
           chmod +x gradlew
           set -o pipefail
           ./gradlew assembleDebug -Pdemo=true --no-daemon --stacktrace 2>&1 | tee build.log
+      - name: Check mock data against the app's models
+        id: assets
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ./gradlew testDebugUnitTest --tests "tn.esprit.MOVIQ.DemoAssetsTest" -Pdemo=true --no-daemon 2>&1 | tee test.log
       - name: Upload APK
         if: steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
@@ -41,6 +47,7 @@ jobs:
         run: |
           mkdir -p /tmp/logs
           { echo "outcome: ${{ steps.build.outcome }}"; echo "commit: $GITHUB_SHA"; echo; grep -nE "^e: |error:|FAILED|What went wrong|Could not|Unresolved|BUILD " build.log | head -120; echo; echo "--- tail ---"; tail -60 build.log; } > /tmp/logs/latest.txt 2>&1 || true
+          { echo; echo "=== mock data check: ${{ steps.assets.outcome }} ==="; cat app/build/demo-assets-report.txt 2>/dev/null; } >> /tmp/logs/latest.txt
           cp build.log /tmp/logs/full.log 2>/dev/null || true
           [ -f appetize.json ] && cp appetize.json /tmp/logs/ || true
           git config user.name "ci"; git config user.email "ci@users.noreply.github.com"

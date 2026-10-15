@@ -1,0 +1,54 @@
+{
+ "id": "680",
+ "title": "Pulp Fiction",
+ "synopsis": "The lives of two hitmen, a boxer and a gangster's wife intertwine in four tales of violence and redemption.",
+ "genre": [
+  "Thriller",
+  "Crime"
+ ],
+ "duration": 154,
+ "releaseDate": "1994-07-15",
+ "posterUrl": "https://image.tmdb.org/t/p/w500/d5iIlFn5s0ImszYzBPb8JPIfbXD.jpg",
+ "backdropUrl": "https://image.tmdb.org/t/p/w1280/suaEOtk1N1sgg2MTM7oZd2cfVp3.jpg",
+ "rating": 8.5,
+ "actors": [
+  "John Travolta",
+  "Samuel L. Jackson",
+  "Uma Thurman",
+  "Bruce Willis"
+ ],
+ "director": "Quentin Tarantino",
+ "tmdbId": 680,
+ "trailerUrl": "https://www.youtube.com/watch?v=s7EdQ4FqbhY",
+ "originalLanguage": "en",
+ "language": "English",
+ "dominantColor": "#4A2A0F",
+ "cast": [
+  {
+   "id": 6800,
+   "name": "John Travolta",
+   "character": "Lead",
+   "profilePath": null
+  },
+  {
+   "id": 6801,
+   "name": "Samuel L. Jackson",
+   "character": "Co-lead",
+   "profilePath": null
+  },
+  {
+   "id": 6802,
+   "name": "Uma Thurman",
+   "character": "Supporting",
+   "profilePath": null
+  },
+  {
+   "id": 6803,
+   "name": "Bruce Willis",
+   "character": "Supporting",
+   "profilePath": null
+  }
+ ],
+ "budget": "$180M",
+ "revenue": 930000000
+}

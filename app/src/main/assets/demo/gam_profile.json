@@ -1,0 +1,81 @@
+{
+ "stats": {
+  "xp": 1240,
+  "level": 7
+ },
+ "equippedBadge": {
+  "id": "b2",
+  "name": "Quiz Whiz",
+  "iconUrl": "",
+  "rarity": "RARE"
+ },
+ "badges": [
+  {
+   "id": "b1",
+   "name": "First Spin",
+   "iconUrl": "",
+   "rarity": "COMMON"
+  },
+  {
+   "id": "b2",
+   "name": "Quiz Whiz",
+   "iconUrl": "",
+   "rarity": "RARE"
+  },
+  {
+   "id": "b3",
+   "name": "Cinephile",
+   "iconUrl": "",
+   "rarity": "EPIC"
+  }
+ ],
+ "achievements": [
+  {
+   "id": "a1",
+   "title": "Quiz Starter",
+   "description": "Finish your first quiz",
+   "iconUrl": "",
+   "category": "GAMEPLAY",
+   "condition": {
+    "type": "GAMES_PLAYED",
+    "target": 1,
+    "gameMode": null
+   },
+   "reward": {
+    "xp": 50,
+    "badgeId": "b1",
+    "cardRandomRarity": null
+   }
+  },
+  {
+   "id": "a2",
+   "title": "On Fire",
+   "description": "Win 10 games",
+   "iconUrl": "",
+   "category": "GAMEPLAY",
+   "condition": {
+    "type": "WINS",
+    "target": 10,
+    "gameMode": null
+   },
+   "reward": {
+    "xp": 200,
+    "badgeId": "b2",
+    "cardRandomRarity": "RARE"
+   }
+  }
+ ],
+ "collectionCards": [
+  {
+   "cardId": "c1",
+   "acquiredAt": "2026-02-01T10:00:00.000Z",
+   "isNew": true
+  },
+  {
+   "cardId": "c2",
+   "acquiredAt": "2026-02-10T10:00:00.000Z",
+   "isNew": false
+  }
+ ],
+ "collectionCount": 2
+}

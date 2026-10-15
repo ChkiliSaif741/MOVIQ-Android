@@ -1,0 +1,36 @@
+{
+ "totalMoviesWatched": 128,
+ "totalHoursWatched": 296.5,
+ "favoriteGenre": "Science Fiction",
+ "averageRating": 7.9,
+ "dominantMood": "Curious",
+ "mostWatchedActor": "Leonardo DiCaprio",
+ "streakDays": 5,
+ "genreBreakdown": {
+  "Science Fiction": 38,
+  "Thriller": 27,
+  "Drama": 24,
+  "Action": 19,
+  "Animation": 12
+ },
+ "moodTrend": {
+  "Curious": 14,
+  "Thrilled": 9,
+  "Relaxed": 6,
+  "Inspired": 5
+ },
+ "monthlyWatchedMovies": [
+  8,
+  11,
+  9,
+  14,
+  12,
+  10,
+  13,
+  9,
+  15,
+  12,
+  11,
+  14
+ ]
+}

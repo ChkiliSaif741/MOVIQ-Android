@@ -1,0 +1,133 @@
+{
+ "_id": "wl1",
+ "userId": "demo-user-1",
+ "name": "Watch Later",
+ "description": "My queue",
+ "movies": [
+  {
+   "movieId": "157336",
+   "addedAt": "2026-03-01T12:00:00.000Z",
+   "movie": {
+    "id": "157336",
+    "title": "Interstellar",
+    "synopsis": "With Earth dying, a former pilot leads a crew through a wormhole in search of a new home for humanity.",
+    "genre": [
+     "Adventure",
+     "Drama",
+     "Science Fiction"
+    ],
+    "duration": 169,
+    "releaseDate": "2014-07-15",
+    "posterUrl": "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/xJHokMbljvjADYdit5fK5VQsXEG.jpg",
+    "rating": 8.4,
+    "actors": [
+     "Matthew McConaughey",
+     "Anne Hathaway",
+     "Jessica Chastain",
+     "Michael Caine"
+    ],
+    "director": "Christopher Nolan",
+    "tmdbId": 157336,
+    "trailerUrl": "https://www.youtube.com/watch?v=zSWdZVtXT7E",
+    "originalLanguage": "en",
+    "language": "English",
+    "dominantColor": "#0B1F3A"
+   }
+  },
+  {
+   "movieId": "438631",
+   "addedAt": "2026-03-02T12:00:00.000Z",
+   "movie": {
+    "id": "438631",
+    "title": "Dune",
+    "synopsis": "A noble heir is thrust into a war for control of the desert planet Arrakis and its priceless spice.",
+    "genre": [
+     "Science Fiction",
+     "Adventure"
+    ],
+    "duration": 155,
+    "releaseDate": "2021-07-15",
+    "posterUrl": "https://image.tmdb.org/t/p/w500/d5NXSklXo0qyIYkgV94XAgMIckC.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/jYEW5xZkZk2WTrdbMGAPFuBqbDc.jpg",
+    "rating": 7.8,
+    "actors": [
+     "Timothée Chalamet",
+     "Rebecca Ferguson",
+     "Oscar Isaac",
+     "Zendaya"
+    ],
+    "director": "Denis Villeneuve",
+    "tmdbId": 438631,
+    "trailerUrl": "https://www.youtube.com/watch?v=n9xhJrPXop4",
+    "originalLanguage": "en",
+    "language": "English",
+    "dominantColor": "#5A3A1A"
+   }
+  },
+  {
+   "movieId": "872585",
+   "addedAt": "2026-03-03T12:00:00.000Z",
+   "movie": {
+    "id": "872585",
+    "title": "Oppenheimer",
+    "synopsis": "The story of the physicist who led the Manhattan Project and the weight of what it unleashed.",
+    "genre": [
+     "Drama",
+     "History"
+    ],
+    "duration": 181,
+    "releaseDate": "2023-07-15",
+    "posterUrl": "https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/fm6KqXpk3M2HVveHwCrBSSBaO0V.jpg",
+    "rating": 8.1,
+    "actors": [
+     "Cillian Murphy",
+     "Emily Blunt",
+     "Robert Downey Jr.",
+     "Matt Damon"
+    ],
+    "director": "Christopher Nolan",
+    "tmdbId": 872585,
+    "trailerUrl": "https://www.youtube.com/watch?v=uYPbbksJxIg",
+    "originalLanguage": "en",
+    "language": "English",
+    "dominantColor": "#3B1F0F"
+   }
+  },
+  {
+   "movieId": "496243",
+   "addedAt": "2026-03-04T12:00:00.000Z",
+   "movie": {
+    "id": "496243",
+    "title": "Parasite",
+    "synopsis": "A poor family schemes its way into the lives of a wealthy household, with consequences nobody planned.",
+    "genre": [
+     "Comedy",
+     "Thriller",
+     "Drama"
+    ],
+    "duration": 133,
+    "releaseDate": "2019-07-15",
+    "posterUrl": "https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/TU9NIjwzjoKPwQHoHshkFcQUCG.jpg",
+    "rating": 8.5,
+    "actors": [
+     "Song Kang-ho",
+     "Lee Sun-kyun",
+     "Cho Yeo-jeong",
+     "Choi Woo-shik"
+    ],
+    "director": "Bong Joon-ho",
+    "tmdbId": 496243,
+    "trailerUrl": "https://www.youtube.com/watch?v=5xH0HfJHsaY",
+    "originalLanguage": "en",
+    "language": "English",
+    "dominantColor": "#243B2F"
+   }
+  }
+ ],
+ "isDefault": true,
+ "createdAt": "2026-01-10T10:00:00.000Z",
+ "updatedAt": "2026-03-04T10:00:00.000Z"
+}

@@ -1,0 +1,26 @@
+{
+ "flatrate": [
+  {
+   "provider_id": 8,
+   "provider_name": "Netflix",
+   "logo_path": "/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg",
+   "display_priority": 1
+  },
+  {
+   "provider_id": 119,
+   "provider_name": "Amazon Prime Video",
+   "logo_path": "/emthp39XA2YScoYL1p0sdbAH2WA.jpg",
+   "display_priority": 2
+  }
+ ],
+ "rent": [
+  {
+   "provider_id": 2,
+   "provider_name": "Apple TV",
+   "logo_path": "/peURlLlr8jggOwK53fJ5wdQl05y.jpg",
+   "formattedPrice": "$3.99"
+  }
+ ],
+ "buy": [],
+ "link": "https://www.themoviedb.org/movie/157336/watch"
+}

@@ -1,0 +1,30 @@
+{
+ "matchId": "m1",
+ "player1Id": "demo-user-1",
+ "player1Name": "Saif",
+ "player1Score": 0,
+ "player2Id": "u1",
+ "player2Name": "CinephileX",
+ "player2Score": 0,
+ "currentRound": 1,
+ "totalRounds": 3,
+ "status": "active",
+ "questions": [
+  {
+   "emojis": "🧑‍🚀🌌🕳️⏳",
+   "answer": "Interstellar"
+  },
+  {
+   "emojis": "🦇🃏🌃",
+   "answer": "The Dark Knight"
+  },
+  {
+   "emojis": "💊🔴🔵🕶️",
+   "answer": "The Matrix"
+  }
+ ],
+ "player1Answers": [],
+ "player2Answers": [],
+ "winnerId": null,
+ "isPrivate": false
+}

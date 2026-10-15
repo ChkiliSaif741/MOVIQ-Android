@@ -1,0 +1,26 @@
+[
+ {
+  "id": "b1",
+  "name": "First Spin",
+  "iconUrl": "",
+  "rarity": "COMMON"
+ },
+ {
+  "id": "b2",
+  "name": "Quiz Whiz",
+  "iconUrl": "",
+  "rarity": "RARE"
+ },
+ {
+  "id": "b3",
+  "name": "Cinephile",
+  "iconUrl": "",
+  "rarity": "EPIC"
+ },
+ {
+  "id": "b4",
+  "name": "Legend",
+  "iconUrl": "",
+  "rarity": "LEGENDARY"
+ }
+]

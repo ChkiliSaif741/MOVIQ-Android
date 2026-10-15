@@ -1,0 +1,35 @@
+[
+ {
+  "description": "A man spins a small top on a table and walks away before it can fall.",
+  "correctAnswer": "Inception",
+  "options": [
+   "Inception",
+   "Tenet",
+   "Memento",
+   "The Prestige"
+  ],
+  "year": 2010
+ },
+ {
+  "description": "A hacker is offered a red pill and a blue pill.",
+  "correctAnswer": "The Matrix",
+  "options": [
+   "The Matrix",
+   "Tron",
+   "Blade Runner",
+   "Dark City"
+  ],
+  "year": 1999
+ },
+ {
+  "description": "A family of four sneaks into a rich house one by one, pretending to be strangers.",
+  "correctAnswer": "Parasite",
+  "options": [
+   "Parasite",
+   "Burning",
+   "Oldboy",
+   "Snowpiercer"
+  ],
+  "year": 2019
+ }
+]

@@ -1,0 +1,15 @@
+{
+ "whatIfId": "w1",
+ "title": "The End",
+ "scene": "Gotham learns to guard itself. Years later a child paints a bat on a wall, and the city smiles because it chooses to believe again.",
+ "audio": {
+  "narration": "Gotham learns to guard itself. Years later a child paints a bat on a wall, and the city smiles because it chooses to believe again.",
+  "choices": {
+   "a": "",
+   "b": "",
+   "c": ""
+  }
+ },
+ "choices": [],
+ "isEnded": true
+}

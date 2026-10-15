@@ -1,0 +1,30 @@
+{
+ "movie": {
+  "id": "129",
+  "title": "Spirited Away",
+  "synopsis": "A girl wandering into a world of spirits must work in a bathhouse to free her parents.",
+  "genre": [
+   "Animation",
+   "Family",
+   "Fantasy"
+  ],
+  "duration": 125,
+  "releaseDate": "2001-07-15",
+  "posterUrl": "https://image.tmdb.org/t/p/w500/39wmItIWsg5sZMyRUHLkWBcuVCM.jpg",
+  "backdropUrl": "https://image.tmdb.org/t/p/w1280/Ab8mkHmkYADjU7wQiOkia9BzGvS.jpg",
+  "rating": 8.5,
+  "actors": [
+   "Rumi Hiiragi",
+   "Miyu Irino",
+   "Mari Natsuki"
+  ],
+  "director": "Hayao Miyazaki",
+  "tmdbId": 129,
+  "trailerUrl": "https://www.youtube.com/watch?v=ByXuk9QqQkk",
+  "originalLanguage": "en",
+  "language": "English",
+  "dominantColor": "#3E2A5C"
+ },
+ "hasMore": true,
+ "remainingCount": 7
+}

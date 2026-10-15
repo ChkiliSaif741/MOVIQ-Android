@@ -1,0 +1,128 @@
+[
+ {
+  "id": "q0",
+  "movie": {
+   "id": "27205",
+   "title": "Inception",
+   "synopsis": "A thief who steals secrets from inside dreams is offered one last job: plant an idea instead of taking one.",
+   "genre": [
+    "Action",
+    "Science Fiction",
+    "Thriller"
+   ],
+   "duration": 148,
+   "releaseDate": "2010-07-15",
+   "posterUrl": "https://image.tmdb.org/t/p/w500/ljsZTbVsrQSqZgWeep2B1QiDKuh.jpg",
+   "backdropUrl": "https://image.tmdb.org/t/p/w1280/s3TBrRGB1iav7gFOCNx3H31MoES.jpg",
+   "rating": 8.4,
+   "actors": [
+    "Leonardo DiCaprio",
+    "Joseph Gordon-Levitt",
+    "Elliot Page",
+    "Tom Hardy"
+   ],
+   "director": "Christopher Nolan",
+   "tmdbId": 27205,
+   "trailerUrl": "https://www.youtube.com/watch?v=YoHD9XEInc0",
+   "originalLanguage": "en",
+   "language": "English",
+   "dominantColor": "#1B2A41"
+  },
+  "reason": "Great for a curious mood.",
+  "matchPercentage": 94
+ },
+ {
+  "id": "q1",
+  "movie": {
+   "id": "603",
+   "title": "The Matrix",
+   "synopsis": "A hacker learns that reality is a simulation and joins a rebellion against the machines that built it.",
+   "genre": [
+    "Action",
+    "Science Fiction"
+   ],
+   "duration": 136,
+   "releaseDate": "1999-07-15",
+   "posterUrl": "https://image.tmdb.org/t/p/w500/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg",
+   "backdropUrl": "https://image.tmdb.org/t/p/w1280/fNG7i7RqMErkcqhohV2a6cV1Ehy.jpg",
+   "rating": 8.2,
+   "actors": [
+    "Keanu Reeves",
+    "Laurence Fishburne",
+    "Carrie-Anne Moss",
+    "Hugo Weaving"
+   ],
+   "director": "Lana & Lilly Wachowski",
+   "tmdbId": 603,
+   "trailerUrl": "https://www.youtube.com/watch?v=vKQi3bBA1y8",
+   "originalLanguage": "en",
+   "language": "English",
+   "dominantColor": "#0F2E1C"
+  },
+  "reason": "A classic you may enjoy again.",
+  "matchPercentage": 91
+ },
+ {
+  "id": "q2",
+  "movie": {
+   "id": "496243",
+   "title": "Parasite",
+   "synopsis": "A poor family schemes its way into the lives of a wealthy household, with consequences nobody planned.",
+   "genre": [
+    "Comedy",
+    "Thriller",
+    "Drama"
+   ],
+   "duration": 133,
+   "releaseDate": "2019-07-15",
+   "posterUrl": "https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+   "backdropUrl": "https://image.tmdb.org/t/p/w1280/TU9NIjwzjoKPwQHoHshkFcQUCG.jpg",
+   "rating": 8.5,
+   "actors": [
+    "Song Kang-ho",
+    "Lee Sun-kyun",
+    "Cho Yeo-jeong",
+    "Choi Woo-shik"
+   ],
+   "director": "Bong Joon-ho",
+   "tmdbId": 496243,
+   "trailerUrl": "https://www.youtube.com/watch?v=5xH0HfJHsaY",
+   "originalLanguage": "en",
+   "language": "English",
+   "dominantColor": "#243B2F"
+  },
+  "reason": "Sharp and surprising.",
+  "matchPercentage": 89
+ },
+ {
+  "id": "q3",
+  "movie": {
+   "id": "129",
+   "title": "Spirited Away",
+   "synopsis": "A girl wandering into a world of spirits must work in a bathhouse to free her parents.",
+   "genre": [
+    "Animation",
+    "Family",
+    "Fantasy"
+   ],
+   "duration": 125,
+   "releaseDate": "2001-07-15",
+   "posterUrl": "https://image.tmdb.org/t/p/w500/39wmItIWsg5sZMyRUHLkWBcuVCM.jpg",
+   "backdropUrl": "https://image.tmdb.org/t/p/w1280/Ab8mkHmkYADjU7wQiOkia9BzGvS.jpg",
+   "rating": 8.5,
+   "actors": [
+    "Rumi Hiiragi",
+    "Miyu Irino",
+    "Mari Natsuki"
+   ],
+   "director": "Hayao Miyazaki",
+   "tmdbId": 129,
+   "trailerUrl": "https://www.youtube.com/watch?v=ByXuk9QqQkk",
+   "originalLanguage": "en",
+   "language": "English",
+   "dominantColor": "#3E2A5C"
+  },
+  "reason": "A warm, imaginative watch.",
+  "matchPercentage": 87
+ }
+]

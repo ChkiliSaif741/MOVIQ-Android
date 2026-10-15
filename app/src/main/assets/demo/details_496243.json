@@ -1,0 +1,55 @@
+{
+ "id": "496243",
+ "title": "Parasite",
+ "synopsis": "A poor family schemes its way into the lives of a wealthy household, with consequences nobody planned.",
+ "genre": [
+  "Comedy",
+  "Thriller",
+  "Drama"
+ ],
+ "duration": 133,
+ "releaseDate": "2019-07-15",
+ "posterUrl": "https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+ "backdropUrl": "https://image.tmdb.org/t/p/w1280/TU9NIjwzjoKPwQHoHshkFcQUCG.jpg",
+ "rating": 8.5,
+ "actors": [
+  "Song Kang-ho",
+  "Lee Sun-kyun",
+  "Cho Yeo-jeong",
+  "Choi Woo-shik"
+ ],
+ "director": "Bong Joon-ho",
+ "tmdbId": 496243,
+ "trailerUrl": "https://www.youtube.com/watch?v=5xH0HfJHsaY",
+ "originalLanguage": "en",
+ "language": "English",
+ "dominantColor": "#243B2F",
+ "cast": [
+  {
+   "id": 4962430,
+   "name": "Song Kang-ho",
+   "character": "Lead",
+   "profilePath": null
+  },
+  {
+   "id": 4962431,
+   "name": "Lee Sun-kyun",
+   "character": "Co-lead",
+   "profilePath": null
+  },
+  {
+   "id": 4962432,
+   "name": "Cho Yeo-jeong",
+   "character": "Supporting",
+   "profilePath": null
+  },
+  {
+   "id": 4962433,
+   "name": "Choi Woo-shik",
+   "character": "Supporting",
+   "profilePath": null
+  }
+ ],
+ "budget": "$143M",
+ "revenue": 893000000
+}

@@ -1,0 +1,48 @@
+{
+ "id": "98",
+ "title": "Gladiator",
+ "synopsis": "A betrayed Roman general becomes a gladiator and sets out to avenge his family.",
+ "genre": [
+  "Action",
+  "Drama",
+  "Adventure"
+ ],
+ "duration": 155,
+ "releaseDate": "2000-07-15",
+ "posterUrl": "https://image.tmdb.org/t/p/w500/ty8TGRuvJLPUmAR1H1nRIsgwvim.jpg",
+ "backdropUrl": "https://image.tmdb.org/t/p/w1280/Ar7QuJ7sg3yNVxtTpVxYsWkCP2v.jpg",
+ "rating": 8.2,
+ "actors": [
+  "Russell Crowe",
+  "Joaquin Phoenix",
+  "Connie Nielsen"
+ ],
+ "director": "Ridley Scott",
+ "tmdbId": 98,
+ "trailerUrl": "https://www.youtube.com/watch?v=owK1qxDselE",
+ "originalLanguage": "en",
+ "language": "English",
+ "dominantColor": "#4A3A1A",
+ "cast": [
+  {
+   "id": 980,
+   "name": "Russell Crowe",
+   "character": "Lead",
+   "profilePath": null
+  },
+  {
+   "id": 981,
+   "name": "Joaquin Phoenix",
+   "character": "Co-lead",
+   "profilePath": null
+  },
+  {
+   "id": 982,
+   "name": "Connie Nielsen",
+   "character": "Supporting",
+   "profilePath": null
+  }
+ ],
+ "budget": "$158M",
+ "revenue": 348000000
+}

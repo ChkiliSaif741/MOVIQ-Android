@@ -1,0 +1,86 @@
+[
+ {
+  "question": "Pick the films directed by Christopher Nolan",
+  "category": "directors",
+  "correctAnswers": [
+   "Inception",
+   "Interstellar",
+   "Oppenheimer",
+   "Tenet"
+  ],
+  "bombAnswers": [
+   "Avatar",
+   "Titanic",
+   "Jaws",
+   "Heat",
+   "Casino"
+  ],
+  "allAnswers": [
+   "Inception",
+   "Avatar",
+   "Interstellar",
+   "Titanic",
+   "Oppenheimer",
+   "Jaws",
+   "Tenet",
+   "Heat",
+   "Casino"
+  ]
+ },
+ {
+  "question": "Pick the animated films",
+  "category": "animation",
+  "correctAnswers": [
+   "Spirited Away",
+   "Coco",
+   "Up",
+   "Soul"
+  ],
+  "bombAnswers": [
+   "Joker",
+   "Dune",
+   "Gladiator",
+   "Heat",
+   "Fargo"
+  ],
+  "allAnswers": [
+   "Spirited Away",
+   "Joker",
+   "Coco",
+   "Dune",
+   "Up",
+   "Gladiator",
+   "Soul",
+   "Heat",
+   "Fargo"
+  ]
+ },
+ {
+  "question": "Pick the films that won Best Picture",
+  "category": "awards",
+  "correctAnswers": [
+   "Parasite",
+   "Gladiator",
+   "The Godfather",
+   "Oppenheimer"
+  ],
+  "bombAnswers": [
+   "Inception",
+   "The Dark Knight",
+   "Fight Club",
+   "Pulp Fiction",
+   "Whiplash"
+  ],
+  "allAnswers": [
+   "Parasite",
+   "Inception",
+   "Gladiator",
+   "The Dark Knight",
+   "The Godfather",
+   "Fight Club",
+   "Oppenheimer",
+   "Pulp Fiction",
+   "Whiplash"
+  ]
+ }
+]

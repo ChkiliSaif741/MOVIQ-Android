@@ -1,0 +1,29 @@
+{
+ "movie": {
+  "id": "244786",
+  "title": "Whiplash",
+  "synopsis": "A young jazz drummer is pushed to the edge by an abusive conservatory instructor.",
+  "genre": [
+   "Drama",
+   "Music"
+  ],
+  "duration": 107,
+  "releaseDate": "2014-07-15",
+  "posterUrl": "https://image.tmdb.org/t/p/w500/7fn624j5lj3xTme2SgiLCeuedmO.jpg",
+  "backdropUrl": "https://image.tmdb.org/t/p/w1280/6bbZ6XyvgfjhQwbplnUh1LSj1ky.jpg",
+  "rating": 8.4,
+  "actors": [
+   "Miles Teller",
+   "J.K. Simmons",
+   "Paul Reiser"
+  ],
+  "director": "Damien Chazelle",
+  "tmdbId": 244786,
+  "trailerUrl": "https://www.youtube.com/watch?v=7d_jQycdQGo",
+  "originalLanguage": "en",
+  "language": "English",
+  "dominantColor": "#3A2410"
+ },
+ "hasMore": true,
+ "remainingCount": 4
+}

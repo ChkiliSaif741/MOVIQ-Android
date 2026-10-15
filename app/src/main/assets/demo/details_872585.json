@@ -1,0 +1,54 @@
+{
+ "id": "872585",
+ "title": "Oppenheimer",
+ "synopsis": "The story of the physicist who led the Manhattan Project and the weight of what it unleashed.",
+ "genre": [
+  "Drama",
+  "History"
+ ],
+ "duration": 181,
+ "releaseDate": "2023-07-15",
+ "posterUrl": "https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg",
+ "backdropUrl": "https://image.tmdb.org/t/p/w1280/fm6KqXpk3M2HVveHwCrBSSBaO0V.jpg",
+ "rating": 8.1,
+ "actors": [
+  "Cillian Murphy",
+  "Emily Blunt",
+  "Robert Downey Jr.",
+  "Matt Damon"
+ ],
+ "director": "Christopher Nolan",
+ "tmdbId": 872585,
+ "trailerUrl": "https://www.youtube.com/watch?v=uYPbbksJxIg",
+ "originalLanguage": "en",
+ "language": "English",
+ "dominantColor": "#3B1F0F",
+ "cast": [
+  {
+   "id": 8725850,
+   "name": "Cillian Murphy",
+   "character": "Lead",
+   "profilePath": null
+  },
+  {
+   "id": 8725851,
+   "name": "Emily Blunt",
+   "character": "Co-lead",
+   "profilePath": null
+  },
+  {
+   "id": 8725852,
+   "name": "Robert Downey Jr.",
+   "character": "Supporting",
+   "profilePath": null
+  },
+  {
+   "id": 8725853,
+   "name": "Matt Damon",
+   "character": "Supporting",
+   "profilePath": null
+  }
+ ],
+ "budget": "$165M",
+ "revenue": 635000000
+}

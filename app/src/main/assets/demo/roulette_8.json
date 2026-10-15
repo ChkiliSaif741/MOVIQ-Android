@@ -1,0 +1,30 @@
+{
+ "movie": {
+  "id": "475557",
+  "title": "Joker",
+  "synopsis": "A failed comedian descends into madness and becomes Gotham's symbol of chaos.",
+  "genre": [
+   "Crime",
+   "Thriller",
+   "Drama"
+  ],
+  "duration": 122,
+  "releaseDate": "2019-07-15",
+  "posterUrl": "https://image.tmdb.org/t/p/w500/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg",
+  "backdropUrl": "https://image.tmdb.org/t/p/w1280/n6bUvigpRFqSwmPp1m2YADdbRBc.jpg",
+  "rating": 8.1,
+  "actors": [
+   "Joaquin Phoenix",
+   "Robert De Niro",
+   "Zazie Beetz"
+  ],
+  "director": "Todd Phillips",
+  "tmdbId": 475557,
+  "trailerUrl": "https://www.youtube.com/watch?v=zAGVQLHvwOY",
+  "originalLanguage": "en",
+  "language": "English",
+  "dominantColor": "#3A2A0A"
+ },
+ "hasMore": true,
+ "remainingCount": 1
+}

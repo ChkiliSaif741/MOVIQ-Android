@@ -7,6 +7,8 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.ByteArrayContent
+import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
@@ -18,12 +20,15 @@ import tn.esprit.MOVIQ.BuildConfig
  *
  * assets/demo/routes.json is an ordered list of {"m": method|"*", "p": path regex, "f": file}.
  * "f" may reference capture groups ($1) and falls back to the same name with "default" in place of the group.
+ * "f" may also be an array of files, served in rotation (one per call), or "@validate" which answers
+ * quiz-validation calls by comparing userAnswer with correctAnswer from the request body.
  */
 object DemoMode {
     val enabled: Boolean get() = BuildConfig.DEMO_MODE
 
     private var appContext: Context? = null
     private var routes: JSONArray = JSONArray()
+    private val counters = HashMap<Int, Int>()
 
     fun init(context: Context) {
         if (!enabled) return
@@ -53,7 +58,16 @@ object DemoMode {
             val m = r.optString("m", "*")
             if (m != "*" && m != method) continue
             val match = Regex(r.getString("p")).find(path) ?: continue
+
+            val rotation = r.optJSONArray("f")
+            if (rotation != null && rotation.length() > 0) {
+                val n = counters.getOrElse(i) { 0 }
+                counters[i] = n + 1
+                return readAsset("demo/" + rotation.getString(n % rotation.length()))
+            }
+
             var file = r.getString("f")
+            if (file == "@validate") return validate(bodyText(request))
             match.groupValues.drop(1).forEachIndexed { idx, g -> file = file.replace("$" + (idx + 1), g) }
             readAsset("demo/$file")?.let { return it }
             // unknown id: use the "default" variant of the file
@@ -61,6 +75,27 @@ object DemoMode {
             return readAsset("demo/$fallback")
         }
         return null
+    }
+
+    private fun bodyText(request: HttpRequestData): String = try {
+        when (val b = request.body) {
+            is TextContent -> b.text
+            is ByteArrayContent -> b.bytes().decodeToString()
+            else -> ""
+        }
+    } catch (e: Exception) {
+        ""
+    }
+
+    private fun validate(body: String): String = try {
+        val j = org.json.JSONObject(body)
+        val user = j.optString("userAnswer").lowercase().filter { it.isLetterOrDigit() }
+        val correct = j.optString("correctAnswer")
+        val key = correct.lowercase().filter { it.isLetterOrDigit() }
+        val ok = user.isNotEmpty() && (user == key || key.contains(user) && user.length >= key.length - 2)
+        "{\"correct\":$ok,\"similarity\":${if (ok) 1.0 else 0.2},\"correctAnswer\":${org.json.JSONObject.quote(correct)}}"
+    } catch (e: Exception) {
+        "{\"correct\":false,\"similarity\":0.0,\"correctAnswer\":\"\"}"
     }
 
     private fun readAsset(name: String): String? = try {
