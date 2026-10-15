@@ -32,7 +32,7 @@ object KtorConfig {
         tokenManager = TokenManager(context)
     }
 
-    val client = HttpClient(CIO) {
+    val client = HttpClient(if (DemoMode.enabled) DemoMode.engine() else CIO.create()) {
         install(ContentNegotiation) {
             gson {
                 serializeNulls()

@@ -9,7 +9,7 @@ import io.ktor.utils.io.charsets.Charsets
 import tn.esprit.MOVIQ.Models.games.VisualQuizQuestion
 
 class TMDbService(
-    private val client: HttpClient = HttpClient()
+    private val client: HttpClient = if (tn.esprit.MOVIQ.utils.DemoMode.enabled) HttpClient(tn.esprit.MOVIQ.utils.DemoMode.engine()) else HttpClient()
 ) {
     private val apiKey = "1e37cfc820cd3fd1100e13bcb642f3a0"
     private val baseUrl = "https://api.themoviedb.org/3"

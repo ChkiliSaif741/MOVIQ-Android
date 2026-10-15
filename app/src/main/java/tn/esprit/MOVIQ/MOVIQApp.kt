@@ -12,6 +12,7 @@ class MOVIQApp : Application(), ImageLoaderFactory {
         super.onCreate()
         // Initialize KtorConfig with context
         KtorConfig.initialize(this)
+        tn.esprit.MOVIQ.utils.DemoMode.init(this)
     }
 
     override fun newImageLoader(): ImageLoader {

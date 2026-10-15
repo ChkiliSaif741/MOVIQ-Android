@@ -7,7 +7,7 @@ import io.ktor.serialization.gson.gson
 
 object HttpClientConfig {
     fun createHttpClient(): HttpClient {
-        return HttpClient(CIO) {
+        return HttpClient(if (DemoMode.enabled) DemoMode.engine() else CIO.create()) {
             install(ContentNegotiation) {
                 gson {
                     setPrettyPrinting()

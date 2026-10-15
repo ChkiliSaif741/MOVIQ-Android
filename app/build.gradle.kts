@@ -17,6 +17,10 @@ android {
         versionCode = 1
         versionName = "1.0"
 
+        // Portfolio demo build: ./gradlew assembleDebug -Pdemo=true serves bundled mock data instead of the live API.
+        val demo = (project.findProperty("demo") as String?) == "true"
+        buildConfigField("boolean", "DEMO_MODE", demo.toString())
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -39,6 +43,7 @@ android {
     buildFeatures {
         compose = true
         viewBinding = true
+        buildConfig = true
     }
 }
 
@@ -76,6 +81,7 @@ dependencies {
     //KTOR Dependency
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.cio)
+    implementation("io.ktor:ktor-client-mock:3.3.1") // serves bundled JSON in demo builds
     implementation(libs.ktor.client.content.negotiation)
     implementation("io.ktor:ktor-client-auth:3.3.1")
     implementation(libs.ktor.serialization.gson)
