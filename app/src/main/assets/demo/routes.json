@@ -1,0 +1,5 @@
+[
+ {"m":"*","p":"/auth/(login|refresh|google/exchange-code)$","f":"auth_login.json"},
+ {"m":"GET","p":"/(user|api/user)/me$","f":"me.json"},
+ {"m":"POST","p":"/auth/(logout|complete-setup|send-otp|verify-otp|signup)$","f":"ok.json"}
+]
