@@ -5,6 +5,14 @@ import com.google.gson.reflect.TypeToken
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tn.esprit.MOVIQ.Models.*
+import tn.esprit.MOVIQ.Models.Community.CommentsResponse
+import tn.esprit.MOVIQ.Models.Community.Comment
+import tn.esprit.MOVIQ.Models.Community.PostsResponse
+import tn.esprit.MOVIQ.Models.Community.Post
+import tn.esprit.MOVIQ.Models.Community.RepliesResponse
+import tn.esprit.MOVIQ.services.ArticleDetailDTO
+import tn.esprit.MOVIQ.services.CommunityArticle
+import tn.esprit.MOVIQ.services.YouTubeVideoResult
 import tn.esprit.MOVIQ.Models.gamification.Achievement
 import tn.esprit.MOVIQ.Models.gamification.Badge
 import tn.esprit.MOVIQ.Models.gamification.CollectionSet
@@ -110,6 +118,28 @@ class DemoAssetsTest {
         parse("badges.json", typeOf<List<Badge>>())
         parse("collection.json", typeOf<List<CollectionSet>>())
         parse("whatif_stories.json", typeOf<List<SavedScenario>>())
+
+        parse("posts_list.json", PostsResponse::class.java)
+        listOf("post_default", "post_p1", "post_p2", "post_p3", "post_p4", "post_p5").forEach { parse("$it.json", Post::class.java) }
+        parse("comments.json", CommentsResponse::class.java)
+        parse("comment_one.json", Comment::class.java)
+        parse("replies.json", RepliesResponse::class.java)
+        parse("articles.json", typeOf<List<CommunityArticle>>())
+        parse("article_default.json", ArticleDetailDTO::class.java)
+        parse("meme_templates.json", typeOf<List<MemeTemplate>>())
+        parse("memes_community.json", PaginatedMemes::class.java)
+        parse("memes_my.json", PaginatedMemes::class.java)
+        parse("meme_one.json", Meme::class.java)
+        parse("meme_search.json", TmdbSearchResult::class.java)
+        parse("characters_chats.json", typeOf<List<AiCharacterChatListItem>>())
+        parse("characters_chat.json", AiCharacterChatWithHistory::class.java)
+        parse("character_new.json", AiCharacter::class.java)
+        parse("cinetalk_characters.json", typeOf<List<CineTalkCharacter>>())
+        (0..2).forEach { parse("cinetalk_reply_$it.json", ChatResponse::class.java) }
+        parse("cineear.json", AudioAnalysisResult::class.java)
+        parse("youtube_results.json", typeOf<List<YouTubeVideoResult>>())
+        parse("actor.json", ActorDetails::class.java)
+        parse("rumors.json", typeOf<List<ActorRumor>>())
 
         File("build").mkdirs()
         File("build/demo-assets-report.txt").writeText(if (problems.isEmpty()) "OK: all demo assets match the models" else problems.joinToString("\n"))

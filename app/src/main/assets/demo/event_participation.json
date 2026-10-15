@@ -1,0 +1,13 @@
+{
+ "_id": "ep1",
+ "userId": "demo-user-1",
+ "eventId": "e1",
+ "totalPoints": 40,
+ "correctPredictions": 4,
+ "totalPredictions": 7,
+ "rank": 2,
+ "earnedBadges": [
+  "b1"
+ ],
+ "joinedAt": "2026-02-01T10:00:00.000Z"
+}

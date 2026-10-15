@@ -1,0 +1,17 @@
+{
+ "_id": "c0",
+ "user": {
+  "_id": "u3",
+  "email": "noirnina@example.com",
+  "username": "NoirNina",
+  "avatar": null,
+  "hasCompletedSetup": true
+ },
+ "post": "p1",
+ "content": "Hans Zimmer cooked on this one.",
+ "likes_count": 12,
+ "replies_count": 1,
+ "createdAt": "2026-03-01T20:00:00.000Z",
+ "updatedAt": "2026-03-01T20:00:00.000Z",
+ "isLikedByCurrentUser": false
+}

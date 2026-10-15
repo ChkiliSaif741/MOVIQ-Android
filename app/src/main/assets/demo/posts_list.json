@@ -1,0 +1,184 @@
+{
+ "data": [
+  {
+   "_id": "p1",
+   "user": {
+    "_id": "u1",
+    "email": "cinephilex@example.com",
+    "username": "CinephileX",
+    "avatar": null,
+    "hasCompletedSetup": true
+   },
+   "tmdb_movie_id": 157336,
+   "movie_data": {
+    "title": "Interstellar",
+    "poster": "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
+    "genres": [
+     "Adventure",
+     "Drama",
+     "Science Fiction"
+    ],
+    "releaseDate": "2014-07-15",
+    "rating": 8.4
+   },
+   "content": "Interstellar's docking scene still gives me goosebumps. The organ score is doing half the work.",
+   "mood": "excited",
+   "tags": [
+    "interstellar",
+    "nolan",
+    "soundtrack"
+   ],
+   "likes_count": 128,
+   "comments_count": 3,
+   "media_url": null,
+   "media_type": null,
+   "createdAt": "2026-03-02T18:30:00.000Z",
+   "updatedAt": "2026-03-02T18:30:00.000Z",
+   "isLikedByCurrentUser": false
+  },
+  {
+   "_id": "p2",
+   "user": {
+    "_id": "u3",
+    "email": "noirnina@example.com",
+    "username": "NoirNina",
+    "avatar": null,
+    "hasCompletedSetup": true
+   },
+   "tmdb_movie_id": 496243,
+   "movie_data": {
+    "title": "Parasite",
+    "poster": "https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+    "genres": [
+     "Comedy",
+     "Thriller",
+     "Drama"
+    ],
+    "releaseDate": "2019-07-15",
+    "rating": 8.5
+   },
+   "content": "Parasite deserves every award it got. The staircase shots tell the whole story without a word.",
+   "mood": "thriller",
+   "tags": [
+    "parasite",
+    "bongjoonho"
+   ],
+   "likes_count": 96,
+   "comments_count": 2,
+   "media_url": null,
+   "media_type": null,
+   "createdAt": "2026-03-03T18:30:00.000Z",
+   "updatedAt": "2026-03-03T18:30:00.000Z",
+   "isLikedByCurrentUser": false
+  },
+  {
+   "_id": "p3",
+   "user": {
+    "_id": "u4",
+    "email": "reelrami@example.com",
+    "username": "ReelRami",
+    "avatar": null,
+    "hasCompletedSetup": true
+   },
+   "tmdb_movie_id": 129,
+   "movie_data": {
+    "title": "Spirited Away",
+    "poster": "https://image.tmdb.org/t/p/w500/39wmItIWsg5sZMyRUHLkWBcuVCM.jpg",
+    "genres": [
+     "Animation",
+     "Family",
+     "Fantasy"
+    ],
+    "releaseDate": "2001-07-15",
+    "rating": 8.5
+   },
+   "content": "Rewatched Spirited Away tonight. Still the most comforting movie ever made.",
+   "mood": "happy",
+   "tags": [
+    "ghibli",
+    "classic"
+   ],
+   "likes_count": 210,
+   "comments_count": 3,
+   "media_url": null,
+   "media_type": null,
+   "createdAt": "2026-03-04T18:30:00.000Z",
+   "updatedAt": "2026-03-04T18:30:00.000Z",
+   "isLikedByCurrentUser": false
+  },
+  {
+   "_id": "p4",
+   "user": {
+    "_id": "demo-user-1",
+    "email": "saif@example.com",
+    "username": "Saif",
+    "avatar": null,
+    "hasCompletedSetup": true
+   },
+   "tmdb_movie_id": 438631,
+   "movie_data": {
+    "title": "Dune",
+    "poster": "https://image.tmdb.org/t/p/w500/d5NXSklXo0qyIYkgV94XAgMIckC.jpg",
+    "genres": [
+     "Science Fiction",
+     "Adventure"
+    ],
+    "releaseDate": "2021-07-15",
+    "rating": 7.8
+   },
+   "content": "Dune Part Two next? Honestly the sound design alone is worth the IMAX ticket.",
+   "mood": "excited",
+   "tags": [
+    "dune",
+    "scifi"
+   ],
+   "likes_count": 64,
+   "comments_count": 2,
+   "media_url": null,
+   "media_type": null,
+   "createdAt": "2026-03-05T18:30:00.000Z",
+   "updatedAt": "2026-03-05T18:30:00.000Z",
+   "isLikedByCurrentUser": false
+  },
+  {
+   "_id": "p5",
+   "user": {
+    "_id": "u3",
+    "email": "noirnina@example.com",
+    "username": "NoirNina",
+    "avatar": null,
+    "hasCompletedSetup": true
+   },
+   "tmdb_movie_id": 550,
+   "movie_data": {
+    "title": "Fight Club",
+    "poster": "https://image.tmdb.org/t/p/w500/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg",
+    "genres": [
+     "Drama",
+     "Thriller"
+    ],
+    "releaseDate": "1999-07-15",
+    "rating": 8.4
+   },
+   "content": "Fight Club hits differently at 25 than it did at 15.",
+   "mood": "neutral",
+   "tags": [
+    "fightclub",
+    "fincher"
+   ],
+   "likes_count": 87,
+   "comments_count": 2,
+   "media_url": null,
+   "media_type": null,
+   "createdAt": "2026-03-01T18:30:00.000Z",
+   "updatedAt": "2026-03-01T18:30:00.000Z",
+   "isLikedByCurrentUser": false
+  }
+ ],
+ "nextCursor": null,
+ "hasMore": false,
+ "total": 5,
+ "page": 1,
+ "limit": 10,
+ "totalPages": 1
+}

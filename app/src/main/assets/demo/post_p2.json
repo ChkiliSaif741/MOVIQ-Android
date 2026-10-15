@@ -1,0 +1,35 @@
+{
+ "_id": "p2",
+ "user": {
+  "_id": "u3",
+  "email": "noirnina@example.com",
+  "username": "NoirNina",
+  "avatar": null,
+  "hasCompletedSetup": true
+ },
+ "tmdb_movie_id": 496243,
+ "movie_data": {
+  "title": "Parasite",
+  "poster": "https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+  "genres": [
+   "Comedy",
+   "Thriller",
+   "Drama"
+  ],
+  "releaseDate": "2019-07-15",
+  "rating": 8.5
+ },
+ "content": "Parasite deserves every award it got. The staircase shots tell the whole story without a word.",
+ "mood": "thriller",
+ "tags": [
+  "parasite",
+  "bongjoonho"
+ ],
+ "likes_count": 96,
+ "comments_count": 2,
+ "media_url": null,
+ "media_type": null,
+ "createdAt": "2026-03-03T18:30:00.000Z",
+ "updatedAt": "2026-03-03T18:30:00.000Z",
+ "isLikedByCurrentUser": false
+}

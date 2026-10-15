@@ -1,0 +1,25 @@
+{
+ "data": [
+  {
+   "_id": "r1",
+   "user": {
+    "_id": "u4",
+    "email": "reelrami@example.com",
+    "username": "ReelRami",
+    "avatar": null,
+    "hasCompletedSetup": true
+   },
+   "comment": "c0",
+   "post": "p1",
+   "content": "Totally agree!",
+   "likes_count": 2,
+   "createdAt": "2026-03-03T21:00:00.000Z",
+   "updatedAt": "2026-03-03T21:00:00.000Z",
+   "isLikedByCurrentUser": false
+  }
+ ],
+ "total": 1,
+ "page": 1,
+ "limit": 10,
+ "totalPages": 1
+}

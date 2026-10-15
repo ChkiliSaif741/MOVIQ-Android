@@ -1,0 +1,21 @@
+{
+ "_id": "m0",
+ "userId": "u1",
+ "tmdbId": 27205,
+ "tmdbType": "movie",
+ "title": "Inception",
+ "posterPath": "/ljsZTbVsrQSqZgWeep2B1QiDKuh.jpg",
+ "templateId": "181913649",
+ "templateName": "Drake Hotline Bling",
+ "captions": {
+  "0": "Explaining Inception",
+  "1": "Everyone nodding politely"
+ },
+ "memeUrl": "https://i.imgflip.com/30b1gx.jpg",
+ "creationMethod": "manual",
+ "isPublic": true,
+ "likes": 40,
+ "shares": 5,
+ "createdAt": "2026-03-01T10:00:00.000Z",
+ "updatedAt": "2026-03-01T10:00:00.000Z"
+}

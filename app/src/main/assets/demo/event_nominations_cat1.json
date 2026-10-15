@@ -1,0 +1,62 @@
+[
+ {
+  "_id": "cat1n0",
+  "eventId": "e1",
+  "categoryId": "cat1",
+  "nomineeName": "Oppenheimer",
+  "movieId": "872585",
+  "movieData": {
+   "id": "872585",
+   "title": "Oppenheimer",
+   "posterUrl": "https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg",
+   "tmdbId": 872585
+  },
+  "isWinner": false,
+  "predictionCount": 120
+ },
+ {
+  "_id": "cat1n1",
+  "eventId": "e1",
+  "categoryId": "cat1",
+  "nomineeName": "Dune",
+  "movieId": "438631",
+  "movieData": {
+   "id": "438631",
+   "title": "Dune",
+   "posterUrl": "https://image.tmdb.org/t/p/w500/d5NXSklXo0qyIYkgV94XAgMIckC.jpg",
+   "tmdbId": 438631
+  },
+  "isWinner": false,
+  "predictionCount": 95
+ },
+ {
+  "_id": "cat1n2",
+  "eventId": "e1",
+  "categoryId": "cat1",
+  "nomineeName": "Parasite",
+  "movieId": "496243",
+  "movieData": {
+   "id": "496243",
+   "title": "Parasite",
+   "posterUrl": "https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+   "tmdbId": 496243
+  },
+  "isWinner": false,
+  "predictionCount": 70
+ },
+ {
+  "_id": "cat1n3",
+  "eventId": "e1",
+  "categoryId": "cat1",
+  "nomineeName": "Everything Everywhere All at Once",
+  "movieId": "545611",
+  "movieData": {
+   "id": "545611",
+   "title": "Everything Everywhere All at Once",
+   "posterUrl": "https://image.tmdb.org/t/p/w500/w3LxiVYdWWRvEVdn5RYq6jIqkb1.jpg",
+   "tmdbId": 545611
+  },
+  "isWinner": false,
+  "predictionCount": 45
+ }
+]

@@ -1,0 +1,26 @@
+[
+ {
+  "_id": "cat1",
+  "eventId": "e1",
+  "type": "BEST_FILM",
+  "name": "Best Picture",
+  "description": null,
+  "pointsValue": 10
+ },
+ {
+  "_id": "cat2",
+  "eventId": "e1",
+  "type": "BEST_DIRECTOR",
+  "name": "Best Director",
+  "description": null,
+  "pointsValue": 10
+ },
+ {
+  "_id": "cat3",
+  "eventId": "e1",
+  "type": "BEST_ACTOR",
+  "name": "Best Actor",
+  "description": null,
+  "pointsValue": 10
+ }
+]

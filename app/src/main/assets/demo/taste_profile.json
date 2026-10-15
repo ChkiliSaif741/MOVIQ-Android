@@ -1,5 +1,6 @@
 {
  "_id": "tp1",
+ "id": "tp1",
  "userId": "demo-user-1",
  "preferredGenres": [
   "Science Fiction",

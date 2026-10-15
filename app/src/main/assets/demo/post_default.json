@@ -1,0 +1,36 @@
+{
+ "_id": "p1",
+ "user": {
+  "_id": "u1",
+  "email": "cinephilex@example.com",
+  "username": "CinephileX",
+  "avatar": null,
+  "hasCompletedSetup": true
+ },
+ "tmdb_movie_id": 157336,
+ "movie_data": {
+  "title": "Interstellar",
+  "poster": "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
+  "genres": [
+   "Adventure",
+   "Drama",
+   "Science Fiction"
+  ],
+  "releaseDate": "2014-07-15",
+  "rating": 8.4
+ },
+ "content": "Interstellar's docking scene still gives me goosebumps. The organ score is doing half the work.",
+ "mood": "excited",
+ "tags": [
+  "interstellar",
+  "nolan",
+  "soundtrack"
+ ],
+ "likes_count": 128,
+ "comments_count": 3,
+ "media_url": null,
+ "media_type": null,
+ "createdAt": "2026-03-02T18:30:00.000Z",
+ "updatedAt": "2026-03-02T18:30:00.000Z",
+ "isLikedByCurrentUser": false
+}

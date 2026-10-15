@@ -126,7 +126,8 @@ write("trending.json", movies([872585, 438631, 545611, 475557, 324857, 157336, 1
 write("upcoming.json", movies([76341, 98, 335984, 438631, 244786]))
 write("by_country.json", movies([496243, 129, 238, 680]))
 write("similar.json", movies([157336, 603, 335984, 438631, 545611, 76341]))
-write("recommendations.json", {"movies": movies([27205, 157336, 335984, 603, 438631])})
+write("recommendations.json", {"movies": movies([27205, 157336, 335984, 603, 438631]),
+                               "reason": "Handpicked for your love of mind-bending sci-fi", "matchScore": 0.94})
 write("quick.json", {"id": "q1", "movie": movie(BY_ID[157336], full=False),
                      "reason": "You like thoughtful sci-fi and have a free evening: this is a perfect fit.",
                      "matchPercentage": 96})
@@ -147,7 +148,7 @@ write("search_person.json", [
     {"id": 6193, "name": "Leonardo DiCaprio", "knownFor": "Acting", "profilePath": None, "popularity": 42.1},
     {"id": 525, "name": "Christopher Nolan", "knownFor": "Directing", "profilePath": None, "popularity": 38.4},
     {"id": 1190668, "name": "Timothée Chalamet", "knownFor": "Acting", "profilePath": None, "popularity": 55.0}])
-write("taste_profile.json", {"_id": "tp1", "userId": "demo-user-1", "preferredGenres": ["Science Fiction", "Thriller", "Drama"],
+write("taste_profile.json", {"_id": "tp1", "id": "tp1", "userId": "demo-user-1", "preferredGenres": ["Science Fiction", "Thriller", "Drama"],
                             "preferredActors": ["Leonardo DiCaprio", "Cillian Murphy"],
                             "preferredAmbiance": ["Mind-bending", "Atmospheric"],
                             "dominantEmotion": ["Curious", "Thrilled"],
@@ -164,7 +165,7 @@ write("top_genres.json", {"Science Fiction": 38, "Thriller": 27, "Drama": 24, "A
 write("mood_distribution.json", {"Curious": 14, "Thrilled": 9, "Relaxed": 6, "Inspired": 5, "Nostalgic": 3})
 wl_movies = [{"movieId": str(i), "addedAt": "2026-03-0%dT12:00:00.000Z" % (n + 1), "movie": movie(BY_ID[i], full=False)}
              for n, i in enumerate([157336, 438631, 872585, 496243])]
-write("watchlist_one.json", {"_id": "wl1", "userId": "demo-user-1", "name": "Watch Later", "description": "My queue",
+write("watchlist_one.json", {"_id": "wl1", "id": "wl1", "userId": "demo-user-1", "name": "Watch Later", "description": "My queue",
                              "movies": wl_movies, "isDefault": True, "createdAt": "2026-01-10T10:00:00.000Z",
                              "updatedAt": "2026-03-04T10:00:00.000Z"})
 write("watchlist_list.json", [json.load(open(os.path.join(OUT, "watchlist_one.json")))])
@@ -310,4 +311,162 @@ write("quotes.json", {"winner": {"videoUrl": "https://www.youtube.com/watch?v=zS
                       "others": [{"videoUrl": "https://www.youtube.com/watch?v=YoHD9XEInc0", "timestamp": "00:12:40",
                                   "title": "Inception - You mustn't be afraid to dream a little bigger",
                                   "thumbnailUrl": "https://i.ytimg.com/vi/YoHD9XEInc0/hqdefault.jpg", "confidence": 0.41, "reasoning": "Similar tone."}]})
+
+# ---- community, events, memes, characters, actors (part 2)
+def user(i, name):
+    return {"_id": i, "email": name.lower() + "@example.com", "username": name, "avatar": None, "hasCompletedSetup": True}
+
+
+USERS = [user("u1", "CinephileX"), user("u3", "NoirNina"), user("u4", "ReelRami"), user("demo-user-1", "Saif")]
+POSTS_SRC = [
+    ("p1", 0, 157336, "Interstellar's docking scene still gives me goosebumps. The organ score is doing half the work.", "excited", ["interstellar", "nolan", "soundtrack"], 128, 3),
+    ("p2", 1, 496243, "Parasite deserves every award it got. The staircase shots tell the whole story without a word.", "thriller", ["parasite", "bongjoonho"], 96, 2),
+    ("p3", 2, 129, "Rewatched Spirited Away tonight. Still the most comforting movie ever made.", "happy", ["ghibli", "classic"], 210, 3),
+    ("p4", 3, 438631, "Dune Part Two next? Honestly the sound design alone is worth the IMAX ticket.", "excited", ["dune", "scifi"], 64, 2),
+    ("p5", 1, 550, "Fight Club hits differently at 25 than it did at 15.", "neutral", ["fightclub", "fincher"], 87, 2),
+]
+
+
+def post(src):
+    pid, u, mid, text, mood, tags, likes, cc = src
+    c = BY_ID[mid]
+    return {"_id": pid, "user": USERS[u], "tmdb_movie_id": mid,
+            "movie_data": {"title": c[1], "poster": IMG + "w500" + c[8], "genres": c[5], "releaseDate": f"{c[2]}-07-15", "rating": c[3]},
+            "content": text, "mood": mood, "tags": tags, "likes_count": likes, "comments_count": cc,
+            "media_url": None, "media_type": None, "createdAt": "2026-03-0%dT18:30:00.000Z" % (int(pid[1]) % 5 + 1),
+            "updatedAt": "2026-03-0%dT18:30:00.000Z" % (int(pid[1]) % 5 + 1), "isLikedByCurrentUser": False}
+
+
+for src in POSTS_SRC:
+    write(f"post_{src[0]}.json", post(src))
+write("post_default.json", post(POSTS_SRC[0]))
+write("posts_list.json", {"data": [post(s) for s in POSTS_SRC], "nextCursor": None, "hasMore": False, "total": len(POSTS_SRC),
+                          "page": 1, "limit": 10, "totalPages": 1})
+comments = [{"_id": "c%d" % i, "user": USERS[(i + 1) % 3], "post": "p1", "content": t, "likes_count": 12 - i * 3,
+             "replies_count": 1 if i == 0 else 0, "createdAt": "2026-03-0%dT20:00:00.000Z" % (i + 1),
+             "updatedAt": "2026-03-0%dT20:00:00.000Z" % (i + 1), "isLikedByCurrentUser": False}
+            for i, t in enumerate(["Hans Zimmer cooked on this one.", "Watching it in IMAX changed my life.", "That ending, though!"])]
+write("comments.json", {"data": comments, "nextCursor": None, "hasMore": False, "total": 3, "page": 1, "limit": 10, "totalPages": 1})
+write("comment_one.json", comments[0])
+write("replies.json", {"data": [{"_id": "r1", "user": USERS[2], "comment": "c0", "post": "p1", "content": "Totally agree!",
+                                 "likes_count": 2, "createdAt": "2026-03-03T21:00:00.000Z", "updatedAt": "2026-03-03T21:00:00.000Z",
+                                 "isLikedByCurrentUser": False}], "total": 1, "page": 1, "limit": 10, "totalPages": 1})
+write("like_ok.json", {"message": "ok"})
+
+arts = [(c[0], t, c[9]) for c, t in zip([BY_ID[i] for i in (872585, 438631, 545611, 76341, 324857)],
+                                         ["Oppenheimer sweeps the season: what it means for blockbusters",
+                                          "Dune Part Two: the sound design that shook theaters",
+                                          "Everything Everywhere's cast reunites for a retrospective",
+                                          "Fury Road at 10: why practical stunts still win",
+                                          "Spider-Verse sequel lands a new visual language"])]
+write("articles.json", [{"_id": "art%d" % c, "title": t, "link": "https://example.com/news/%d" % c, "image": IMG + "w780" + b} for c, t, b in arts])
+write("article_default.json", {"title": arts[0][1], "publishedAt": "2026-03-02T09:00:00.000Z",
+                               "details": {"author": {"name": "Jamie Cole", "avatar": None},
+                                           "content": {"text": "Critics and audiences agree: this is a landmark year for ambitious cinema. From bold sound design to practical stunts, filmmakers are betting on spectacle that feels real. We looked at the numbers, the craft and the stories behind the headlines.\n\nIn conversations with crews, one theme repeated: constraints breed creativity. The result is a season of films that reward the big screen and still hold up at home."},
+                                           "media": {"contentImages": [IMG + "w780" + arts[0][2]]}}})
+
+ev = [("e1", "Oscars", "Academy Awards", 99, "À venir", "2027-03-07", "2027-03-08", "Hollywood's biggest night. Predict the winners and climb the leaderboard."),
+      ("e2", "Golden Globes", "Golden Globe Awards", 84, "En cours", "2026-01-05", "2026-04-30", "Honoring excellence in film and television."),
+      ("e3", "Festival de Cannes", "Festival de Cannes", 79, "Terminé", "2026-05-12", "2026-05-23", "The Riviera's legendary film festival and the Palme d'Or.")]
+events = [{"_id": i, "type": t, "name": n, "edition": ed, "description": d, "history": "Founded to celebrate the best in cinema.",
+           "officialLink": "https://example.com", "startDate": sd, "endDate": ed_, "status": st, "logoUrl": None, "bannerUrl": None,
+           "totalParticipants": 1200 - k * 300, "totalPredictions": 5400 - k * 1300}
+          for k, (i, t, n, ed, st, sd, ed_, d) in enumerate(ev)]
+write("events.json", events)
+write("event_default.json", events[0])
+cats = [("cat1", "BEST_FILM", "Best Picture", [("Oppenheimer", 872585), ("Dune", 438631), ("Parasite", 496243), ("Everything Everywhere All at Once", 545611)]),
+        ("cat2", "BEST_DIRECTOR", "Best Director", [("Christopher Nolan", 872585), ("Denis Villeneuve", 438631), ("Bong Joon-ho", 496243)]),
+        ("cat3", "BEST_ACTOR", "Best Actor", [("Cillian Murphy", 872585), ("Timothée Chalamet", 438631), ("Joaquin Phoenix", 475557)])]
+
+
+def nomination(cid, k, name, mid):
+    c = BY_ID[mid]
+    return {"_id": f"{cid}n{k}", "eventId": "e1", "categoryId": cid, "nomineeName": name, "movieId": str(mid),
+            "movieData": {"id": str(mid), "title": c[1], "posterUrl": IMG + "w500" + c[8], "tmdbId": mid},
+            "isWinner": False, "predictionCount": 120 - k * 25}
+
+
+cwn = [{"category": {"_id": cid, "eventId": "e1", "type": ct, "name": nm, "description": None, "pointsValue": 10},
+        "nominations": [nomination(cid, k, n, m) for k, (n, m) in enumerate(noms)]} for cid, ct, nm, noms in cats]
+write("event_details.json", {"event": events[0], "categories": cwn, "totalCategories": len(cats),
+                             "totalNominations": sum(len(c["nominations"]) for c in cwn)})
+write("event_categories.json", [c["category"] for c in cwn])
+write("event_nominations_cat1.json", cwn[0]["nominations"])
+write("event_nominations_default.json", cwn[0]["nominations"])
+write("event_participation.json", {"_id": "ep1", "userId": "demo-user-1", "eventId": "e1", "totalPoints": 40, "correctPredictions": 4,
+                                   "totalPredictions": 7, "rank": 2, "earnedBadges": ["b1"], "joinedAt": "2026-02-01T10:00:00.000Z"})
+write("event_predictions.json", {"predictions": [{"categoryId": "cat1", "categoryName": "Best Picture", "nominationId": "cat1n0",
+                                                  "nomineeName": "Oppenheimer", "predictedAt": "2026-02-02T10:00:00.000Z",
+                                                  "isCorrect": None, "pointsEarned": 0}],
+                                 "totalPoints": 40, "correctPredictions": 4, "totalPredictions": 7, "rank": 2})
+
+tmpl = [("181913649", "Drake Hotline Bling", "https://i.imgflip.com/30b1gx.jpg", 1200, 1200, 2),
+        ("112126428", "Distracted Boyfriend", "https://i.imgflip.com/1ur9b0.jpg", 1200, 800, 3),
+        ("87743020", "Two Buttons", "https://i.imgflip.com/1g8my4.jpg", 600, 908, 3),
+        ("129242436", "Change My Mind", "https://i.imgflip.com/24y43o.jpg", 482, 361, 1)]
+write("meme_templates.json", [{"id": i, "name": n, "url": u, "width": w, "height": h, "box_count": b} for i, n, u, w, h, b in tmpl])
+memes = [{"_id": "m%d" % k, "userId": "u%d" % (k + 1), "tmdbId": mid, "tmdbType": "movie", "title": BY_ID[mid][1],
+          "posterPath": BY_ID[mid][8], "templateId": tmpl[k][0], "templateName": tmpl[k][1],
+          "captions": {"0": a, "1": b}, "memeUrl": tmpl[k][2], "creationMethod": "ai" if k % 2 else "manual", "isPublic": True,
+          "likes": 40 + k * 17, "shares": 5 + k, "createdAt": "2026-03-0%dT10:00:00.000Z" % (k + 1), "updatedAt": "2026-03-0%dT10:00:00.000Z" % (k + 1)}
+         for k, (mid, a, b) in enumerate([(27205, "Explaining Inception", "Everyone nodding politely"), (157336, "Black hole: 1 hour", "Earth: 7 years"),
+                                          (603, "Red pill", "Blue pill"), (550, "First rule of Fight Club", "Rewatching it for the 5th time")])]
+write("memes_community.json", {"memes": memes, "total": len(memes), "page": 1, "limit": 20, "hasMore": False})
+write("memes_my.json", {"memes": memes[:1], "total": 1, "page": 1, "limit": 20, "hasMore": False})
+write("meme_one.json", memes[0])
+write("meme_search.json", {"results": [{"id": c[0], "title": c[1], "poster_path": c[8], "backdrop_path": c[9], "overview": c[12],
+                                       "media_type": "movie", "release_date": f"{c[2]}-07-15"} for c in CATALOG[:6]]})
+
+chars = [{"_id": "ch1", "name": "Dom Cobb", "source_media": "Inception", "tmdb_id": 27205, "avatar_url": None,
+          "avatar_source_url": "https://ui-avatars.com/api/?name=Dom+Cobb&background=7d3c98&color=fff&size=256",
+          "tvdb_character_id": None, "media_type": "movie"},
+         {"_id": "ch2", "name": "Neo", "source_media": "The Matrix", "tmdb_id": 603, "avatar_url": None,
+          "avatar_source_url": "https://ui-avatars.com/api/?name=Neo&background=0f2e1c&color=fff&size=256",
+          "tvdb_character_id": None, "media_type": "movie"}]
+write("characters_chats.json", [{"chatId": "cc1", "character": chars[0], "lastMessage": "Never stop questioning what's real.",
+                                 "lastMessageRole": "assistant", "lastMessageAt": "2026-03-03T22:00:00.000Z"},
+                                {"chatId": "cc2", "character": chars[1], "lastMessage": "There is no spoon.",
+                                 "lastMessageRole": "assistant", "lastMessageAt": "2026-03-02T20:10:00.000Z"}])
+write("characters_chat.json", {"chatId": "cc1", "character": chars[0], "messages": [
+    {"_id": "mm1", "role": "user", "content": "Is the top still spinning?", "createdAt": "2026-03-03T21:58:00.000Z"},
+    {"_id": "mm2", "role": "assistant", "content": "Never stop questioning what's real.", "createdAt": "2026-03-03T22:00:00.000Z"}]})
+write("character_new.json", chars[0])
+cine_chars = [{"id": "ct1", "name": "Dom Cobb", "movie": "Inception", "avatarUrl": "https://ui-avatars.com/api/?name=Dom+Cobb&background=7d3c98&color=fff&size=256",
+               "greeting": "You mustn't be afraid to dream a little bigger. Ask me anything about the dream heist.", "role": "Actor", "character": "Cobb", "movieTitle": "Inception"},
+              {"id": "ct2", "name": "Christopher Nolan", "movie": "Interstellar", "avatarUrl": "https://ui-avatars.com/api/?name=Christopher+Nolan&background=1b2a41&color=fff&size=256",
+               "greeting": "Time is the real antagonist. What do you want to know?", "role": "Director", "character": None, "movieTitle": "Interstellar"},
+              {"id": "ct3", "name": "Neo", "movie": "The Matrix", "avatarUrl": "https://ui-avatars.com/api/?name=Neo&background=0f2e1c&color=fff&size=256",
+               "greeting": "I know kung fu. Want the red pill or the blue pill?", "role": "Actor", "character": "Neo", "movieTitle": "The Matrix"}]
+write("cinetalk_characters.json", cine_chars)
+for k, r in enumerate(["That's a great question. In my world, the answer is rarely what it seems at first.",
+                       "Funny you should ask: the scene was shot practically, no green screen, just a lot of rehearsal.",
+                       "If you liked that, you would probably enjoy Blade Runner 2049 and Arrival next."]):
+    write(f"cinetalk_reply_{k}.json", {"response": r})
+write("cineear.json", {"success": True, "confidence": 0.94, "type": "movie", "title": "Interstellar", "year": 2014,
+                       "scene_type": "Docking sequence", "actors_detected": ["Matthew McConaughey", "Anne Hathaway"],
+                       "audio_signature": {"music_style": "Organ-driven orchestral", "dominant_emotion": "Awe", "environment": "Space station"},
+                       "psychological_impact": "Builds tension through rising organ chords and silence.",
+                       "recommendations": {"similar": ["Arrival", "Gravity"], "opposite": ["The Hangover"], "hidden_gem": "Moon"},
+                       "blind_mode_question": "Which planet did the crew visit first?", "social_message": "Identified Interstellar with MOVIQ!",
+                       "transcription": "Do not go gentle into that good night."})
+write("youtube_results.json", [{"videoId": "zSWdZVtXT7E", "url": "https://www.youtube.com/watch?v=zSWdZVtXT7E", "title": "Interstellar - Review",
+                                "channel_name": "Cinema Reviews", "description": "A spoiler-free review of Interstellar.",
+                                "embedUrl": "https://www.youtube.com/embed/zSWdZVtXT7E", "thumbnailUrl": "https://i.ytimg.com/vi/zSWdZVtXT7E/hqdefault.jpg"},
+                               {"videoId": "YoHD9XEInc0", "url": "https://www.youtube.com/watch?v=YoHD9XEInc0", "title": "Inception - Explained",
+                                "channel_name": "Film Theory Lab", "description": "Breaking down the layers of Inception.",
+                                "embedUrl": "https://www.youtube.com/embed/YoHD9XEInc0", "thumbnailUrl": "https://i.ytimg.com/vi/YoHD9XEInc0/hqdefault.jpg"}])
+dc = BY_ID[27205]
+actor = {"id": 6193, "name": "Leonardo DiCaprio", "biography": "American actor and producer known for intense, transformative performances and a long collaboration with Martin Scorsese.",
+         "birthday": "1974-11-11", "placeOfBirth": "Los Angeles, California, USA", "knownForDepartment": "Acting", "profilePath": None,
+         "popularity": 42.1, "gender": 2, "alsoKnownAs": ["Leo"], "totalMovies": 52, "averageRating": "7.6",
+         "topGenres": ["Drama", "Thriller", "Science Fiction"], "profileImages": [],
+         "recentMovies": [{"id": str(dc[0]), "title": dc[1], "character": "Cobb", "releaseDate": f"{dc[2]}-07-15", "posterPath": dc[8],
+                           "posterUrl": IMG + "w500" + dc[8], "rating": dc[3]}],
+         "genreDistribution": [{"genre": "Drama", "count": 24, "percentage": 46.2}, {"genre": "Thriller", "count": 14, "percentage": 26.9}],
+         "decadeStats": [{"decade": "2010s", "movieCount": 12, "averageRating": 7.8, "topGenre": "Drama", "bestMovie": "Inception"}]}
+write("actor.json", actor)
+write("rumors.json", [{"id": "ru1", "actorId": 6193, "actorName": "Leonardo DiCaprio", "actorProfileUrl": None, "type": "upcoming_project",
+                       "title": "New collaboration with Scorsese in development", "content": "Sources say a new period drama is in early development.",
+                       "imageUrl": None, "date": "2026-03-01", "source": "TMDB", "verified": True}])
+
 print("generated", len(os.listdir(OUT)), "files in", os.path.abspath(OUT))

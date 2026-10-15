@@ -1,6 +1,7 @@
 [
  {
   "_id": "wl1",
+  "id": "wl1",
   "userId": "demo-user-1",
   "name": "Watch Later",
   "description": "My queue",
