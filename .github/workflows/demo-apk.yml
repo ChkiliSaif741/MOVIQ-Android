@@ -24,18 +24,18 @@ jobs:
           chmod +x gradlew
           set -o pipefail
           ./gradlew assembleDebug -Pdemo=true --no-daemon --stacktrace 2>&1 | tee build.log
-      - name: Check mock data against the app's models
+      - name: Check the fake backend against the app's models
         id: assets
         continue-on-error: true
         run: |
           set -o pipefail
-          ./gradlew testDebugUnitTest --tests "tn.esprit.MOVIQ.DemoAssetsTest" -Pdemo=true --no-daemon 2>&1 | tee test.log
+          ./gradlew testDebugUnitTest --tests "tn.esprit.MOVIQ.demo.FakeBackendTest" -Pdemo=true --no-daemon 2>&1 | tee test.log
       - name: Summarize
         if: always()
         run: |
           mkdir -p logs
           { echo "build: ${{ steps.build.outcome }}"; echo "commit: $GITHUB_SHA"; echo; grep -nE "^e: |error:|FAILED|What went wrong|Could not|Unresolved|BUILD " build.log | head -120;
-            echo; echo "=== mock data check: ${{ steps.assets.outcome }} ==="; cat app/build/demo-assets-report.txt 2>/dev/null; } > logs/latest.txt
+            echo; echo "=== fake backend check: ${{ steps.assets.outcome }} ==="; cat app/build/demo-backend-report.txt 2>/dev/null; } > logs/latest.txt
           cp build.log logs/full.log || true
       - uses: actions/upload-artifact@v4
         if: always()

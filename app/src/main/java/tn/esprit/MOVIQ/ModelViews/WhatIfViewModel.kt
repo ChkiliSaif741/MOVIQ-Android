@@ -257,6 +257,7 @@ class WhatIfViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private suspend fun fetchTextFromUrl(url: String): String? {
+        if (tn.esprit.MOVIQ.utils.DemoMode.enabled) return try { tn.esprit.MOVIQ.utils.DemoMode.fetch(url) } catch (e: Exception) { null }
         return try {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 // Replace localhost with 10.0.2.2 (for emulator) or use the IP from KtorConfig

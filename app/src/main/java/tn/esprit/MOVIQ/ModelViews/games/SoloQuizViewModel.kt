@@ -71,6 +71,7 @@ open class SoloQuizViewModel : ViewModel() {
 
     // 🌍 HTTP GET
     private fun fetchJson(urlString: String): String {
+        if (tn.esprit.MOVIQ.utils.DemoMode.enabled) return tn.esprit.MOVIQ.utils.DemoMode.fetch(urlString)
         var connection: HttpURLConnection? = null
         try {
             val url = URL(urlString)

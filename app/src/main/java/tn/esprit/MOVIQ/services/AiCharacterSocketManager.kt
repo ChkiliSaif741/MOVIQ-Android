@@ -8,12 +8,20 @@ import tn.esprit.MOVIQ.utils.KtorConfig
 object AiCharacterSocketManager {
     private var socket: Socket? = null
 
+    // Demo builds: no server socket; replies come from the in-app fake backend after a short "typing" delay.
+    private var demoListener: ((String, String) -> Unit)? = null
+
     fun connect(
         token: String,
         onMessageReceived: (characterId: String, content: String) -> Unit,
         onConnected: () -> Unit = {},
         onError: (String) -> Unit = {}
     ) {
+        if (tn.esprit.MOVIQ.utils.DemoMode.enabled) {
+            demoListener = onMessageReceived
+            onConnected()
+            return
+        }
         try {
             if (socket?.connected() == true) return
 
@@ -56,6 +64,14 @@ object AiCharacterSocketManager {
     }
 
     fun sendMessage(characterId: String, message: String) {
+        if (tn.esprit.MOVIQ.utils.DemoMode.enabled) {
+            val listener = demoListener ?: return
+            Thread {
+                Thread.sleep(1200)
+                listener(characterId, tn.esprit.MOVIQ.utils.DemoMode.characterReply(characterId, message))
+            }.start()
+            return
+        }
         val current = socket ?: return
         if (!current.connected()) return
 
@@ -68,6 +84,7 @@ object AiCharacterSocketManager {
     }
 
     fun disconnect() {
+        demoListener = null
         socket?.let { s ->
             s.off()
             s.disconnect()

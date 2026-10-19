@@ -11,29 +11,24 @@ import io.ktor.http.content.ByteArrayContent
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlinx.coroutines.runBlocking
-import org.json.JSONArray
 import tn.esprit.MOVIQ.BuildConfig
+import tn.esprit.MOVIQ.demo.FakeBackend
 
 /**
- * Portfolio demo mode (build with -Pdemo=true). Replaces the network layer with a mock engine that answers
- * from JSON files bundled in assets/demo, and signs the user in automatically. The app code is unchanged.
- *
- * assets/demo/routes.json is an ordered list of {"m": method|"*", "p": path regex, "f": file}.
- * "f" may reference capture groups ($1) and falls back to the same name with "default" in place of the group.
- * "f" may also be an array of files, served in rotation (one per call), or "@validate" which answers
- * quiz-validation calls by comparing userAnswer with correctAnswer from the request body.
+ * Portfolio demo mode (build with -Pdemo=true). Every HTTP call the app makes is answered by [FakeBackend], an
+ * in-app copy of the API with an in-memory database seeded from assets/demo/seed.json, and the user is signed in
+ * automatically. The screens, view models and services are the real ones; a normal build is unaffected.
  */
 object DemoMode {
     val enabled: Boolean get() = BuildConfig.DEMO_MODE
 
-    private var appContext: Context? = null
-    private var routes: JSONArray = JSONArray()
-    private val counters = HashMap<Int, Int>()
+    @Volatile
+    private var backend: FakeBackend? = null
 
     fun init(context: Context) {
         if (!enabled) return
-        appContext = context.applicationContext
-        routes = JSONArray(readAsset("demo/routes.json") ?: "[]")
+        val seed = context.applicationContext.assets.open("demo/seed.json").bufferedReader().use { it.readText() }
+        backend = FakeBackend(seed)
         context.getSharedPreferences("MoviqPrefs", Context.MODE_PRIVATE).edit()
             .putBoolean("hasSeenIntroOnboarding", true)
             .putBoolean("rememberMe", true)
@@ -42,41 +37,35 @@ object DemoMode {
     }
 
     fun engine(): HttpClientEngine = MockEngine { request ->
-        val body = resolve(request)
-        android.util.Log.i("MOVIQ_DEMO", "${request.method.value} ${request.url.encodedPath}?${request.url.encodedQuery} -> " + if (body == null) "UNMATCHED" else "${body.length}b")
+        val res = serve(request.method.value, request.url.encodedPath, request.url.parameters.names().associateWith { request.url.parameters[it] ?: "" }, bodyText(request))
         respond(
-            content = body ?: "{}",
-            status = HttpStatusCode.OK,
-            headers = headersOf(HttpHeaders.ContentType, "application/json")
+            content = res.body,
+            status = HttpStatusCode.fromValue(res.status),
+            headers = headersOf(HttpHeaders.ContentType, res.contentType)
         )
     }
 
-    private fun resolve(request: HttpRequestData): String? {
-        val method = request.method.value
-        val path = request.url.encodedPath
-        for (i in 0 until routes.length()) {
-            val r = routes.getJSONObject(i)
-            val m = r.optString("m", "*")
-            if (m != "*" && m != method) continue
-            val match = Regex(r.getString("p")).find(path) ?: continue
-
-            val rotation = r.optJSONArray("f")
-            if (rotation != null && rotation.length() > 0) {
-                val n = counters.getOrElse(i) { 0 }
-                counters[i] = n + 1
-                return readAsset("demo/" + rotation.getString(n % rotation.length()))
-            }
-
-            var file = r.getString("f")
-            if (file == "@validate") return validate(bodyText(request))
-            match.groupValues.drop(1).forEachIndexed { idx, g -> file = file.replace("$" + (idx + 1), g) }
-            readAsset("demo/$file")?.let { return it }
-            // unknown id: use the "default" variant of the file
-            val fallback = file.replace(Regex("[^/]+(?=\\.json$)"), "default")
-            return readAsset("demo/$fallback")
-        }
-        return null
+    /** For the few places that call a URL directly (trivia API, What-If narration text). */
+    fun fetch(url: String): String {
+        val u = java.net.URI(url)
+        val query = (u.rawQuery ?: "").split("&").filter { it.contains("=") }
+            .associate { java.net.URLDecoder.decode(it.substringBefore("="), "UTF-8") to java.net.URLDecoder.decode(it.substringAfter("="), "UTF-8") }
+        val res = serve("GET", u.rawPath ?: "/", query, "")
+        if (res.status >= 400) throw java.io.IOException("HTTP ${res.status}")
+        return res.body
     }
+
+    /** Live AI-character replies (a Socket.IO stream in the real app). */
+    fun characterReply(characterId: String, message: String): String = backendOrThrow().characterReply(characterId, message)
+
+    @Synchronized
+    private fun serve(method: String, path: String, query: Map<String, String>, body: String): FakeBackend.Res {
+        val res = backendOrThrow().handle(method, path, query, body)
+        android.util.Log.i("MOVIQ_DEMO", "$method $path ${if (query.isEmpty()) "" else query.toString()} -> ${res.status} (${res.body.length}b)")
+        return res
+    }
+
+    private fun backendOrThrow(): FakeBackend = backend ?: throw IllegalStateException("DemoMode.init was not called")
 
     private fun bodyText(request: HttpRequestData): String = try {
         when (val b = request.body) {
@@ -86,22 +75,5 @@ object DemoMode {
         }
     } catch (e: Exception) {
         ""
-    }
-
-    private fun validate(body: String): String = try {
-        val j = org.json.JSONObject(body)
-        val user = j.optString("userAnswer").lowercase().filter { it.isLetterOrDigit() }
-        val correct = j.optString("correctAnswer")
-        val key = correct.lowercase().filter { it.isLetterOrDigit() }
-        val ok = user.isNotEmpty() && (user == key || key.contains(user) && user.length >= key.length - 2)
-        "{\"correct\":$ok,\"similarity\":${if (ok) 1.0 else 0.2},\"correctAnswer\":${org.json.JSONObject.quote(correct)}}"
-    } catch (e: Exception) {
-        "{\"correct\":false,\"similarity\":0.0,\"correctAnswer\":\"\"}"
-    }
-
-    private fun readAsset(name: String): String? = try {
-        appContext?.assets?.open(name)?.bufferedReader()?.use { it.readText() }
-    } catch (e: Exception) {
-        null
     }
 }
