@@ -2,7 +2,10 @@
 """Drives the demo APK on an emulator (CI only): visits each tab, taps every visible control one level deep,
 and saves downscaled screenshots, UI dumps and the mock-API request log into tour/."""
 import os, re, subprocess, sys, time, xml.etree.ElementTree as ET
-from PIL import Image
+try:
+    from PIL import Image
+except Exception:  # screenshots stay full size
+    Image = None
 
 PKG = "tn.esprit.MOVIQ"
 OUT = sys.argv[1] if len(sys.argv) > 1 else "tour"
@@ -23,6 +26,8 @@ def shot(name):
     path = f"{OUT}/{shot_n:03d}_{safe}.png"
     subprocess.run(f"adb exec-out screencap -p > {path}", shell=True)
     try:
+        if Image is None:
+            return path
         im = Image.open(path).convert("RGB")
         im.thumbnail((360, 800))
         im.save(path, optimize=True)
