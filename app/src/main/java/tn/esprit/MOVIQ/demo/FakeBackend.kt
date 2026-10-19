@@ -1394,7 +1394,7 @@ class FakeBackend(seedJson: String, private val now: () -> Long = { System.curre
         fun item(q: JsonObject, conf: Double) = o(
             "videoUrl" to "https://www.youtube.com/watch?v=" + q.str("video"), "timestamp" to q.str("timestamp"),
             "title" to "${q.str("title")} — “${q.str("line")!!.replaceFirstChar { it.uppercase() }}”", "thumbnailUrl" to "https://i.ytimg.com/vi/${q.str("video")}/hqdefault.jpg",
-            "confidence" to Math.round(conf * 100) / 100.0, "reasoning" to "Said by ${q.str("speaker")} at ${q.str("timestamp")}. Matched ${Math.round(conf * 100)}% of your words with the subtitles."
+            "confidence" to Math.round(conf * 100).toDouble(), "reasoning" to "Said by ${q.str("speaker")} at ${q.str("timestamp")}. Matched ${Math.round(conf * 100)}% of your words with the subtitles."
         )
         val best = ranked.first()
         return if (best.second < 0.2) o("winner" to null, "others" to ranked.take(3).map { item(it.first, 0.1 + it.second) })
