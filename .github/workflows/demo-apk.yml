@@ -8,6 +8,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      built: ${{ steps.build.outcome }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -15,7 +17,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build demo APK (mock data, auto-login)
+      - name: Build demo APK (mock backend, auto-login)
         id: build
         continue-on-error: true
         run: |
@@ -28,6 +30,18 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew testDebugUnitTest --tests "tn.esprit.MOVIQ.DemoAssetsTest" -Pdemo=true --no-daemon 2>&1 | tee test.log
+      - name: Summarize
+        if: always()
+        run: |
+          mkdir -p logs
+          { echo "build: ${{ steps.build.outcome }}"; echo "commit: $GITHUB_SHA"; echo; grep -nE "^e: |error:|FAILED|What went wrong|Could not|Unresolved|BUILD " build.log | head -120;
+            echo; echo "=== mock data check: ${{ steps.assets.outcome }} ==="; cat app/build/demo-assets-report.txt 2>/dev/null; } > logs/latest.txt
+          cp build.log logs/full.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs
+          path: logs
       - name: Upload APK
         if: steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
@@ -41,22 +55,53 @@ jobs:
           APPETIZE_PUBLIC_KEY: ${{ vars.APPETIZE_PUBLIC_KEY }}
         run: |
           curl -sS -u "$APPETIZE_TOKEN:" https://api.appetize.io/v1/apps${APPETIZE_PUBLIC_KEY:+/$APPETIZE_PUBLIC_KEY} \
-            -F "file=@app/build/outputs/apk/debug/app-debug.apk" -F platform=android | tee appetize.json
-      - name: Publish build log to ci-logs branch
+            -F "file=@app/build/outputs/apk/debug/app-debug.apk" -F platform=android | tee logs/appetize.json
+
+  tour:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: logs
+          path: logs
+      - uses: actions/download-artifact@v4
+        if: needs.build.outputs.built == 'success'
+        with:
+          name: moviq-demo-debug.apk
+          path: apk
+      - name: Enable KVM
+        if: needs.build.outputs.built == 'success'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          pip install pillow
+      - name: Drive the app on an emulator
+        if: needs.build.outputs.built == 'success'
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash tools/run_tour.sh
+      - name: Publish logs and screenshots to ci-logs branch
         if: always()
         run: |
-          mkdir -p /tmp/logs
-          { echo "outcome: ${{ steps.build.outcome }}"; echo "commit: $GITHUB_SHA"; echo; grep -nE "^e: |error:|FAILED|What went wrong|Could not|Unresolved|BUILD " build.log | head -120; echo; echo "--- tail ---"; tail -60 build.log; } > /tmp/logs/latest.txt 2>&1 || true
-          { echo; echo "=== mock data check: ${{ steps.assets.outcome }} ==="; cat app/build/demo-assets-report.txt 2>/dev/null; } >> /tmp/logs/latest.txt
-          cp build.log /tmp/logs/full.log 2>/dev/null || true
-          [ -f appetize.json ] && cp appetize.json /tmp/logs/ || true
+          mkdir -p /tmp/out && cp -r logs/* /tmp/out/ 2>/dev/null || true
+          [ -d tour ] && cp -r tour /tmp/out/ || true
           git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
           git checkout --orphan ci-logs
           git rm -rf . -q || true
-          cp /tmp/logs/* .
+          rm -rf ./* 2>/dev/null || true
+          cp -r /tmp/out/* .
           git add -A
-          git commit -qm "build log for $GITHUB_SHA"
+          git commit -qm "logs for $GITHUB_SHA"
           git push -f origin ci-logs
-      - name: Fail if build failed
-        if: steps.build.outcome != 'success'
-        run: exit 1

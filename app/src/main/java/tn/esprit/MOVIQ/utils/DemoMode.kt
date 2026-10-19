@@ -43,6 +43,7 @@ object DemoMode {
 
     fun engine(): HttpClientEngine = MockEngine { request ->
         val body = resolve(request)
+        android.util.Log.i("MOVIQ_DEMO", "${request.method.value} ${request.url.encodedPath}?${request.url.encodedQuery} -> " + if (body == null) "UNMATCHED" else "${body.length}b")
         respond(
             content = body ?: "{}",
             status = HttpStatusCode.OK,
