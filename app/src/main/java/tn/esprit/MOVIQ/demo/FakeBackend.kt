@@ -252,9 +252,9 @@ class FakeBackend(seedJson: String, private val now: () -> Long = { System.curre
         post("/auth/google/exchange-code") { tokens() }
         post("/auth/signup") { o("message" to "Account created. Check your email for the verification code.") }
         post("/auth/send-otp") { o("message" to "A 6-digit code was sent to ${it.b("email") ?: "your email"}") }
-        post("/auth/verify-otp") { o("message" to "Code verified", "verified" to true) }
+        post("/auth/verify-otp") { o("resetToken" to "demo-reset-token", "message" to "Code verified") }
         put("/auth/reset-password") { o("message" to "Password updated") }
-        post("/auth/logout") { o("message" to "Logged out") }
+        post("/auth/logout") { o("statusCode" to 200, "message" to "Logged out") }
         post("/auth/complete-setup") { me.addProperty("hasCompletedSetup", true); o("message" to "Setup complete") }
 
         get("/(?:api/)?user/me") { me }
@@ -263,7 +263,11 @@ class FakeBackend(seedJson: String, private val now: () -> Long = { System.curre
             users[myId] = me
             me
         }
-        post("/user/avatar") { me.addProperty("avatar", "https://ui-avatars.com/api/?name=Saif&background=a259ff&color=fff&size=256"); me }
+        post("/user/avatar") {
+            val url = "https://ui-avatars.com/api/?name=${me.str("username") ?: "S"}&background=a259ff&color=fff&size=256"
+            me.addProperty("avatar", url)
+            o("avatar" to url, "avatarUrl" to url, "message" to "Avatar updated")
+        }
     }
 
     // ---------------------------------------------------------------- recommendations, details, search, watchlists

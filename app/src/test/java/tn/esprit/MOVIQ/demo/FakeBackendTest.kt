@@ -249,6 +249,10 @@ fun backendBehavesLikeTheApi() {
     call("POST", "/auth/login", LoginResponse::class.java, """{"email":"a@b.c","password":"x"}""")
     call("POST", "/auth/refresh", TokenResponse::class.java, """{"refreshToken":"x"}""")
     call("GET", "/user/me", UserProfile::class.java)
+    call("POST", "/auth/verify-otp", Reset::class.java, """{"email":"a@b.c","otp":"123456"}""")
+    call("POST", "/auth/logout", LogoutResponse::class.java)
+    call("POST", "/user/avatar", t<Map<String, String>>())
+    call("POST", "/auth/complete-setup", t<Map<String, Any>>())
     call("GET", "/api/user/me", UserProfile::class.java)
     val upd = call("PATCH", "/user/me", UserProfile::class.java, """{"bio":"New bio","dateOfBirth":"2001-05-14","gender":"male","favoriteGenres":["Horror","Comedy"]}""") as UserProfile?
     check(upd?.bio == "New bio", "profile patch persists bio")

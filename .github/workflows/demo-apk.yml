@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: demo-apk
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -88,15 +91,8 @@ jobs:
         id: emu
         if: needs.build.outputs.built == 'success'
         continue-on-error: true
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 33
-          arch: x86_64
-          target: google_apis
-          profile: pixel_6
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: bash tools/run_tour.sh
+        timeout-minutes: 30
+        run: bash tools/ci_emulator.sh
       - name: Publish logs and screenshots to ci-logs branch
         if: always()
         run: |
