@@ -392,10 +392,15 @@ fun backendBehavesLikeTheApi() {
     check(lb?.any { (it as tn.esprit.MOVIQ.Models.games.LeaderboardEntry).username == "Saif" } == true, "leaderboard includes user")
     call("GET", "/scores/stats", tn.esprit.MOVIQ.Models.games.UserStats::class.java, query = mapOf("userId" to "demo-user-1"))
     val match = call("POST", "/online-match/find-or-create", tn.esprit.MOVIQ.Models.games.MatchStatusResponse::class.java, """{"userId":"demo-user-1","userName":"Saif","difficulty":"easy","category":"general","rounds":3}""") as tn.esprit.MOVIQ.Models.games.MatchStatusResponse?
-    for (round in 1..3) {
-        val ans = match?.questions?.get(round - 1)?.answer ?: ""
+    check(match?.status == "waiting", "matchmaking starts waiting")
+    call("GET", "/online-match/status/${match?.matchId}/demo-user-1", tn.esprit.MOVIQ.Models.games.MatchStatusResponse::class.java)
+    val joined = call("GET", "/online-match/status/${match?.matchId}/demo-user-1", tn.esprit.MOVIQ.Models.games.MatchStatusResponse::class.java) as tn.esprit.MOVIQ.Models.games.MatchStatusResponse?
+    check(joined?.status == "active" && joined.player2Name == "CinephileX" && joined.currentRound == 0, "opponent joins, round 0")
+    for (round in 0..2) {
+        val ans = match?.questions?.get(round)?.answer ?: ""
         val r = call("POST", "/online-match/submit-answer", tn.esprit.MOVIQ.Models.games.SubmitAnswerResponse::class.java, """{"userId":"demo-user-1","matchId":"${match?.matchId}","answer":"$ans","round":$round,"timeRemaining":10}""") as tn.esprit.MOVIQ.Models.games.SubmitAnswerResponse?
-        if (round == 3) check(r?.matchFinished == true && r.winnerId == "demo-user-1", "online match finishes and user wins")
+        if (round == 2) check(r?.matchFinished == true && r.winnerId == "demo-user-1", "online match finishes and user wins")
+        else check(r?.currentRound == round + 1, "round advances")
     }
     call("GET", "/online-match/status/${match?.matchId}/demo-user-1", tn.esprit.MOVIQ.Models.games.MatchStatusResponse::class.java)
     call("GET", "/gamification/profile", GamificationProfile::class.java)

@@ -121,6 +121,7 @@ def type_into(index, text, enter=False):
         print("  ! no text field", index)
         return False
     f = fields[index]
+    hide_keyboard()
     tap(f["cx"], f["cy"], 1.0)
     adb("shell", "input", "text", text.replace(" ", "%s").replace("'", ""))
     time.sleep(1)
@@ -131,8 +132,9 @@ def type_into(index, text, enter=False):
 
 
 def hide_keyboard():
-    adb("shell", "input", "keyevent", "111")
-    time.sleep(1)
+    if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(1.5)
 
 
 def swipe(direction):
@@ -164,22 +166,22 @@ FLOWS = [
     ("statistics", [("tab", "Discover"), ("tap", "Statistics"), ("shot", "stats"), ("scroll",), ("shot", "stats_more")]),
     ("events", [("tab", "Discover"), ("tap", "Events"), ("wait", 3), ("shot", "list"), ("tap_p", "Academy"), ("wait", 3), ("shot", "event"), ("scroll",), ("shot", "event_more")]),
     ("followed_actors", [("tab", "Discover"), ("tap", "Followed Actors"), ("wait", 3), ("shot", "actors")]),
-    ("quote", [("tab", "Community"), ("tap", "Quote Detector"), ("type", 0, "why so serious"), ("tap_send",), ("wait", 5), ("hide",), ("shot", "result")]),
+    ("quote", [("tab", "Community"), ("tap", "Quote Detector"), ("type", 0, "why so serious"), ("tap_send", 1), ("wait", 5), ("hide",), ("shot", "result")]),
     ("whatif", [("tab", "Community"), ("tap", "What If?"), ("type", 0, "Breaking Bad"), ("hide",), ("type", 1, "What if Walter never got sick"), ("hide",),
                 ("tap", "Generate What-If Scenario"), ("wait", 6), ("shot", "scene1"), ("scroll",), ("shot", "choices")]),
     ("feed_post", [("tab", "Community"), ("tap", "Feed"), ("wait", 2), ("shot", "feed"), ("tap_desc_plus",), ("wait", 2), ("shot", "composer"),
-                   ("type", 0, "Rewatching Interstellar tonight"), ("hide",), ("tap_p", "Post"), ("wait", 3), ("shot", "after_post")]),
+                   ("type", 1, "Rewatching Interstellar tonight, that docking scene!"), ("hide",), ("tap", "Post"), ("wait", 3), ("shot", "after_post")]),
     ("post_detail", [("tab", "Community"), ("tap", "Feed"), ("wait", 2), ("tap_p", "Spirited Away tonight"), ("wait", 3), ("shot", "detail"), ("scroll",), ("shot", "comments")]),
     ("ai_character", [("tab", "Community"), ("tap", "AI Characters"), ("tap", "Dom Cobb"), ("wait", 3), ("shot", "chat"), ("type", 0, "hello who are you"), ("tap_send",), ("wait", 4), ("hide",), ("shot", "reply")]),
     ("memes", [("tab", "Community"), ("tap", "Memes"), ("tap_desc_plus",), ("wait", 3), ("shot", "create")]),
     ("recaps", [("tab", "Community"), ("tap", "Series Recaps"), ("type", 0, "Breaking Bad"), ("wait", 3), ("tap_p", "Breaking Bad"), ("wait", 4), ("hide",), ("shot", "results")]),
     ("reviews", [("tab", "Community"), ("tap", "Movie Reviews"), ("type", 0, "Dune"), ("wait", 3), ("tap", "Dune: Part Two"), ("wait", 5), ("hide",), ("shot", "results")]),
     ("news", [("tab", "Community"), ("tap", "News"), ("tap", "Read More"), ("wait", 3), ("shot", "article")]),
-    ("emoji_game", [("tab", "Games"), ("tap", "Emoji Movie"), ("tap", "10"), ("tap", "Start Game"), ("wait", 6), ("shot", "q1"), ("type", 0, "Inception"), ("hide",), ("tap_p", "Submit"), ("wait", 3), ("shot", "answered"), ("type", 0, "Spirited Away"), ("hide",), ("tap_p", "Submit"), ("wait", 3), ("shot", "answered2")]),
+    ("emoji_game", [("tab", "Games"), ("tap", "Emoji Movie"), ("tap", "10"), ("tap", "Start Game"), ("wait", 6), ("shot", "q1"), ("type", 0, "The Godfather"), ("hide",), ("tap", "Check Answer"), ("wait", 3), ("shot", "answered"), ("wait", 3), ("type", 0, "Dune"), ("hide",), ("tap", "Check Answer"), ("wait", 3), ("shot", "answered2")]),
     ("solo_quiz", [("tab", "Games"), ("tap", "Mini Games"), ("tap", "Solo Quiz"), ("wait", 3), ("shot", "setup"), ("tap_p", "Start"), ("wait", 5), ("shot", "question")]),
     ("unscramble", [("tab", "Games"), ("tap", "Mini Games"), ("tap", "Unscramble Title"), ("wait", 3), ("tap_p", "Start"), ("wait", 5), ("shot", "question")]),
     ("replay_scene", [("tab", "Games"), ("tap", "Mini Games"), ("tap", "Replay Scene"), ("wait", 3), ("tap_p", "Start"), ("wait", 5), ("shot", "question")]),
-    ("online_match", [("tab", "Games"), ("tap", "Multiplayer"), ("tap", "Online"), ("wait", 3), ("tap", "5"), ("tap_p", "Find"), ("wait", 6), ("shot", "match"), ("type", 0, "Inception"), ("hide",), ("tap_p", "Submit Answer"), ("wait", 5), ("shot", "after_answer")]),
+    ("online_match", [("tab", "Games"), ("tap", "Multiplayer"), ("tap", "Online"), ("wait", 3), ("tap", "5"), ("tap", "Find Match"), ("wait", 3), ("shot", "waiting"), ("wait", 8), ("shot", "match"), ("type", 0, "The Godfather"), ("hide",), ("tap", "Submit Answer"), ("wait", 6), ("shot", "after_answer")]),
     ("visual_quiz", [("tab", "Games"), ("tap", "Visual Quiz"), ("tap", "5"), ("tap", "Start Quiz"), ("wait", 8), ("shot", "question")]),
     ("profile", [("tab", "Profile"), ("scroll",), ("shot", "more"), ("scroll",), ("shot", "more2")]),
 ]
@@ -224,6 +226,8 @@ def run_flow(name, steps):
                     fy = fields[0]["cy"] if fields else H
                     cand = [n for n in ns if n["cx"] > 800 and n["w"] < 300 and abs(n["cy"] - fy) < 120]
                     cand.sort(key=lambda n: -n["cx"])
+                    if op == "tap_send" and len(st) > 1:  # skip icons to the right (e.g. a mic button)
+                        cand = cand[st[1]:]
                 if cand:
                     tap(cand[-1]["cx"] if op == "tap_desc_plus" else cand[0]["cx"], cand[-1]["cy"] if op == "tap_desc_plus" else cand[0]["cy"], 3)
                 else:

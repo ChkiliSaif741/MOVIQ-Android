@@ -581,22 +581,34 @@ class FakeBackend(seedJson: String, private val now: () -> Long = { System.curre
         // online multiplayer against a friendly bot
         post("/online-match/find-or-create") { r -> newMatch(r, isPrivate = r.body.bool("isPrivate")) }
         post("/online-match/join-private") { r -> newMatch(r, isPrivate = true) }
-        get("/online-match/status/([^/]+)/([^/]+)") { r -> matches[r.g(0)]?.let { matchView(it) } }
+        get("/online-match/status/([^/]+)/([^/]+)") { r ->
+            val m = matches[r.g(0)] ?: return@get null
+            // matchmaking: a friendly opponent joins after a couple of polls
+            if (m.str("status") == "waiting") {
+                val polls = m.int("polls") + 1
+                m.addProperty("polls", polls)
+                if (polls >= (if (m.bool("isPrivate")) 3 else 2)) {
+                    m.addProperty("status", "active"); m.addProperty("player2Id", "u1"); m.addProperty("player2Name", "CinephileX")
+                }
+            }
+            matchView(m)
+        }
         post("/online-match/submit-answer") { r ->
             val m = matches[r.b("matchId")] ?: return@post null
-            val round = r.body.intOrNull("round") ?: m.int("currentRound")
             val qs = m.arr("questions")
-            val answer = qs.get((round - 1).coerceIn(0, qs.size() - 1)).asJsonObject.str("answer") ?: ""
+            val round = (r.body.intOrNull("round") ?: m.int("currentRound")).coerceIn(0, qs.size() - 1)
+            val answer = qs.get(round).asJsonObject.str("answer") ?: ""
             val ok = fuzzyEquals(r.b("answer") ?: "", answer)
             if (ok) m.addProperty("player1Score", m.int("player1Score") + 100 + (r.body.intOrNull("timeRemaining") ?: 0) * 5)
             m.arr("player1Answers").add(o("round" to round, "answer" to (r.b("answer") ?: ""), "isCorrect" to ok, "timestamp" to iso()))
-            val botOk = (round % 3) != 0
-            if (botOk) m.addProperty("player2Score", m.int("player2Score") + 100 + 20)
+            val botOk = (round % 3) != 1
+            if (botOk) m.addProperty("player2Score", m.int("player2Score") + 100 + 40)
             m.arr("player2Answers").add(o("round" to round, "answer" to if (botOk) answer else "No idea", "isCorrect" to botOk, "timestamp" to iso()))
-            val finished = round >= m.int("totalRounds")
+            val finished = round >= m.int("totalRounds") - 1
             if (finished) {
                 m.addProperty("status", "finished")
                 m.addProperty("winnerId", if (m.int("player1Score") >= m.int("player2Score")) myId else "u1")
+                xp += 30
             } else m.addProperty("currentRound", round + 1)
             o("isCorrect" to ok, "matchFinished" to finished, "winnerId" to m.str("winnerId"), "currentRound" to m.int("currentRound"),
                 "totalRounds" to m.int("totalRounds"), "player1Score" to m.int("player1Score"), "player2Score" to m.int("player2Score"))
@@ -1306,7 +1318,7 @@ class FakeBackend(seedJson: String, private val now: () -> Long = { System.curre
         val id = nextId("match")
         val m = o(
             "matchId" to id, "player1Id" to myId, "player1Name" to (r.b("userName") ?: me.str("username")), "player1Score" to 0,
-            "player2Id" to "u1", "player2Name" to "CinephileX", "player2Score" to 0, "currentRound" to 1, "totalRounds" to rounds, "status" to "active",
+            "player2Id" to null, "player2Name" to null, "player2Score" to 0, "currentRound" to 0, "totalRounds" to rounds, "status" to "waiting", "polls" to 0,
             "questions" to rotate(pool, id).take(rounds), "player1Answers" to JsonArray(), "player2Answers" to JsonArray(), "winnerId" to null,
             "isPrivate" to isPrivate, "joinCode" to if (isPrivate) (r.b("joinCode") ?: "MOVIQ7") else null
         )

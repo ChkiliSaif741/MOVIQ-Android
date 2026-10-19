@@ -56,6 +56,7 @@ object DemoMode {
     }
 
     /** Live AI-character replies (a Socket.IO stream in the real app). */
+    @Synchronized
     fun characterReply(characterId: String, message: String): String = backendOrThrow().characterReply(characterId, message)
 
     @Synchronized
