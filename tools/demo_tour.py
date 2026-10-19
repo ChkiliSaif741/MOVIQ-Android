@@ -159,28 +159,28 @@ FLOWS = [
     ("suggestion", [("tab", "Discover"), ("tap", "Suggestion"), ("tap", "Happy"), ("tap", "Relaxed"), ("tap", "Get Suggestion"), ("wait", 4), ("shot", "result"), ("scroll",), ("shot", "result_more")]),
     ("roulette", [("tab", "Discover"), ("tap", "Roulette"), ("scroll",), ("tap_p", "Start"), ("wait", 4), ("shot", "card1"), ("swipe", "right"), ("shot", "card2"),
                   ("swipe", "left"), ("shot", "card3"), ("swipe", "right"), ("shot", "card4")]),
-    ("search", [("tab", "Discover"), ("tap", "Search"), ("type", 0, "dune", True), ("hide",), ("shot", "dune")]),
+    ("search", [("tab", "Discover"), ("tap", "Search"), ("type", 0, "dune"), ("wait", 3), ("tap", "Dune: Part Two"), ("wait", 4), ("hide",), ("shot", "dune"), ("back",), ("wait", 2), ("shot", "results")]),
     ("watchlists", [("tab", "Discover"), ("tap", "Watchlist"), ("shot", "lists")]),
     ("statistics", [("tab", "Discover"), ("tap", "Statistics"), ("shot", "stats"), ("scroll",), ("shot", "stats_more")]),
     ("events", [("tab", "Discover"), ("tap", "Events"), ("wait", 3), ("shot", "list"), ("tap_p", "Academy"), ("wait", 3), ("shot", "event"), ("scroll",), ("shot", "event_more")]),
     ("followed_actors", [("tab", "Discover"), ("tap", "Followed Actors"), ("wait", 3), ("shot", "actors")]),
-    ("quote", [("tab", "Community"), ("tap", "Quote Detector"), ("type", 0, "why so serious", True), ("wait", 4), ("hide",), ("shot", "result")]),
-    ("whatif", [("tab", "Community"), ("tap", "What If?"), ("type", 0, "Breaking Bad"), ("type", 1, "What if Walter never got sick"), ("hide",),
+    ("quote", [("tab", "Community"), ("tap", "Quote Detector"), ("type", 0, "why so serious"), ("tap_send",), ("wait", 5), ("hide",), ("shot", "result")]),
+    ("whatif", [("tab", "Community"), ("tap", "What If?"), ("type", 0, "Breaking Bad"), ("hide",), ("type", 1, "What if Walter never got sick"), ("hide",),
                 ("tap", "Generate What-If Scenario"), ("wait", 6), ("shot", "scene1"), ("scroll",), ("shot", "choices")]),
     ("feed_post", [("tab", "Community"), ("tap", "Feed"), ("wait", 2), ("shot", "feed"), ("tap_desc_plus",), ("wait", 2), ("shot", "composer"),
                    ("type", 0, "Rewatching Interstellar tonight"), ("hide",), ("tap_p", "Post"), ("wait", 3), ("shot", "after_post")]),
     ("post_detail", [("tab", "Community"), ("tap", "Feed"), ("wait", 2), ("tap_p", "Spirited Away tonight"), ("wait", 3), ("shot", "detail"), ("scroll",), ("shot", "comments")]),
     ("ai_character", [("tab", "Community"), ("tap", "AI Characters"), ("tap", "Dom Cobb"), ("wait", 3), ("shot", "chat"), ("type", 0, "hello who are you"), ("tap_send",), ("wait", 4), ("hide",), ("shot", "reply")]),
     ("memes", [("tab", "Community"), ("tap", "Memes"), ("tap_desc_plus",), ("wait", 3), ("shot", "create")]),
-    ("recaps", [("tab", "Community"), ("tap", "Series Recaps"), ("type", 0, "Breaking Bad", True), ("wait", 4), ("hide",), ("shot", "results")]),
-    ("reviews", [("tab", "Community"), ("tap", "Movie Reviews"), ("type", 0, "Dune", True), ("wait", 4), ("hide",), ("shot", "results")]),
+    ("recaps", [("tab", "Community"), ("tap", "Series Recaps"), ("type", 0, "Breaking Bad"), ("wait", 3), ("tap_p", "Breaking Bad"), ("wait", 4), ("hide",), ("shot", "results")]),
+    ("reviews", [("tab", "Community"), ("tap", "Movie Reviews"), ("type", 0, "Dune"), ("wait", 3), ("tap", "Dune: Part Two"), ("wait", 5), ("hide",), ("shot", "results")]),
     ("news", [("tab", "Community"), ("tap", "News"), ("tap", "Read More"), ("wait", 3), ("shot", "article")]),
-    ("emoji_game", [("tab", "Games"), ("tap", "Emoji Movie"), ("tap", "Start Game"), ("wait", 5), ("shot", "q1"), ("type", 0, "Inception"), ("hide",), ("tap_p", "Submit"), ("wait", 3), ("shot", "answered")]),
+    ("emoji_game", [("tab", "Games"), ("tap", "Emoji Movie"), ("tap", "10"), ("tap", "Start Game"), ("wait", 6), ("shot", "q1"), ("type", 0, "Inception"), ("hide",), ("tap_p", "Submit"), ("wait", 3), ("shot", "answered"), ("type", 0, "Spirited Away"), ("hide",), ("tap_p", "Submit"), ("wait", 3), ("shot", "answered2")]),
     ("solo_quiz", [("tab", "Games"), ("tap", "Mini Games"), ("tap", "Solo Quiz"), ("wait", 3), ("shot", "setup"), ("tap_p", "Start"), ("wait", 5), ("shot", "question")]),
     ("unscramble", [("tab", "Games"), ("tap", "Mini Games"), ("tap", "Unscramble Title"), ("wait", 3), ("tap_p", "Start"), ("wait", 5), ("shot", "question")]),
     ("replay_scene", [("tab", "Games"), ("tap", "Mini Games"), ("tap", "Replay Scene"), ("wait", 3), ("tap_p", "Start"), ("wait", 5), ("shot", "question")]),
-    ("online_match", [("tab", "Games"), ("tap", "Multiplayer"), ("tap", "Online"), ("wait", 3), ("shot", "online"), ("tap_p", "Find"), ("wait", 6), ("shot", "match")]),
-    ("visual_quiz", [("tab", "Games"), ("tap", "Visual Quiz"), ("tap", "Start Quiz"), ("wait", 8), ("shot", "question")]),
+    ("online_match", [("tab", "Games"), ("tap", "Multiplayer"), ("tap", "Online"), ("wait", 3), ("tap", "5"), ("tap_p", "Find"), ("wait", 6), ("shot", "match"), ("type", 0, "Inception"), ("hide",), ("tap_p", "Submit Answer"), ("wait", 5), ("shot", "after_answer")]),
+    ("visual_quiz", [("tab", "Games"), ("tap", "Visual Quiz"), ("tap", "5"), ("tap", "Start Quiz"), ("wait", 8), ("shot", "question")]),
     ("profile", [("tab", "Profile"), ("scroll",), ("shot", "more"), ("scroll",), ("shot", "more2")]),
 ]
 
@@ -220,8 +220,10 @@ def run_flow(name, steps):
                 if op == "tap_desc_plus":
                     cand = [n for n in ns if n["cx"] > 800 and H * 0.6 < n["cy"] < H * 0.9 and n["w"] < 300]
                 else:
-                    cand = [n for n in ns if n["cx"] > 850 and n["w"] < 250]
-                    cand.sort(key=lambda n: -n["cy"])
+                    fields = [n for n in nodes(dump()) if "EditText" in n["cls"]]
+                    fy = fields[0]["cy"] if fields else H
+                    cand = [n for n in ns if n["cx"] > 800 and n["w"] < 300 and abs(n["cy"] - fy) < 120]
+                    cand.sort(key=lambda n: -n["cx"])
                 if cand:
                     tap(cand[-1]["cx"] if op == "tap_desc_plus" else cand[0]["cx"], cand[-1]["cy"] if op == "tap_desc_plus" else cand[0]["cy"], 3)
                 else:

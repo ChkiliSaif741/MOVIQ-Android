@@ -64,6 +64,7 @@ class FakeBackend(seedJson: String, private val now: () -> Long = { System.curre
     private val visionHistory = mutableListOf<JsonObject>()
     private val validatedFaces = mutableListOf<JsonObject>()
     private val savedRumors = mutableListOf<JsonObject>()
+    private val followedActors = mutableListOf<JsonObject>()
 
     private val posts = mutableListOf<JsonObject>()
     private val likedPosts = mutableSetOf<String>()
@@ -157,6 +158,9 @@ class FakeBackend(seedJson: String, private val now: () -> Long = { System.curre
         )
         watchlists += fav
         listOf("157336", "27205", "155").forEach { addToWatchlist(fav, it, "2026-08-20T12:00:00.000Z") }
+
+        // followed actors
+        listOf("Timothée Chalamet", "Zendaya", "Cillian Murphy").forEach { followedActors += actorDetails(it) }
 
         // quick suggestion history
         listOf("27205" to 94, "603" to 91, "496243" to 89, "129" to 87).forEachIndexed { i, (id, p) ->
@@ -385,6 +389,20 @@ class FakeBackend(seedJson: String, private val now: () -> Long = { System.curre
             val name = people().map { it.first }.firstOrNull { personId(it) == id } ?: r.g(0)
             actorDetails(name)
         }
+        get("$base/followed-actors") { followedActors }
+        post("$base/followed-actors/sync") { r ->
+            r.body.arr("actors").forEach { a ->
+                val j = a.asJsonObject
+                if (followedActors.none { it.int("id") == j.int("id") }) followedActors += j
+            }
+            followedActors
+        }
+        post("$base/followed-actors") { r ->
+            val id = r.body.int("id")
+            if (followedActors.none { it.int("id") == id }) followedActors += (r.body.str("name")?.let { actorDetails(it) } ?: r.body)
+            o("success" to true, "message" to "Actor followed")
+        }
+        delete("$base/followed-actors/([^/]+)") { r -> followedActors.removeAll { it.int("id").toString() == r.g(0) }; o("success" to true, "message" to "Actor unfollowed") }
         post("$base/rumors/save") { r ->
             val rid = r.b("rumorId") ?: r.b("id") ?: r.body.obj("rumor").str("id") ?: ""
             val rumor = rumors().firstOrNull { it.str("id") == rid } ?: (if (r.body.has("rumor")) r.body.obj("rumor") else r.body)

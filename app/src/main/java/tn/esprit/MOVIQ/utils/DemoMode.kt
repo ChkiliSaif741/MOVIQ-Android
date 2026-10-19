@@ -61,7 +61,8 @@ object DemoMode {
     @Synchronized
     private fun serve(method: String, path: String, query: Map<String, String>, body: String): FakeBackend.Res {
         val res = backendOrThrow().handle(method, path, query, body)
-        android.util.Log.i("MOVIQ_DEMO", "$method $path ${if (query.isEmpty()) "" else query.toString()} -> ${res.status} (${res.body.length}b)")
+        val shown = query.filterKeys { it != "api_key" }
+        android.util.Log.i("MOVIQ_DEMO", "$method $path ${if (shown.isEmpty()) "" else shown.toString()} -> ${res.status} (${res.body.length}b)")
         return res
     }
 

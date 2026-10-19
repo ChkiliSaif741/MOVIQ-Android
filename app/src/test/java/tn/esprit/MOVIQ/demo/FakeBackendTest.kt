@@ -103,6 +103,10 @@ GET /api/recommendations/actor/rumors
 GET /api/recommendations/actor/search/x1
 GET /api/recommendations/actor/x1
 GET /api/recommendations/details/x1
+GET /api/recommendations/followed-actors
+POST /api/recommendations/followed-actors
+POST /api/recommendations/followed-actors/sync
+DELETE /api/recommendations/followed-actors/x1
 GET /api/recommendations/movies/by-actor
 GET /api/recommendations/movies/by-country
 GET /api/recommendations/movies/trending
@@ -317,6 +321,16 @@ fun backendBehavesLikeTheApi() {
     check(be.handle("GET", "/api/recommendations/rumors/$rid/saved", emptyMap(), "").body.contains("true"), "rumor saved flag")
     call("DELETE", "/api/recommendations/rumors/$rid", null)
     check((call("GET", "/api/recommendations/rumors/saved", t<List<ActorRumor>>()) as List<*>?)?.isEmpty() == true, "rumor unsave")
+
+    // followed actors
+    val fa = call("GET", "/api/recommendations/followed-actors", t<List<ActorDetails>>()) as List<*>?
+    check(fa?.size == 3, "3 followed actors seeded")
+    val keanu = call("GET", "/api/recommendations/actor/search/Keanu", ActorDetails::class.java) as ActorDetails?
+    call("POST", "/api/recommendations/followed-actors", null, gson.toJson(keanu))
+    check((call("GET", "/api/recommendations/followed-actors", t<List<ActorDetails>>()) as List<*>?)?.size == 4, "follow actor")
+    call("DELETE", "/api/recommendations/followed-actors/${keanu?.id}", null)
+    call("POST", "/api/recommendations/followed-actors/sync", t<List<ActorDetails>>(), """{"actors":[]}""")
+    check((call("GET", "/api/recommendations/followed-actors", t<List<ActorDetails>>()) as List<*>?)?.size == 3, "unfollow actor")
 
     // watchlist
     val wls = call("GET", "/api/recommendations/watchlist", t<List<Watchlist>>()) as List<*>?
