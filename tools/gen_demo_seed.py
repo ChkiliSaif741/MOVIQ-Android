@@ -226,16 +226,16 @@ SHOWS = [
 ]
 
 ME = {"_id": "demo-user-1", "email": "saif.chekili@moviq.app", "username": "Saif", "dateOfBirth": "2001-05-14",
-      "gender": "male", "bio": "Cinephile. Sci-fi and slow burns.", "avatar": None, "country": "Tunisia",
+      "gender": "boy", "bio": "Cinephile. Sci-fi and slow burns.", "avatar": None, "country": "Tunisia",
       "preferredLanguages": ["English", "French", "Arabic"], "favoriteGenres": ["Science Fiction", "Thriller", "Drama"],
       "watchFrequency": "Weekly", "hasCompletedSetup": True}
 
 USERS = [
-    {"_id": "u1", "email": "cinephilex@moviq.app", "username": "CinephileX", "avatar": None, "hasCompletedSetup": True},
-    {"_id": "u2", "email": "noirnina@moviq.app", "username": "NoirNina", "avatar": None, "hasCompletedSetup": True},
-    {"_id": "u3", "email": "reelrami@moviq.app", "username": "ReelRami", "avatar": None, "hasCompletedSetup": True},
-    {"_id": "u4", "email": "popcornpete@moviq.app", "username": "PopcornPete", "avatar": None, "hasCompletedSetup": True},
-    {"_id": "u5", "email": "lina.frames@moviq.app", "username": "LinaFrames", "avatar": None, "hasCompletedSetup": True},
+    {"_id": "u1", "gender": "boy", "email": "cinephilex@moviq.app", "username": "CinephileX", "avatar": None, "hasCompletedSetup": True},
+    {"_id": "u2", "gender": "girl", "email": "noirnina@moviq.app", "username": "NoirNina", "avatar": None, "hasCompletedSetup": True},
+    {"_id": "u3", "gender": "boy", "email": "reelrami@moviq.app", "username": "ReelRami", "avatar": None, "hasCompletedSetup": True},
+    {"_id": "u4", "gender": "boy", "email": "popcornpete@moviq.app", "username": "PopcornPete", "avatar": None, "hasCompletedSetup": True},
+    {"_id": "u5", "gender": "girl", "email": "lina.frames@moviq.app", "username": "LinaFrames", "avatar": None, "hasCompletedSetup": True},
 ]
 
 POSTS = [

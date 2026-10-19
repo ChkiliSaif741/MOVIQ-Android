@@ -210,7 +210,7 @@ class FakeBackend(seedJson: String, private val now: () -> Long = { System.curre
         }
 
         // game history (makes the profile, leaderboard and stats look lived-in)
-        listOf("emoji" to 640, "solo" to 880, "visual" to 520, "emoji" to 710, "unscramble" to 450).forEachIndexed { i, (mode, s) ->
+        listOf("emoji-movie" to 640, "solo-quiz" to 880, "visual-quiz" to 520, "emoji-movie" to 710, "unscramble-title" to 450, "replay-scene" to 380).forEachIndexed { i, (mode, s) ->
             scores += o("id" to "s$i", "userId" to myId, "username" to "Saif", "gameMode" to mode, "totalScore" to s, "createdAt" to "2026-10-0${i + 1}T18:00:00.000Z")
         }
         listOf("27205", "157336", "129", "862").forEachIndexed { i, id -> ownedCards += o("cardId" to "card-$id", "acquiredAt" to "2026-09-2${i}T10:00:00.000Z", "isNew" to (i == 3)) }
