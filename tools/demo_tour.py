@@ -21,6 +21,7 @@ def adb(*a, check=False):
 
 def shot(name):
     global shot_n
+    dismiss_anr()
     shot_n += 1
     safe = re.sub(r"[^A-Za-z0-9_-]+", "_", name)[:50]
     path = f"{OUT}/{shot_n:03d}_{safe}.png"
@@ -72,12 +73,28 @@ def label_of(root, node):
     return f"at_{node['cx']}_{node['cy']}"
 
 
+def dismiss_anr():
+    """The CI emulator is slow; close 'isn't responding' system dialogs by choosing Wait."""
+    for _ in range(3):
+        root = dump()
+        ns = nodes(root)
+        if not any("isn't responding" in n["label"] or "keeps stopping" in n["label"] for n in ns):
+            return
+        for n in ns:
+            if n["label"] in ("Wait", "Close app" if any("keeps stopping" in m["label"] for m in ns) else "Wait"):
+                adb("shell", "input", "tap", str(n["cx"]), str(n["cy"]))
+                time.sleep(2)
+                break
+
+
 def tap(x, y, wait=3.0):
+    dismiss_anr()
     adb("shell", "input", "tap", str(x), str(y))
     time.sleep(wait)
 
 
 def tap_text(text, wait=3.0):
+    dismiss_anr()
     for n in nodes(dump()):
         if n["label"] == text:
             tap(n["cx"], n["cy"], wait)
@@ -104,6 +121,8 @@ def ensure_tab(tab):
 
 def main():
     H = screen_h()
+    time.sleep(60)  # let the freshly booted system settle before driving the app
+    dismiss_anr()
     adb("logcat", "-c")
     adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
     time.sleep(14)
