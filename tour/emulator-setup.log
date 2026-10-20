@@ -1,0 +1,81 @@
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ BIN=/usr/local/lib/android/sdk/cmdline-tools/latest/bin
++ IMG='system-images;android-30;default;x86_64'
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ mkdir -p /home/runner/.android/avd
++ env
++ grep -i android
+GITHUB_WORKSPACE=/home/runner/work/MOVIQ-Android/MOVIQ-Android
+ANDROID_NDK=/usr/local/lib/android/sdk/ndk/27.3.13750724
+PWD=/home/runner/work/MOVIQ-Android/MOVIQ-Android
+ANDROID_NDK_LATEST_HOME=/usr/local/lib/android/sdk/ndk/30.0.16248370
+GITHUB_WORKFLOW_REF=ChkiliSaif741/MOVIQ-Android/.github/workflows/demo-apk.yml@refs/heads/demo-mode
+ANDROID_NDK_HOME=/usr/local/lib/android/sdk/ndk/27.3.13750724
+ANDROID_AVD_HOME=/home/runner/.android/avd
+ANDROID_HOME=/usr/local/lib/android/sdk
+ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
+GITHUB_REPOSITORY=ChkiliSaif741/MOVIQ-Android
+ANDROID_NDK_ROOT=/usr/local/lib/android/sdk/ndk/27.3.13750724
+RUNNER_WORKSPACE=/home/runner/work/MOVIQ-Android
++ ls -l /dev/kvm
+crw-rw-rw- 1 root kvm 10, 232 Oct 20 09:23 /dev/kvm
++ sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk/ndk /usr/local/share/boost /usr/local/lib/node_modules
++ df -h / /home/runner
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        72G   41G   31G  58% /
+/dev/root        72G   41G   31G  58% /
++ yes
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses
+yes: standard output: Broken pipe
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager 'system-images;android-30;default;x86_64' emulator platform-tools
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd -n demo -k 'system-images;android-30;default;x86_64' -d pixel_6 --force -p /home/runner/.android/avd/demo.avd
+Loading local repository...                                                     [=========                              ] 25% Loading local repository...       [=========                              ] 25% Fetch remote repository...        [=======================================] 100% Fetch remote repository...       
+Auto-selecting single ABI x86_64
++ ls -la /home/runner/.android/avd
+total 16
+drwxr-xr-x 3 runner runner 4096 Oct 20 09:24 .
+drwxr-xr-x 3 runner runner 4096 Oct 20 09:23 ..
+drwxr-xr-x 2 runner runner 4096 Oct 20 09:24 demo.avd
+-rw-r--r-- 1 runner runner   81 Oct 20 09:24 demo.ini
++ printf 'disk.dataPartition.size=2048M\nhw.ramSize=2048\nhw.keyboard=yes\n'
++ /usr/local/lib/android/sdk/emulator/emulator -list-avds
+demo
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Python/3.12.15/x64/bin:/opt/hostedtoolcache/Python/3.12.15/x64:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Python/3.12.15/x64/bin:/opt/hostedtoolcache/Python/3.12.15/x64:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ sleep 20
++ nohup emulator -avd demo -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none -no-metrics -partition-size 2048
++ timeout 300 adb wait-for-device
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+++ seq 1 180
++ for i in $(seq 1 180)
+++ adb shell getprop sys.boot_completed
+++ tr -d '\r'
++ '[' '' = 1 ']'
++ sleep 5
++ for i in $(seq 1 180)
+++ adb shell getprop sys.boot_completed
+++ tr -d '\r'
++ '[' '' = 1 ']'
++ sleep 5
++ for i in $(seq 1 180)
+++ adb shell getprop sys.boot_completed
+++ tr -d '\r'
++ '[' '' = 1 ']'
++ sleep 5
++ for i in $(seq 1 180)
+++ tr -d '\r'
+++ adb shell getprop sys.boot_completed
++ '[' 1 = 1 ']'
++ adb shell pm path android
++ break
++ sleep 30
++ adb shell getprop sys.boot_completed
+1
++ adb shell settings put global window_animation_scale 0
++ adb shell settings put global transition_animation_scale 0
++ adb shell settings put global animator_duration_scale 0
++ adb shell input keyevent 82

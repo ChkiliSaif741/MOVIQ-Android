@@ -1,0 +1,244 @@
+Downloading https://services.gradle.org/distributions/gradle-8.13-bin.zip
+.............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%.............90%.............100%
+
+Welcome to Gradle 8.13!
+
+Here are the highlights of this release:
+ - Daemon JVM auto-provisioning
+ - Enhancements for Scala plugin and JUnit testing
+ - Improvements for build authors and plugin developers
+
+For more details see https://docs.gradle.org/8.13/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.13/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :app
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/build.gradle.kts:41:9: 'jvmTarget: String' is deprecated. Please migrate to the compilerOptions DSL. More details are here: https://kotl.in/u1r8ln
+
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:dataBindingMergeDependencyArtifactsDebug
+> Task :app:generateDebugResValues
+> Task :app:generateDebugResources
+> Task :app:processDebugNavigationResources
+> Task :app:generateDebugBuildConfig
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:packageDebugResources
+> Task :app:parseDebugLocalResources
+> Task :app:compileDebugNavigationResources
+> Task :app:dataBindingGenBaseClassesDebug
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:javaPreCompileDebug
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:compressDebugAssets
+> Task :app:processDebugResources
+> Task :app:checkDebugDuplicateClasses
+> Task :app:desugarDebugFileDependencies
+> Task :app:kspDebugKotlin
+> Task :app:mergeExtDexDebug
+> Task :app:mergeLibDexDebug
+> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeDebugNativeLibs
+
+> Task :app:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so. Run with --info option to learn more.
+
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/com/example/moviq/ui/stats/StatsFragment.kt:105:33 'fun setOnCheckedChangeListener(p0: ChipGroup.OnCheckedChangeListener?): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Components/GamificationComponents.kt:547:37 'val outlinedButtonBorder: BorderStroke' is deprecated. Please use the version that takes an `enabled` param to get the `BorderStroke` with the correct opacity.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/ModelViews/Recommendation/RecommendationViewModel.kt:268:21 Condition is always 'true'.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/ModelViews/Roulette/RouletteViewModel.kt:209:25 Condition is always 'false'.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/ModelViews/Roulette/RouletteViewModel.kt:402:29 Condition is always 'true'.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/ModelViews/Roulette/RouletteViewModel.kt:447:25 Condition is always 'false'.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/ModelViews/WhatIfViewModel.kt:252:26 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/ViewModel/CineEarViewModel.kt:30:29 'constructor(): MediaRecorder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Background.kt:23:26 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/CineEar/CineEarScreen.kt:180:39 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/CineTalk/CineTalkScreen.kt:89:44 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/CineTalk/CineTalkScreen.kt:274:44 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/CineTalk/CineTalkScreen.kt:426:62 'val Icons.Filled.VolumeUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.VolumeUp.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/CineTalk/CineTalkScreen.kt:426:90 'val Icons.Filled.VolumeOff: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.VolumeOff.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/CineTalk/CineTalkScreen.kt:457:47 'val Icons.Filled.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Send.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/CineTalk/CineTalkScreen.kt:546:39 'val Icons.Filled.VolumeUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.VolumeUp.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/AiCharacterChatView.kt:109:60 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/AiCharacterHubView.kt:52:56 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/AiCreateCharacterView.kt:52:56 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/AiCreateCharacterView.kt:316:37 'fun Divider(modifier: Modifier = ..., thickness: Dp = ..., color: Color = ...): Unit' is deprecated. Renamed to HorizontalDivider.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/AiCreateCharacterView.kt:493:41 'fun Divider(modifier: Modifier = ..., thickness: Dp = ..., color: Color = ...): Unit' is deprecated. Renamed to HorizontalDivider.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/CommunityFeedView.kt:223:48 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/CommunityHubView.kt:119:41 'val Icons.Filled.Message: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Message.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/CommunityNewsView.kt:72:56 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/CommunityNewsView.kt:453:56 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/CommunityNewsView.kt:634:56 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/Components/HashtagsView.kt:31:5 'fun FlowRow(modifier: Modifier = ..., mainAxisSize: SizeMode = ..., mainAxisAlignment: MainAxisAlignment = ..., mainAxisSpacing: Dp = ..., crossAxisAlignment: FlowCrossAxisAlignment = ..., crossAxisSpacing: Dp = ..., lastLineMainAxisAlignment: MainAxisAlignment = ..., content: ComposableFunction0<Unit>): Unit' is deprecated. accompanist/FlowRow is deprecated.
+For more migration information, please visit https://google.github.io/accompanist/flowlayout/.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/Components/YouTubeVideoCard.kt:38:26 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/CreatePostView.kt:101:13 'fun Divider(modifier: Modifier = ..., thickness: Dp = ..., color: Color = ...): Unit' is deprecated. Renamed to HorizontalDivider.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/MemesScreen.kt:155:13 'fun TabRow(selectedTabIndex: Int, modifier: Modifier = ..., containerColor: Color = ..., contentColor: Color = ..., indicator: ComposableFunction1<List<TabPosition>, Unit> = ..., divider: ComposableFunction0<Unit> = ..., tabs: ComposableFunction0<Unit>): Unit' is deprecated. Replaced with PrimaryTabRow and SecondaryTabRow.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/MemesScreen.kt:163:30 'fun Modifier.tabIndicatorOffset(currentTabPosition: TabPosition): Modifier' is deprecated. Solely for use alongside deprecated TabRowDefaults.Indicator method. For recommended PrimaryIndicator and SecondaryIndicator methods, please use TabIndicatorScope.tabIndicatorOffset method.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/PostDetailView.kt:86:57 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/PostDetailView.kt:1179:49 'val Icons.Filled.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Send.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/QuoteDetectorView.kt:78:35 'constructor(): MediaRecorder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/QuoteDetectorView.kt:154:56 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/QuoteDetectorView.kt:447:23 'fun EnterTransition.with(exit: ExitTransition): ContentTransform' is deprecated. Infix fun EnterTransition.with(ExitTransition) has been renamed to togetherWith.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/QuoteDetectorView.kt:481:61 'fun EnterTransition.with(exit: ExitTransition): ContentTransform' is deprecated. Infix fun EnterTransition.with(ExitTransition) has been renamed to togetherWith.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/SeriesRecapScreen.kt:74:56 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/SeriesRecapScreen.kt:323:22 'fun Modifier.menuAnchor(): Modifier' is deprecated. Use overload that takes ExposedDropdownMenuAnchorType and enabled parameters.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/WhatIfScreen.kt:122:17 'fun TabRow(selectedTabIndex: Int, modifier: Modifier = ..., containerColor: Color = ..., contentColor: Color = ..., indicator: ComposableFunction1<List<TabPosition>, Unit> = ..., divider: ComposableFunction0<Unit> = ..., tabs: ComposableFunction0<Unit>): Unit' is deprecated. Replaced with PrimaryTabRow and SecondaryTabRow.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/WhatIfScreen.kt:128:40 'fun Indicator(modifier: Modifier = ..., height: Dp = ..., color: Color = ...): Unit' is deprecated. Use SecondaryIndicator instead.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/WhatIfScreen.kt:129:38 'fun Modifier.tabIndicatorOffset(currentTabPosition: TabPosition): Modifier' is deprecated. Solely for use alongside deprecated TabRowDefaults.Indicator method. For recommended PrimaryIndicator and SecondaryIndicator methods, please use TabIndicatorScope.tabIndicatorOffset method.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/WhatIfScreen.kt:557:36 'val Icons.Filled.MenuBook: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.MenuBook.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/WhatIfScreen.kt:717:43 'val Icons.Filled.VolumeUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.VolumeUp.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Community/WhatIfScreen.kt:904:39 'val Icons.Filled.TrendingUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.TrendingUp.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/DiscoverScreen.kt:228:38 'val Icons.Filled.PlaylistPlay: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistPlay.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/EditProfileScreen.kt:131:53 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Events/EventDetailScreen.kt:234:32 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Events/EventLeaderboardScreen.kt:48:44 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Events/EventsListScreen.kt:100:57 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/ForgotPasswordScreen.kt:89:45 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Globe/GlobeScreen.kt:66:65 'static field VIBRATOR_SERVICE: String' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/GoogleAuthWebView.kt:48:43 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/GoogleAuthWebView.kt:143:83 Java type mismatch: inferred type is 'Nothing?', but 'String' was expected.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/ImprovedOnboardingScreen.kt:221:44 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/ImprovedOnboardingScreen.kt:481:75 'val outlinedButtonBorder: BorderStroke' is deprecated. Please use the version that takes an `enabled` param to get the `BorderStroke` with the correct opacity.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/ImprovedOnboardingScreen.kt:773:73 'val outlinedButtonBorder: BorderStroke' is deprecated. Please use the version that takes an `enabled` param to get the `BorderStroke` with the correct opacity.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/ImprovedOnboardingScreen.kt:979:37 'val outlinedButtonBorder: BorderStroke' is deprecated. Please use the version that takes an `enabled` param to get the `BorderStroke` with the correct opacity.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/ImprovedOnboardingScreen.kt:1033:33 'val Icons.Filled.Help: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Help.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/ImprovedOnboardingScreen.kt:1048:49 'val outlinedButtonBorder: BorderStroke' is deprecated. Please use the version that takes an `enabled` param to get the `BorderStroke` with the correct opacity.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/IntroOnboardingScreen.kt:32:8 'annotation class ExperimentalPagerApi : Annotation' is deprecated. accompanist/pager is deprecated.
+The androidx.compose equivalent of Pager is androidx.compose.foundation.pager.Pager.
+For more migration information, please visit https://google.github.io/accompanist/pager/#migration.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/IntroOnboardingScreen.kt:37:22 'fun rememberPagerState(initialPage: Int = ...): PagerState' is deprecated. accompanist/pager is deprecated.
+The androidx.compose equivalent of rememberPagerState is androidx.compose.foundation.pager.rememberPagerState().
+For more migration information, please visit https://google.github.io/accompanist/pager/#migration.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/IntroOnboardingScreen.kt:52:28 'suspend fun animateScrollToPage(page: Int, pageOffset: Float = ..., animationSpec: AnimationSpec<Float> = ..., initialVelocity: Float = ..., skipPages: Boolean = ...): Unit' is deprecated. Replaced with animateScrollToPage(page, pageOffset).
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/IntroOnboardingScreen.kt:88:13 'fun HorizontalPager(count: Int, modifier: Modifier = ..., state: PagerState = ..., reverseLayout: Boolean = ..., itemSpacing: Dp = ..., contentPadding: PaddingValues = ..., verticalAlignment: Alignment.Vertical = ..., flingBehavior: FlingBehavior = ..., key: ((Int) -> Any)? = ..., userScrollEnabled: Boolean = ..., content: ComposableFunction2<PagerScope, Int, Unit>): Unit' is deprecated. accompanist/pager is deprecated.
+The androidx.compose equivalent of HorizontalPager is androidx.compose.foundation.pager.HorizontalPager
+For more migration information, please visit https://google.github.io/accompanist/pager/#migration.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/IntroOnboardingScreen.kt:109:13 'fun HorizontalPagerIndicator(pagerState: PagerState, modifier: Modifier = ..., pageCount: Int = ..., pageIndexMapping: (Int) -> Int = ..., activeColor: Color = ..., inactiveColor: Color = ..., indicatorWidth: Dp = ..., indicatorHeight: Dp = ..., spacing: Dp = ..., indicatorShape: Shape = ...): Unit' is deprecated. HorizontalPagerIndicator for accompanist Pagers are deprecated, please use the version that takes 
+   androidx.compose.foundation.pager.PagerState instead
+For more migration information, please visit https://google.github.io/accompanist/pager/#migration.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/IntroOnboardingScreen.kt:283:33 'val Icons.Filled.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Chat.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/OnboardingScreen.kt:365:53 'val Icons.Filled.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForward.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/ProfileScreen.kt:405:61 'val Icons.Filled.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForward.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/ActorDetailScreen.kt:438:38 'val Icons.Filled.TrendingUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.TrendingUp.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/ActorDetailScreen.kt:1026:49 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/ActorDetailScreen.kt:1151:49 'val Icons.Filled.TrendingUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.TrendingUp.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/ActorRumorDetailScreen.kt:235:53 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/ActorRumorDetailScreen.kt:411:65 'val Icons.Filled.Article: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Article.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/ActorRumorsScreen.kt:104:53 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/AdvancedSearchScreen.kt:93:38 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/AdvancedSearchScreen.kt:213:29 'fun Divider(modifier: Modifier = ..., thickness: Dp = ..., color: Color = ...): Unit' is deprecated. Renamed to HorizontalDivider.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/AdvancedSearchScreen.kt:609:45 'fun Divider(modifier: Modifier = ..., thickness: Dp = ..., color: Color = ...): Unit' is deprecated. Renamed to HorizontalDivider.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/AdvancedSearchScreen.kt:752:45 'fun Divider(modifier: Modifier = ..., thickness: Dp = ..., color: Color = ...): Unit' is deprecated. Renamed to HorizontalDivider.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/AdvancedSearchScreen.kt:1025:42 'val Icons.Filled.Sort: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Sort.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/AdvancedSearchScreen.kt:1103:49 'val outlinedButtonBorder: BorderStroke' is deprecated. Please use the version that takes an `enabled` param to get the `BorderStroke` with the correct opacity.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/AdvancedSearchScreen.kt:1191:53 'val Icons.Filled.Help: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Help.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/ChatbotScreen.kt:148:45 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/ChatbotScreen.kt:365:68 'val Icons.Filled.VolumeUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.VolumeUp.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/ChatbotScreen.kt:365:96 'val Icons.Filled.VolumeOff: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.VolumeOff.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/ChatbotScreen.kt:380:49 'val Icons.Filled.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Send.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/CinematicUniverseScreen.kt:1158:40 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/FollowedActorsAndRumorsScreen.kt:323:49 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/FollowedActorsAndRumorsScreen.kt:1045:61 'val Icons.Filled.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForward.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/FollowedActorsAndRumorsScreen.kt:1578:53 'val Icons.Filled.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForward.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/FollowedActorsScreen.kt:61:53 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/FollowedActorsScreen.kt:129:57 'val Icons.Filled.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForward.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/MovieDetailScreen.kt:534:45 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/MovieDetailScreen.kt:702:45 'val Icons.Filled.PlaylistAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistAdd.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/MovieDetailScreen.kt:1623:26 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/RecommendationHomeScreen.kt:596:38 'val Icons.Filled.PlaylistPlay: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistPlay.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/RecommendationHomeScreen.kt:787:49 'val Icons.Filled.TrendingUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.TrendingUp.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/RecommendationHomeScreen.kt:814:49 'val Icons.Filled.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForward.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/RecommendationHomeScreen.kt:881:49 'val Icons.Filled.TrendingUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.TrendingUp.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/RecommendationHomeScreen.kt:908:49 'val Icons.Filled.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForward.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/RottenTomatoesView.kt:322:53 'val Icons.Filled.OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.OpenInNew.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/RottenTomatoesView.kt:379:13 'fun CircularProgressIndicator(progress: Float, modifier: Modifier = ..., color: Color = ..., strokeWidth: Dp = ..., trackColor: Color = ..., strokeCap: StrokeCap = ...): Unit' is deprecated. Use the overload that takes `progress` as a lambda.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/RottenTomatoesView.kt:509:49 'val Icons.Filled.Article: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Article.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/SavedRumorsScreen.kt:101:53 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/StatsScreen.kt:231:45 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/SuggestionScreen.kt:219:45 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/VisionScreen.kt:281:49 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/WatchlistScreen.kt:66:48 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Recommendation/WatchlistScreen.kt:136:41 'val Icons.Filled.PlaylistAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistAdd.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/ResetPasswordScreen.kt:99:45 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Roulette/MovieRouletteScreen.kt:173:65 'static field VIBRATOR_SERVICE: String' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Roulette/PopCornSurpriseBox.kt:1040:13 'fun Divider(modifier: Modifier = ..., thickness: Dp = ..., color: Color = ...): Unit' is deprecated. Renamed to HorizontalDivider.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Roulette/PreferenceProfileScreen.kt:85:39 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Roulette/RouletteEntryScreen.kt:139:42 'val Icons.Filled.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForward.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Roulette/RouletteEntryScreen.kt:146:42 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Roulette/RouletteEntryScreen.kt:184:49 'val Icons.Filled.TrendingUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.TrendingUp.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Roulette/RouletteSessionSummaryScreen.kt:261:41 'val outlinedButtonBorder: BorderStroke' is deprecated. Please use the version that takes an `enabled` param to get the `BorderStroke` with the correct opacity.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Roulette/RouletteSessionSummaryScreen.kt:507:13 'fun Divider(modifier: Modifier = ..., thickness: Dp = ..., color: Color = ...): Unit' is deprecated. Renamed to HorizontalDivider.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/Roulette/RouletteSessionSummaryScreen.kt:573:33 'val outlinedButtonBorder: BorderStroke' is deprecated. Please use the version that takes an `enabled` param to get the `BorderStroke` with the correct opacity.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/SignUpScreen.kt:153:49 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/VerifyCodeScreen.kt:89:45 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/games/EmojiMovieGameplayScreen.kt:59:61 'static field VIBRATOR_SERVICE: String' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/games/EmojiMovieGameplayScreen.kt:63:26 'fun vibrate(p0: Long): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/games/EmojiMovieGameplayScreen.kt:657:37 'val outlinedButtonBorder: BorderStroke' is deprecated. Please use the version that takes an `enabled` param to get the `BorderStroke` with the correct opacity.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/games/NineGuessGameScreen.kt:93:49 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/games/NineGuessGameScreen.kt:176:17 'fun LinearProgressIndicator(progress: Float, modifier: Modifier = ..., color: Color = ..., trackColor: Color = ..., strokeCap: StrokeCap = ...): Unit' is deprecated. Use the overload that takes `progress` as a lambda.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/games/ReplaySceneScreen.kt:314:49 'val outlinedButtonBorder: BorderStroke' is deprecated. Please use the version that takes an `enabled` param to get the `BorderStroke` with the correct opacity.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/games/SoloQuizScreen.kt:136:77 'static field VIBRATOR_SERVICE: String' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/games/SoloQuizScreen.kt:140:26 'fun vibrate(p0: Long): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/games/SoloQuizScreen.kt:293:101 'static field VIBRATOR_SERVICE: String' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/games/SoloQuizScreen.kt:297:50 'fun vibrate(p0: Long): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/games/SoloQuizScreen.kt:385:49 'val outlinedButtonBorder: BorderStroke' is deprecated. Please use the version that takes an `enabled` param to get the `BorderStroke` with the correct opacity.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/games/UnscrambleTitleScreen.kt:322:5 'fun FlowRow(modifier: Modifier = ..., mainAxisSize: SizeMode = ..., mainAxisAlignment: MainAxisAlignment = ..., mainAxisSpacing: Dp = ..., crossAxisAlignment: FlowCrossAxisAlignment = ..., crossAxisSpacing: Dp = ..., lastLineMainAxisAlignment: MainAxisAlignment = ..., content: ComposableFunction0<Unit>): Unit' is deprecated. accompanist/FlowRow is deprecated.
+For more migration information, please visit https://google.github.io/accompanist/flowlayout/.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/games/UnscrambleTitleScreen.kt:499:49 'val outlinedButtonBorder: BorderStroke' is deprecated. Please use the version that takes an `enabled` param to get the `BorderStroke` with the correct opacity.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/games/VisualQuizScreen.kt:84:65 'static field VIBRATOR_SERVICE: String' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/games/VisualQuizScreen.kt:88:30 'fun vibrate(p0: Long): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/games/VisualQuizScreen.kt:359:49 'val outlinedButtonBorder: BorderStroke' is deprecated. Please use the version that takes an `enabled` param to get the `BorderStroke` with the correct opacity.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/gamification/AchievementsScreen.kt:53:48 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/gamification/AchievementsScreen.kt:69:17 'fun TabRow(selectedTabIndex: Int, modifier: Modifier = ..., containerColor: Color = ..., contentColor: Color = ..., indicator: ComposableFunction1<List<TabPosition>, Unit> = ..., divider: ComposableFunction0<Unit> = ..., tabs: ComposableFunction0<Unit>): Unit' is deprecated. Replaced with PrimaryTabRow and SecondaryTabRow.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/gamification/AchievementsScreen.kt:75:38 'fun Modifier.tabIndicatorOffset(currentTabPosition: TabPosition): Modifier' is deprecated. Solely for use alongside deprecated TabRowDefaults.Indicator method. For recommended PrimaryIndicator and SecondaryIndicator methods, please use TabIndicatorScope.tabIndicatorOffset method.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/gamification/BadgeSelectionScreen.kt:61:48 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/Views/gamification/CollectionScreen.kt:60:48 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/services/AuthService.kt:121:21 Condition is always 'true'.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/services/AuthService.kt:121:54 Condition is always 'true'.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/utils/Nav.kt:160:21 'fun Divider(modifier: Modifier = ..., thickness: Dp = ..., color: Color = ...): Unit' is deprecated. Renamed to HorizontalDivider.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/utils/ViewModelFactory.kt:28:75 Unchecked cast of 'RecommendationViewModel' to 'T (of fun <T : ViewModel> create)'.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/utils/ViewModelFactory.kt:31:38 Unchecked cast of 'VisionViewModel' to 'T (of fun <T : ViewModel> create)'.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/utils/ViewModelFactory.kt:35:74 Unchecked cast of 'WatchlistViewModel' to 'T (of fun <T : ViewModel> create)'.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/utils/ViewModelFactory.kt:39:67 Unchecked cast of 'RouletteViewModel' to 'T (of fun <T : ViewModel> create)'.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/utils/ViewModelFactory.kt:43:97 Unchecked cast of 'CineTalkViewModel' to 'T (of fun <T : ViewModel> create)'.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/utils/ViewModelFactory.kt:46:61 Unchecked cast of 'CineEarViewModel' to 'T (of fun <T : ViewModel> create)'.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/utils/ViewModelFactory.kt:49:75 Unchecked cast of 'AdvancedSearchViewModel' to 'T (of fun <T : ViewModel> create)'.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/utils/ViewModelFactory.kt:53:75 Unchecked cast of 'EventsViewModel' to 'T (of fun <T : ViewModel> create)'.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/utils/VoiceManager.kt:56:37 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/utils/VoiceManager.kt:62:56 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/utils/VoiceManager.kt:82:101 'var language: Locale!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/utils/VoiceManager.kt:97:34 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/utils/VoiceManager.kt:174:35 'var language: Locale!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/utils/VoiceManager.kt:177:37 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/utils/VoiceManager.kt:180:46 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/MOVIQ-Android/MOVIQ-Android/app/src/main/java/tn/esprit/MOVIQ/utils/VoiceManager.kt:207:69 'var language: Locale!' is deprecated. Deprecated in Java.
+
+> Task :app:compileDebugJavaWithJavac
+> Task :app:processDebugJavaRes
+> Task :app:mergeDebugJavaResource
+> Task :app:dexBuilderDebug
+> Task :app:mergeProjectDexDebug
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1792487758733.json
+
+BUILD SUCCESSFUL in 6m 21s
+41 actionable tasks: 41 executed
