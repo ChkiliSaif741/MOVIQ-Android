@@ -33,5 +33,11 @@ adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 adb shell input keyevent 82
-bash tools/run_tour.sh
+if [ "$TOUR_MODE" = "record" ]; then
+  for i in 1 2 3 4 5; do adb install -r apk/app-debug.apk > tour/install.log 2>&1 && break; sleep 20; done
+  adb shell settings put system screen_off_timeout 1800000
+  python tools/replay_recorder.py replay --tabs "$RECORD_TABS" --flows "$RECORD_FLOWS" --minutes "${RECORD_MINUTES:-34}" > tour/record.log 2>&1 || true
+else
+  bash tools/run_tour.sh
+fi
 adb emu kill || true
