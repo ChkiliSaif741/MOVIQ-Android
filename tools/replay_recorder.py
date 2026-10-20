@@ -30,7 +30,7 @@ ap.add_argument("out")
 ap.add_argument("--tabs", default="")
 ap.add_argument("--flows", default="none")
 ap.add_argument("--minutes", type=float, default=35)
-ap.add_argument("--depth", type=int, default=2)
+ap.add_argument("--depth", type=int, default=3)
 args = ap.parse_args()
 OUT = args.out
 os.makedirs(f"{OUT}/screens", exist_ok=True)
@@ -148,6 +148,10 @@ def capture(wait=2.5):
             print("screenshot failed", e)
         title = next((l for l in labels if len(l) > 2 and not l.startswith("#")), "screen")
         screens[sid] = {"id": sid, "title": title[:60], "nav": all(t in labels for t in TABS)}
+        # the app's own back arrow / close button, so the player can map it even on leaf screens
+        bk = next((n for n in ns if n["clickable"] and n["pkg"] == PKG and re.fullmatch(r"(?i)back|retour|close|close sheet|fermer|exit|navigate up", label_of(ns, n) or "")), None)
+        if bk is not None:
+            screens[sid]["backRect"] = rect(bk)
         print(f"  + screen {sid} {title[:40]!r} ({len(screens)} total)")
     return sid, ns
 
