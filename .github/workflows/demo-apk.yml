@@ -11,6 +11,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      APPETIZE_TOKEN: ${{ secrets.APPETIZE_TOKEN }}
     outputs:
       built: ${{ steps.build.outcome }}
     steps:
@@ -40,6 +42,20 @@ jobs:
           { echo "build: ${{ steps.build.outcome }}"; echo "commit: $GITHUB_SHA"; echo; grep -nE "^e: |error:|FAILED|What went wrong|Could not|Unresolved|BUILD " build.log | head -120;
             echo; echo "=== fake backend check: ${{ steps.assets.outcome }} ==="; cat app/build/demo-backend-report.txt 2>/dev/null; } > logs/latest.txt
           cp build.log logs/full.log || true
+      - name: Upload to Appetize (only if the APPETIZE_TOKEN secret is set)
+        if: steps.build.outcome == 'success' && env.APPETIZE_TOKEN != ''
+        continue-on-error: true
+        env:
+          APPETIZE_PUBLIC_KEY: ${{ vars.APPETIZE_PUBLIC_KEY }}
+        run: |
+          mkdir -p logs
+          # same public key = update the existing Appetize app in place (keeps the embed URL)
+          KEY="${APPETIZE_PUBLIC_KEY:-$(cat tools/appetize_public_key 2>/dev/null)}"
+          curl -sS -X POST "https://api.appetize.io/v1/apps${KEY:+/$KEY}" \
+            -H "X-API-KEY: $APPETIZE_TOKEN" \
+            -F "file=@app/build/outputs/apk/debug/app-debug.apk" -F platform=android -F note="MOVIQ demo $GITHUB_SHA" -o appetize-response.json -w "HTTP %{http_code}\n"
+          # keep only non-secret fields in the published logs
+          python3 -c "import json;d=json.load(open('appetize-response.json'));print(json.dumps({k:d.get(k) for k in ('publicKey','appURL','platform','updated','error','message')},indent=1))" | tee logs/appetize.json || cat appetize-response.json | head -c 400
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -51,14 +67,6 @@ jobs:
         with:
           name: moviq-demo-debug.apk
           path: app/build/outputs/apk/debug/app-debug.apk
-      - name: Upload to Appetize (only if APPETIZE_TOKEN secret is set)
-        if: steps.build.outcome == 'success' && env.APPETIZE_TOKEN != ''
-        env:
-          APPETIZE_TOKEN: ${{ secrets.APPETIZE_TOKEN }}
-          APPETIZE_PUBLIC_KEY: ${{ vars.APPETIZE_PUBLIC_KEY }}
-        run: |
-          curl -sS -u "$APPETIZE_TOKEN:" https://api.appetize.io/v1/apps${APPETIZE_PUBLIC_KEY:+/$APPETIZE_PUBLIC_KEY} \
-            -F "file=@app/build/outputs/apk/debug/app-debug.apk" -F platform=android | tee logs/appetize.json
 
   tour:
     needs: build
