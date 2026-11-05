@@ -1,0 +1,12 @@
+build: success
+commit: 87916acec39c2df93286a5a8ffdb6f364f7e107a
+
+243:BUILD SUCCESSFUL in 7m 21s
+
+=== fake backend check: success ===
+checks: 383, problems: 0
+total 37844
+drwxr-xr-x 2 runner runner     4096 Nov  5 11:30 .
+drwxr-xr-x 3 runner runner     4096 Nov  5 11:30 ..
+-rw-r--r-- 1 runner runner 38737605 Nov  5 11:30 app-debug.apk
+-rw-r--r-- 1 runner runner      397 Nov  5 11:30 output-metadata.json

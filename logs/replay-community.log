@@ -1,0 +1,42 @@
+  + screen be30d4cb5221 'Recommendations' (1 total)
+  + screen 479f45fd5588 'MOVIQ' (2 total)
+explore 479f45fd5588 depth=0 candidates=8
+  + screen c441353f4cb7 'Back' (3 total)
+explore c441353f4cb7 depth=1 candidates=8
+  + screen dec8c5da6fb1 'Back' (4 total)
+explore dec8c5da6fb1 depth=2 candidates=6
+  + screen 0245450dbdcb 'Back' (5 total)
+explore 0245450dbdcb depth=3 candidates=6
+  ! lost the way back to 0245450dbdcb
+  + screen 13b7c6acb787 'Back' (6 total)
+explore 13b7c6acb787 depth=3 candidates=6
+  + screen 29743f7e9d7b 'Back' (7 total)
+  + screen 3de264c24bd2 'Back' (8 total)
+  + screen ee4bfda983bf 'Back' (9 total)
+explore ee4bfda983bf depth=2 candidates=6
+  ! lost the way back to ee4bfda983bf
+  + screen 3d28ba933013 'Avatar' (10 total)
+explore 3d28ba933013 depth=2 candidates=6
+  + screen 455b30184b03 'Avatar' (11 total)
+explore 455b30184b03 depth=3 candidates=6
+  + screen 2bceeee780cc 'Avatar' (12 total)
+  + screen 5581e8390a42 'Avatar' (13 total)
+  + screen 0a5bc542c8cf 'Rewatched Spirited Away tonight. Still t' (14 total)
+  + screen f9192d84197a 'Avatar' (15 total)
+explore f9192d84197a depth=3 candidates=6
+  + screen 58e7700a0ba9 'Avatar' (16 total)
+  + screen c44e04ff5000 'Rewatched Spirited Away tonight. Still t' (17 total)
+  + screen b1df6ea8ad24 'Avatar' (18 total)
+explore b1df6ea8ad24 depth=3 candidates=6
+  + screen 49964cf0518b 'ghibli' (19 total)
+  + screen 0bf656f11e89 'Rewatched Spirited Away tonight. Still t' (20 total)
+  + screen 3e76fdb9584f 'Avatar' (21 total)
+explore 3e76fdb9584f depth=2 candidates=5
+  + screen 106d0642245b 'Avatar' (22 total)
+explore 106d0642245b depth=3 candidates=5
+  + screen 5f425fc19d2d 'Avatar' (23 total)
+  + screen b6cf2110be7f 'Avatar' (24 total)
+  + screen 6007eafa5789 'Avatar' (25 total)
+explore 6007eafa5789 depth=3 candidates=5
+  + screen b7d8f026f1b5 'Avatar' (26 total)
+recorded 26 screens, 68 transitions

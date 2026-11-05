@@ -1,0 +1,64 @@
+  + screen be30d4cb5221 'Recommendations' (1 total)
+  + screen 06e174b4964c 'Games' (2 total)
+explore 06e174b4964c depth=0 candidates=5
+  + screen ffa17cd648e2 'Back' (3 total)
+explore ffa17cd648e2 depth=1 candidates=1
+  + screen 297121a1f592 'Back' (4 total)
+  + screen a6af0c40e9c4 'Back' (5 total)
+explore a6af0c40e9c4 depth=1 candidates=3
+  + screen be7092568d7d 'Back' (6 total)
+explore be7092568d7d depth=2 candidates=3
+  + screen 90bcac07234f 'Back' (7 total)
+explore 90bcac07234f depth=3 candidates=3
+  + screen d1571a24b308 'Back' (8 total)
+  + screen 8fcbbb5a28a3 'Mini Games' (9 total)
+explore 8fcbbb5a28a3 depth=1 candidates=3
+  + screen f6885e2e6d76 'Back' (10 total)
+explore f6885e2e6d76 depth=2 candidates=5
+  + screen ff678d521691 'Exit' (11 total)
+explore ff678d521691 depth=3 candidates=5
+  + screen 89b071a2cd60 'Exit Solo Quiz?' (12 total)
+  + screen 45cbfcef1561 'Exit' (13 total)
+  + screen a709d2bd9b51 'Exit' (14 total)
+  ! lost the way back to ff678d521691
+  + screen c5dca93b327c 'Exit' (15 total)
+explore c5dca93b327c depth=2 candidates=6
+  + screen d3576e497bed 'Exit Unscramble?' (16 total)
+explore d3576e497bed depth=3 candidates=2
+  + screen ba3f4a1d7f47 'Exit' (17 total)
+explore ba3f4a1d7f47 depth=2 candidates=5
+  + screen bb1f50382a7b 'Exit Replay Scene?' (18 total)
+explore bb1f50382a7b depth=3 candidates=2
+  + screen fd5360d42e87 'Exit' (19 total)
+  ! lost the way back to ba3f4a1d7f47
+  + screen 4532392dd159 'Back' (20 total)
+explore 4532392dd159 depth=1 candidates=5
+  + screen c1dec171508a 'Exit' (21 total)
+explore c1dec171508a depth=2 candidates=5
+  + screen 79b28312e67b 'Exit Visual Quiz?' (22 total)
+explore 79b28312e67b depth=3 candidates=2
+  + screen f03b228fc088 'Exit' (23 total)
+  + screen 0827b582f428 'Exit' (24 total)
+  ! lost the way back to c1dec171508a
+  + screen 0d32b4c43565 'Profile Avatar' (25 total)
+explore 0d32b4c43565 depth=0 candidates=1
+  + screen fe523683f74e 'Back' (26 total)
+explore fe523683f74e depth=1 candidates=10
+  + screen 672c963a1ea4 'Select date' (27 total)
+explore 672c963a1ea4 depth=2 candidates=6
+  + screen f0cb39606328 'Select date' (28 total)
+explore f0cb39606328 depth=3 candidates=3
+  + screen 9db8e1554c20 'Select date' (29 total)
+explore 9db8e1554c20 depth=3 candidates=6
+  + screen dbc67eb9cae9 'Select date' (30 total)
+  + screen 784141de2dac 'Select date' (31 total)
+  + screen e8634f815d8b 'Select date' (32 total)
+  + screen 2ea37027988f 'Select date' (33 total)
+  + screen fe3bd264659e 'Select date' (34 total)
+explore fe3bd264659e depth=3 candidates=6
+  + screen d40d660a7713 'Select date' (35 total)
+  + screen 8d2962bfc0fe 'Select date' (36 total)
+  + screen ad97510dbc8d 'Select date' (37 total)
+  + screen 4bfc8bccb9b4 'Select date' (38 total)
+  + screen 658e4f2b4fa0 'Select date' (39 total)
+recorded 39 screens, 79 transitions

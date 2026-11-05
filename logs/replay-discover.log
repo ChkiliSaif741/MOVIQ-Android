@@ -1,0 +1,38 @@
+  + screen be30d4cb5221 'Recommendations' (1 total)
+  + screen 6efcd685c11a 'Discover' (2 total)
+explore 6efcd685c11a depth=0 candidates=10
+  + screen 8e5bd4f18707 'Back' (3 total)
+  + screen 2eba3ebf87ff 'Back' (4 total)
+explore 2eba3ebf87ff depth=1 candidates=5
+  + screen dd399242bb09 'Movies' (5 total)
+explore dd399242bb09 depth=1 candidates=1
+  + screen 639d3a5c7cf2 'Watch Later' (6 total)
+explore 639d3a5c7cf2 depth=1 candidates=9
+  + screen a035960a70c0 'Dune: Part Two' (7 total)
+explore a035960a70c0 depth=2 candidates=6
+  + screen 38c67b475a6a 'Ajouter à la playlist' (8 total)
+explore 38c67b475a6a depth=3 candidates=4
+  + screen d56df493e82f 'Nouvelle playlist' (9 total)
+  + screen ca07afa51205 'Watch Later' (10 total)
+  + screen a29b5a21fdb8 'Chat about Dune:+Part+Two' (11 total)
+explore a29b5a21fdb8 depth=3 candidates=5
+  + screen c467a1dbf976 "You mustn't be afraid to dream a little " (12 total)
+  + screen e1e72c51195b 'Time is the real antagonist in this film' (13 total)
+  + screen 9feab1a706f3 'I know kung fu. Red pill or blue pill?' (14 total)
+  + screen d2f4c60c147d 'Hi Barbie! Ask me about making the pinke' (15 total)
+  + screen da39a3ee5e6b 'screen' (16 total)
+explore da39a3ee5e6b depth=3 candidates=0
+  + screen 8050d8b47bb5 'Dune: Part Two' (17 total)
+explore 8050d8b47bb5 depth=3 candidates=6
+  + screen 3daa1522c995 'Dune: Part Two' (18 total)
+  + screen 98fdee9a2162 'Arrival' (19 total)
+explore 98fdee9a2162 depth=2 candidates=6
+  + screen b81aad6e8e1a 'Chat about Arrival' (20 total)
+explore b81aad6e8e1a depth=3 candidates=5
+  + screen be181704e46a 'Arrival' (21 total)
+explore be181704e46a depth=3 candidates=6
+  + screen ef62d545c059 'Parasite' (22 total)
+explore ef62d545c059 depth=2 candidates=6
+  + screen daa666c226a4 'Chat about Parasite' (23 total)
+explore daa666c226a4 depth=3 candidates=5
+recorded 23 screens, 68 transitions

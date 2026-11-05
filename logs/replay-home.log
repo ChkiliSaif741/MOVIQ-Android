@@ -1,0 +1,30 @@
+  + screen be30d4cb5221 'Recommendations' (1 total)
+explore be30d4cb5221 depth=0 candidates=5
+  + screen e521190fe403 'Interstellar' (2 total)
+explore e521190fe403 depth=1 candidates=9
+  + screen da39a3ee5e6b 'screen' (3 total)
+  + screen 38c67b475a6a 'Ajouter à la playlist' (4 total)
+explore 38c67b475a6a depth=2 candidates=4
+  + screen d56df493e82f 'Nouvelle playlist' (5 total)
+explore d56df493e82f depth=3 candidates=2
+  + screen 756b11490471 'Chat about Interstellar' (6 total)
+explore 756b11490471 depth=2 candidates=2
+  + screen e1e72c51195b 'Time is the real antagonist in this film' (7 total)
+explore e1e72c51195b depth=3 candidates=4
+  + screen 07f4fa46bbe5 'Time is the real antagonist in this film' (8 total)
+  + screen 2ed45bccaf9d 'Cinematic Cousins' (9 total)
+explore 2ed45bccaf9d depth=2 candidates=6
+  + screen b52765843542 'Production Universe' (10 total)
+explore b52765843542 depth=3 candidates=6
+  + screen 74db95278c79 'Writer Universe' (11 total)
+explore 74db95278c79 depth=3 candidates=6
+  ! lost the way back to 2ed45bccaf9d
+  + screen 59b0548b40e0 'Interstellar' (12 total)
+explore 59b0548b40e0 depth=2 candidates=6
+  + screen 4d4601eae331 'Interstellar' (13 total)
+  + screen 2f6f609624ae 'Interstellar' (14 total)
+  + screen 64da78126222 'Interstellar' (15 total)
+explore 64da78126222 depth=2 candidates=6
+  + screen fe71ae7f4f6c 'Interstellar' (16 total)
+explore fe71ae7f4f6c depth=2 candidates=6
+recorded 16 screens, 57 transitions

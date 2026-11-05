@@ -1,0 +1,114 @@
+  + screen be30d4cb5221 'Recommendations' (1 total)
+flow watchlist
+  + screen e521190fe403 'Interstellar' (2 total)
+  + screen 38c67b475a6a 'Ajouter à la playlist' (3 total)
+  + screen b8844d794c80 'Recommendations' (4 total)
+  + screen c2115eb9b2e7 'Recommendations' (5 total)
+  ! not found Cast
+  + screen b990c434dbe6 'Recommendations' (6 total)
+  ! not found Where to Watch
+flow suggestion
+  + screen 6efcd685c11a 'Discover' (7 total)
+  + screen a805c30a97f8 'Happy' (8 total)
+  + screen 797ba409df44 "What's your mood?" (9 total)
+  + screen 971b641c4956 "What's your mood?" (10 total)
+  + screen 22299867040e 'Happy' (11 total)
+flow roulette
+  + screen 3ce64d9283c1 'Movie Roulette' (12 total)
+  + screen a0c4bf3bb5b5 'Movie Roulette' (13 total)
+  + screen 2f676d761b53 'Movie Roulette' (14 total)
+  + screen 5b3222aab881 'Movie Roulette' (15 total)
+  ! not found Start
+flow search
+  + screen 817ba922f408 'Back' (16 total)
+  + screen 419e11b46385 'Back' (17 total)
+  + screen bade922998ca 'Back' (18 total)
+  + screen 1c24a7aa68cb 'Back' (19 total)
+flow watchlists
+flow statistics
+  + screen dd399242bb09 'Movies' (20 total)
+  + screen 9e97fad0217d 'Movies' (21 total)
+flow events
+  + screen 3ed68b5e46ea 'Discover' (22 total)
+  + screen c7e175eb93e8 'Back' (23 total)
+  + screen e450d12f8005 'Back' (24 total)
+flow followed_actors
+  + screen 85a36a688de9 'Back' (25 total)
+flow quote
+  + screen 479f45fd5588 'MOVIQ' (26 total)
+  + screen 7ccbc0b5ecad 'Search' (27 total)
+  + screen aed50105a1ad 'why so serious' (28 total)
+  + screen c629cae87668 'why so serious' (29 total)
+  + screen 33a3899c8525 'why so serious' (30 total)
+  + screen a890858e06eb 'why so serious' (31 total)
+flow whatif
+  + screen a8c5b2156744 'Back' (32 total)
+  + screen 8d57e864687d 'Back' (33 total)
+  + screen 3e02c8068115 'Back' (34 total)
+  + screen e8ca37c44d10 'Back' (35 total)
+  + screen 793a1de53ecd 'Back' (36 total)
+  + screen fc1b3b2cba89 'Back' (37 total)
+  + screen fa6792c0b4b5 'Back' (38 total)
+flow feed_post
+  + screen c441353f4cb7 'Back' (39 total)
+  + screen 80f51adc55b8 'Close sheet' (40 total)
+  + screen f6d12666ccb1 'Close sheet' (41 total)
+  + screen 2f8d56d224dc 'Close sheet' (42 total)
+flow post_detail
+  + screen 3d28ba933013 'Avatar' (43 total)
+  + screen 0bf656f11e89 'Rewatched Spirited Away tonight. Still t' (44 total)
+flow ai_character
+  + screen 0586fce47d45 'Create AI Character' (45 total)
+  + screen 244539364e66 'You' (46 total)
+  + screen 00f5da88cee2 'You' (47 total)
+  + screen a4f608237ecb 'You' (48 total)
+  + screen 20663963a9f3 'You' (49 total)
+flow memes
+  + screen 15f95718f6cc 'Back' (50 total)
+  + screen e6fa78402560 'Close sheet' (51 total)
+flow recaps
+  + screen 0191774577c9 'Season' (52 total)
+  + screen 80392cc30a09 'MOVIQ' (53 total)
+  + screen a07c0516cee6 'Community Hub' (54 total)
+  ! not found Breaking Bad
+flow reviews
+  + screen 1b3ade2908fd 'Search Reviews' (55 total)
+  + screen ea181cd0b45d 'Search Reviews' (56 total)
+  + screen fa3b27600fab 'Search Reviews' (57 total)
+  + screen 1792a175e3c4 'Search Reviews' (58 total)
+flow news
+  + screen d349a1eba62b 'Oppenheimer sweeps the season: what it m' (59 total)
+  + screen 0ea221efc1f7 'Oppenheimer sweeps the season: what it m' (60 total)
+flow emoji_game
+  + screen 06e174b4964c 'Games' (61 total)
+  + screen 297121a1f592 'Back' (62 total)
+  + screen c7a4d3e40f41 'Exit' (63 total)
+  + screen a012bb6e6773 'Exit' (64 total)
+  + screen b88416750dc0 'Exit' (65 total)
+  + screen 21f83131eb1b 'Exit' (66 total)
+  + screen ac7dd43ae2ed 'Exit' (67 total)
+flow solo_quiz
+  + screen 8fcbbb5a28a3 'Mini Games' (68 total)
+  + screen f6885e2e6d76 'Back' (69 total)
+  + screen dc41bd415c06 'Exit' (70 total)
+flow unscramble
+  + screen c5dca93b327c 'Exit' (71 total)
+  ! not found Start
+flow replay_scene
+  + screen fd5360d42e87 'Exit' (72 total)
+  ! not found Start
+flow online_match
+  + screen a6af0c40e9c4 'Back' (73 total)
+  ! not found 5
+  ! not found Find Match
+  ! no field 0
+  + screen 533b050a0871 'Back' (74 total)
+  ! not found Submit Answer
+flow visual_quiz
+  + screen 4532392dd159 'Back' (75 total)
+  + screen 475a550d13f8 'Exit' (76 total)
+flow profile
+  + screen 0d32b4c43565 'Profile Avatar' (77 total)
+  + screen 9094d405eed0 'Profile Avatar' (78 total)
+  + screen 7c7cd85d5456 'Edit Profile' (79 total)
+recorded 79 screens, 81 transitions
