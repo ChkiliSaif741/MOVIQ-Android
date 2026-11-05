@@ -173,11 +173,16 @@ jobs:
         with:
           name: moviq-demo-debug.apk
           path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: logs
+          path: buildlogs
       - name: Merge slices and publish to the replay branch
         run: |
           python3 tools/replay_build.py /tmp/out/replay parts/*
           mkdir -p /tmp/out/logs
           for d in parts/*; do n=$(basename $d); cp $d/logs/record.log /tmp/out/logs/$n.log 2>/dev/null || true; done
+          cp buildlogs/latest.txt /tmp/out/logs/build.txt 2>/dev/null || true
           cp apk/app-debug.apk /tmp/out/moviq-demo.apk
           ls -la /tmp/out /tmp/out/replay | head
           git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
