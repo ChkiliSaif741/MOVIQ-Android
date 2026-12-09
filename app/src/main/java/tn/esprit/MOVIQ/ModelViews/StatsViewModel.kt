@@ -234,13 +234,13 @@ class StatsViewModel : ViewModel() {
         )
 
         _activityData.value = listOf(
-            ActivityDataPoint("Lun", 2),
-            ActivityDataPoint("Mar", 4),
-            ActivityDataPoint("Mer", 1),
-            ActivityDataPoint("Jeu", 6),
-            ActivityDataPoint("Ven", 5),
-            ActivityDataPoint("Sam", 3),
-            ActivityDataPoint("Dim", 2)
+            ActivityDataPoint("Mon", 2),
+            ActivityDataPoint("Tue", 4),
+            ActivityDataPoint("Wed", 1),
+            ActivityDataPoint("Thu", 6),
+            ActivityDataPoint("Fri", 5),
+            ActivityDataPoint("Sat", 3),
+            ActivityDataPoint("Sun", 2)
         )
 
         _genreData.value = listOf(

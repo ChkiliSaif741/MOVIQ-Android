@@ -155,7 +155,8 @@ fun SuggestionScreen(
                             )
                         },
                         enabled = !isLoading && selectedMoods.isNotEmpty(),
-                        isLoading = isLoading
+                        isLoading = isLoading,
+                        modifier = Modifier.padding(horizontal = 20.dp) // même marge que le reste de l'écran
                     )
                 }
             
@@ -828,7 +829,7 @@ fun AddToWatchlistDialog(
     
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Ajouter à la playlist", color = Color.White) },
+        title = { Text("Add to playlist", color = Color.White) },
         text = {
             if (isLoading) {
                 CircularProgressIndicator(color = Color(0xFF6B4CE5))
@@ -836,7 +837,7 @@ fun AddToWatchlistDialog(
                 Column {
                     Text("No playlist available", color = Color.White)
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("Créez une nouvelle playlist", color = Color.White.copy(alpha = 0.7f))
+                    Text("Create a new playlist", color = Color.White.copy(alpha = 0.7f))
                 }
             } else {
                 LazyColumn(
@@ -852,7 +853,7 @@ fun AddToWatchlistDialog(
                                 containerColor = Color(0xFF6B4CE5)
                             )
                         ) {
-                            Text("Créer une nouvelle playlist")
+                            Text("Create a new playlist")
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                     }
@@ -975,7 +976,7 @@ private fun CreateNewWatchlistForMovieDialog(
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("Nom de la playlist") },
+                        label = { Text("Playlist name") },
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = Color.White,
@@ -1025,7 +1026,7 @@ private fun CreateNewWatchlistForMovieDialog(
                     disabledContainerColor = Color(0xFF6B4CE5).copy(alpha = 0.5f)
                 )
             ) {
-                Text("Créer et ajouter")
+                Text("Create and add")
             }
         },
         dismissButton = {

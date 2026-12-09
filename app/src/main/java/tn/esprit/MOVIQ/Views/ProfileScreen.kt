@@ -102,7 +102,23 @@ fun ProfileScreen(
                         "${KtorConfig.BASE_URL}/uploads/$it"
                     } ?: "https://avatar.iran.liara.run/public/${if (userProfile?.gender == "girl") "girl" else "boy"}?username=${userProfile?.username}"
 
-                    Image(
+                    if (tn.esprit.MOVIQ.utils.DemoBackend.ENABLED && userProfile?.avatar == null) {
+                        // Mode démo : initiale sur dégradé, sans appel à un service d'avatars externe
+                        Box(
+                            modifier = Modifier
+                                .size(140.dp)
+                                .clip(CircleShape)
+                                .background(Brush.linearGradient(listOf(Color(0xFF6B4CE5), Color(0xFFD946EF)))),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = (userProfile?.username ?: "U").take(1).uppercase(),
+                                fontSize = 56.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                    } else Image(
                         painter = rememberAsyncImagePainter(model = avatarUrl),
                         contentDescription = "Profile Avatar",
                         modifier = Modifier

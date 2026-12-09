@@ -680,10 +680,10 @@ class RouletteViewModel(
         val total = _totalSwipes.value
         val likes = _totalLikes.value
         return when {
-            likes >= 50 && _sessionStats.value.preferredGenres.size >= 3 -> "🎖️ Expert Cinéphile"
+            likes >= 50 && _sessionStats.value.preferredGenres.size >= 3 -> "🎖️ Movie Expert"
             likes >= 25 -> "🏅 Explorateur"
-            likes >= 10 -> "🎬 Cinéphile Débutant"
-            total >= 50 -> "🔥 Passionné"
+            likes >= 10 -> "🎬 Movie Beginner"
+            total >= 50 -> "🔥 Movie Lover"
             else -> null
         }
     }
@@ -875,7 +875,7 @@ class RouletteViewModel(
                     // Définir un message d'erreur approprié
                     val errorMessage = when {
                         error.message?.contains("404") == true || 
-                        error.message?.contains("Pas assez de données") == true ||
+                        error.message?.contains("Not enough data") == true ||
                         error.message?.contains("insufficient") == true -> 
                             "Vous n'avez pas encore assez de données pour les recommandations personnalisées.\nContinuez à swiper pour que MOVIQ apprenne vos préférences! (Minimum 5 swipes analysés)"
                         else -> "Erreur lors du chargement des recommandations: ${error.message}"

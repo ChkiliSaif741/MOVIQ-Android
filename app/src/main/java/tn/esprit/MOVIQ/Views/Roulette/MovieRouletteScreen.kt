@@ -129,7 +129,7 @@ fun MovieRouletteScreen(
     LaunchedEffect(watchlistMessage) {
         watchlistMessage?.let { message ->
             // Extraire le titre du film du message
-            val title = message.replace("✅ ", "").replace(" ajouté à 'Ma Watchlist'", "")
+            val title = message.replace("✅ ", "").replace(" added to 'My Watchlist'", "")
             watchlistNotificationTitle = title
             showWatchlistNotification = true
             // Auto-dismiss après 3 secondes
@@ -273,7 +273,7 @@ fun MovieRouletteScreen(
                         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 28.dp, start = 20.dp, end = 20.dp),
+                .padding(top = 84.dp, start = 20.dp, end = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             AIHeaderRibbon(
@@ -293,7 +293,7 @@ fun MovieRouletteScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
-                    top = 140.dp,     // espace sous le header
+                    top = 230.dp,     // espace sous le header et les boutons
                     bottom = 120.dp,  // espace pour boutons
                     start = 20.dp,
                     end = 20.dp
@@ -351,7 +351,7 @@ fun MovieRouletteScreen(
                                 blindMode = blindMode,
                                 preferenceInsights = preferenceInsights,
                                 modifier = Modifier
-                                .size(width = 300.dp, height = 480.dp)
+                                .size(width = 290.dp, height = 440.dp)
                                     .scale(nextCardScale)
                                     .alpha(nextCardAlpha)
                                     .offset(y = nextCardOffset.dp)
@@ -382,7 +382,7 @@ fun MovieRouletteScreen(
                                     performHaptic()
                                 },
                                 modifier = Modifier
-                                .size(width = 310.dp, height = 520.dp)
+                                .size(width = 300.dp, height = 465.dp)
                                     .scale(mainCardScale)
                                     .alpha(mainCardAlpha)
                                     .pointerInput(movie.id) {
@@ -445,7 +445,7 @@ fun MovieRouletteScreen(
         Box(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(top = 60.dp, start = 20.dp)
+                .padding(top = 16.dp, start = 20.dp) // une seule rangée de boutons au-dessus de l'en-tête
         ) {
             CircularActionButton(
                 icon = Icons.Default.Home,
@@ -464,7 +464,7 @@ fun MovieRouletteScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(top = 132.dp, start = 20.dp)
+                    .padding(top = 16.dp, start = 86.dp)
             ) {
                 CircularActionButton(
                     icon = if (blindMode) Icons.Default.VisibilityOff else Icons.Default.Visibility,
@@ -518,7 +518,7 @@ fun MovieRouletteScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 60.dp, end = 20.dp)
+                    .padding(top = 16.dp, end = 20.dp)
             ) {
                 CircularActionButton(
                     icon = Icons.Default.Psychology,
@@ -1005,10 +1005,10 @@ fun TopFloatingButtons(
     preferenceInsights: tn.esprit.MOVIQ.Models.PreferenceInsights?,
     modifier: Modifier = Modifier
 ) {
-    Column(
+    Row(
         modifier = modifier
-            .padding(top = 60.dp, end = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(top = 16.dp, end = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         
         if (sessionStats.totalSwipes > 0 || totalSwipes > 0) {
@@ -1477,7 +1477,7 @@ fun getEmotionalTags(
         movie.genres.forEach { genre ->
             if (insights.preferredGenres.any { it.equals(genre, ignoreCase = true) }) {
                 when (genre.lowercase()) {
-                    "action", "adventure" -> tags.add("Action énergique")
+                    "action", "adventure" -> tags.add("High-energy action")
                     "romance", "drama" -> tags.add("Émotion forte")
                     "comedy" -> tags.add("Bonne humeur")
                     "thriller", "horror" -> tags.add("Tension & suspense")
@@ -1489,9 +1489,9 @@ fun getEmotionalTags(
 
         when (insights.preferredTone.lowercase()) {
             "feel-good" -> tags.add("Feel-good")
-            "dark" -> tags.add("Atmosphère sombre")
-            "intense" -> tags.add("Intensité élevée")
-            "light" -> tags.add("Léger & fluide")
+            "dark" -> tags.add("Dark atmosphere")
+            "intense" -> tags.add("High intensity")
+            "light" -> tags.add("Light & easy")
         }
     }
 
@@ -1499,23 +1499,23 @@ fun getEmotionalTags(
         movie.genres.forEach { genre ->
             when (genre.lowercase()) {
                 "action", "adventure" -> tags.add("Action")
-                "romance", "drama" -> tags.add("Romantique")
-                "comedy" -> tags.add("Comédie")
+                "romance", "drama" -> tags.add("Romance")
+                "comedy" -> tags.add("Comedy")
                 "thriller", "horror" -> tags.add("Thriller")
                 "sci-fi", "fantasy" -> tags.add("SF / Fantasy")
-                "drama" -> tags.add("Drame")
+                "drama" -> tags.add("Drama")
             }
         }
     }
 
     when {
-        movie.rating >= 8.0 -> tags.add("Incontournable")
-        movie.rating >= 7.0 -> tags.add("Recommandé")
-        movie.rating < 5.0 -> tags.add("Curiosité")
+        movie.rating >= 8.0 -> tags.add("Must-See")
+        movie.rating >= 7.0 -> tags.add("Recommended")
+        movie.rating < 5.0 -> tags.add("Curiosity")
     }
 
     if (tags.isEmpty()) {
-        tags.addAll(listOf("À découvrir", "Tendance", "Original"))
+        tags.addAll(listOf("Discover", "Trending", "Original"))
     }
     
     return tags.distinct().take(3)
@@ -1624,7 +1624,7 @@ fun WatchlistSuccessNotification(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "Ajouté à Ma Watchlist",
+                        text = "Added to My Watchlist",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -1677,10 +1677,10 @@ fun generateHookPhrase(
         
         if (matchesPreferredGenres) {
             when (insights.preferredTone.lowercase()) {
-                "feel-good" -> phrases.add("MOVIQ a repéré un film qui devrait vous faire du bien.")
-                "dark" -> phrases.add("Sélectionné pour votre goût des ambiances plus sombres.")
-                "intense" -> phrases.add("Un film à forte intensité choisi pour vous.")
-                else -> phrases.add("Aligné avec votre profil cinéma.")
+                "feel-good" -> phrases.add("MOVIQ found a feel-good movie for you.")
+                "dark" -> phrases.add("Picked for your taste for darker moods.")
+                "intense" -> phrases.add("A high-intensity movie picked for you.")
+                else -> phrases.add("Matches your movie profile.")
             }
         }
         
@@ -1692,7 +1692,7 @@ fun generateHookPhrase(
                 }
             }
             if (matchingTheme != null) {
-                phrases.add("MOVIQ a relevé votre attrait pour les histoires de ${matchingTheme.lowercase()}.")
+                phrases.add("MOVIQ noticed you love ${matchingTheme.lowercase()} stories.")
             }
         }
     }
@@ -1701,21 +1701,21 @@ fun generateHookPhrase(
         when (genre.lowercase()) {
             "thriller" -> phrases.add("Un thriller qui devrait vous tenir en haleine.")
             "romance" -> phrases.add("Une histoire d’amour qui pourrait vous toucher.")
-            "comedy" -> phrases.add("Une comédie sélectionnée pour vous faire sourire.")
-            "action" -> phrases.add("Un concentré d’action du début à la fin.")
-            "horror" -> phrases.add("Préparez-vous à quelques frissons.")
-            "drama" -> phrases.add("Un drame porté par des personnages forts.")
-            "sci-fi" -> phrases.add("Un voyage de science-fiction taillé pour votre curiosité.")
+            "comedy" -> phrases.add("A comedy picked to make you smile.")
+            "action" -> phrases.add("Non-stop action from start to finish.")
+            "horror" -> phrases.add("Get ready for some thrills.")
+            "drama" -> phrases.add("A drama driven by strong characters.")
+            "sci-fi" -> phrases.add("A sci-fi journey made for your curiosity.")
         }
     }
 
     when {
         movie.rating >= 8.5 -> phrases.add("Un film mis en avant comme un incontournable par MOVIQ.")
-        movie.rating >= 7.5 -> phrases.add("Un film très bien noté qui mérite votre attention.")
-        movie.rating >= 6.5 -> phrases.add("Une découverte intéressante choisie pour vous.")
+        movie.rating >= 7.5 -> phrases.add("A highly rated movie worth your attention.")
+        movie.rating >= 6.5 -> phrases.add("An interesting discovery picked for you.")
     }
 
-    return phrases.firstOrNull() ?: "Un film que MOVIQ pense que vous apprécierez."
+    return phrases.firstOrNull() ?: "A movie MOVIQ thinks you will enjoy."
 }
 
 // --- Cooldown View ---

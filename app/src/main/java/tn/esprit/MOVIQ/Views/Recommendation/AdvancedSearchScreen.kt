@@ -123,7 +123,10 @@ fun AdvancedSearchScreen(
                         unfocusedBorderColor = Color.White.copy(alpha = 0.3f)
                     ),
                     shape = RoundedCornerShape(28.dp),
-                    singleLine = true
+                    singleLine = true,
+                    // Touche « Rechercher » du clavier : lance la recherche et ferme les suggestions
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { viewModel.submitSearch() })
                 )
                 
                 Spacer(modifier = Modifier.width(8.dp))
@@ -807,7 +810,7 @@ fun FiltersBottomSheet(
                 val currentYear = Calendar.getInstance().get(Calendar.YEAR)
                 
                 FilterSection(
-                    title = "Année de sortie",
+                    title = "Release year",
                     icon = Icons.Default.DateRange
                 ) {
                     // Year From Slider

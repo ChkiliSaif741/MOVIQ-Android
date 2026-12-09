@@ -187,7 +187,7 @@ fun CinematicUniverseScreen(
                     onWriterClick = { viewModel.loadUniverseByWriter(cinematicCousins!!.primaryWriter.id) },
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(start = 16.dp, top = 64.dp, end = 16.dp)
+                        .padding(start = 16.dp, top = 64.dp, end = 84.dp) // laisse la colonne des boutons de zoom libre
                         .alpha(headerAlpha)
                         .scale(headerScale)
                         .widthIn(max = 380.dp)

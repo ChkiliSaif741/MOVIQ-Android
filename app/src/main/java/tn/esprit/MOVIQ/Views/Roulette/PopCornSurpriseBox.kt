@@ -1055,7 +1055,7 @@ fun AIMessageBubble(
 
 fun generateAIMessage(insights: PreferenceInsights?): String {
     if (insights == null) {
-        return "🍿 Après tes 10 derniers swipes, MOVIQ a capté une vibe intéressante dans tes choix. Continue à explorer, on est en train de cerner ton profil cinéma..."
+        return "🍿 After your last 10 swipes, MOVIQ picked up an interesting vibe in your choices. Keep exploring, we are learning your movie profile..."
     }
 
     val genres = insights.preferredGenres.take(3)
@@ -1063,26 +1063,26 @@ fun generateAIMessage(insights: PreferenceInsights?): String {
 
     return when {
         genres.any { it.equals("horror", true) || it.equals("thriller", true) } -> {
-            "🎬 OK, là on est sur un mood frissons sérieux. Tes derniers swipes montrent une grosse attirance pour les thrillers psychologiques et les ambiances sombres. Voici une sélection spécialement pensée pour t’accrocher au siège ce soir..."
+            "🎬 OK, this is a serious thrill mood. Your last swipes show a strong taste for psychological thrillers and dark atmospheres. Here is a selection to keep you on the edge of your seat tonight..."
         }
         genres.any { it.equals("romance", true) || it.equals("drama", true) } -> {
-            "🍿 Tes choix récents respirent l’émotion : romances, drames, histoires qui touchent. MOVIQ t’a préparé une playlist cinéma pleine de moments forts pour ta soirée..."
+            "🍿 Your recent picks are full of emotion: romance, drama, moving stories. MOVIQ prepared a playlist full of powerful moments for your evening..."
         }
         genres.any { it.equals("sci-fi", true) || it.equals("fantasy", true) } -> {
-            "👽 Tu as l’âme d’un explorateur. Sci-Fi, mondes parallèles, aventures fantastiques… tes swipes récents le prouvent. Prêt(e) pour un voyage hors de la réalité ?"
+            "👽 You have an explorer's soul. Sci-fi, parallel worlds, fantastic adventures… your recent swipes prove it. Ready for a trip beyond reality?"
         }
         genres.any { it.equals("action", true) || it.equals("adventure", true) } -> {
-            "⚡ Explosion d’adrénaline détectée ! Cascades, poursuites, combats… MOVIQ a compris que tu veux du rythme. Voilà ta sélection dynamite pour ce soir."
+            "⚡ Adrenaline rush detected! Stunts, chases, fights… MOVIQ knows you want pace. Here is your explosive selection for tonight."
         }
         "dark" in tone -> {
-            "🌑 Tu sembles attiré(e) par des univers sombres, intenses, parfois dérangeants. Pas de souci, MOVIQ a préparé des films à la hauteur de cette vibe."
+            "🌑 You seem drawn to dark, intense, sometimes unsettling worlds. No problem, MOVIQ picked movies that match this vibe."
         }
         "feel-good" in tone -> {
-            "😊 Tu veux du réconfort, des sourires, des fins qui font du bien. Voici une sélection feel-good calibrée pour te remonter le moral."
+            "😊 You want comfort, smiles and happy endings. Here is a feel-good selection to lift your mood."
         }
         else -> {
             val genresText = genres.joinToString(", ")
-            "🎬 Après tes derniers swipes, MOVIQ a détecté que tu es surtout intéressé(e) par : $genresText. Voici une sélection taillée pour toi, à regarder ce soir."
+            "🎬 From your last swipes, MOVIQ detected you mostly enjoy: $genresText. Here is a selection made for you to watch tonight."
         }
     }
 }

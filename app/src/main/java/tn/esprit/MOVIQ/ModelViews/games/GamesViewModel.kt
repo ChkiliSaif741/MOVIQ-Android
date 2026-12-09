@@ -19,17 +19,17 @@ class GamesViewModel : ViewModel() {
         ),
         GameCategory(
             title = "Multiplayer",
-            description = "Défis et quiz contre d'autres joueurs.",
+            description = "Challenges and quizzes against other players.",
             icon = Icons.Default.Groups
         ),
         GameCategory(
             title = "Mini Games",
-            description = "Mini-jeux cinématographiques.",
+            description = "Movie mini-games.",
             icon = Icons.Default.SportsEsports
         ),
         GameCategory(
             title = "Visual Quiz",
-            description = "Devine le film grâce aux images.",
+            description = "Guess the movie from images.",
             icon = Icons.Default.Movie
         )
     )

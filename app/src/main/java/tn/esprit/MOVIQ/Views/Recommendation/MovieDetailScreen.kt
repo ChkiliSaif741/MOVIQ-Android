@@ -1196,7 +1196,7 @@ private fun WatchTab(
                             tint = Color(0xFFFF9800)
                         )
                         Text(
-                            text = "Location",
+                            text = "Rent",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White
@@ -1946,7 +1946,7 @@ private fun TrailerPlayer(
                                         containerColor = Color(0xFF6B4CE5)
                                     )
                                 ) {
-                                    Text("🔄 Réessayer")
+                                    Text("🔄 Retry")
                                 }
                             }
                         }

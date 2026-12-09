@@ -103,6 +103,14 @@ class AdvancedSearchViewModel(
         }
     }
     
+    // MARK: - Submit Search (touche Rechercher du clavier)
+    fun submitSearch() {
+        suggestionsJob?.cancel()
+        _showSuggestions.value = false
+        _suggestions.value = emptyList()
+        performSearch()
+    }
+    
     // MARK: - Fetch Suggestions
     private suspend fun fetchSuggestions(query: String) {
         try {

@@ -78,6 +78,7 @@ dependencies {
     implementation(libs.ktor.client.cio)
     implementation(libs.ktor.client.content.negotiation)
     implementation("io.ktor:ktor-client-auth:3.3.1")
+    implementation("io.ktor:ktor-client-mock:3.3.1") // mode démo (DemoBackend)
     implementation(libs.ktor.serialization.gson)
 
     // Socket.IO for real-time AI character chat

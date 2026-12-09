@@ -4,6 +4,13 @@ import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
@@ -125,20 +132,66 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.Center
         ) {
-                // Title Section
+                // Logo MOVIQ avec halo
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(132.dp)
+                            .background(
+                                Brush.radialGradient(listOf(Color(0xFF8B5CF6).copy(alpha = 0.55f), Color.Transparent)),
+                                CircleShape
+                            )
+                    )
+                    Image(
+                        painter = painterResource(R.drawable.logo_moviq_mark),
+                        contentDescription = "MOVIQ",
+                        modifier = Modifier.size(84.dp)
+                    )
+                }
                 Text(
-                    text = "Log in to MOVIQ",
-                    fontSize = titleFontSize,
+                    text = "MOVIQ",
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White,
+                    letterSpacing = 6.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = "Your AI movie companion",
+                    fontSize = 14.sp,
+                    color = Color.White.copy(alpha = 0.65f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(28.dp))
+
+                // Carte vitrée qui regroupe le formulaire
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(Color.White.copy(alpha = 0.07f))
+                        .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(28.dp))
+                        .padding(horizontal = 20.dp, vertical = 24.dp)
+                ) {
+                Text(
+                    text = "Welcome back",
+                    fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
 
-                Spacer(modifier = Modifier.height(dimens.small1))
+                Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "Enter your existing account details below",
+                    text = "Log in to continue your movie journey",
                     fontSize = subtitleFontSize,
-                    color = Color.Gray
+                    color = Color.White.copy(alpha = 0.7f)
                 )
 
                 Spacer(modifier = Modifier.height(dimens.small3))
@@ -171,22 +224,26 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                         errorMessage = null
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                    label = { Text("Email", color = Color.Gray) },
+                    label = { Text("Email", color = Color.White.copy(alpha = 0.6f)) },
+                    leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = Color.White.copy(alpha = 0.7f)) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     isError = emailError != null,
                     enabled = !isLoading,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = if (emailError != null) Color.Red else Purple,
-                        unfocusedBorderColor = if (emailError != null) Color.Red else Color(0xFFE0E0E0),
+                        focusedBorderColor = if (emailError != null) Color.Red else Color(0xFFA78BFA),
+                        unfocusedBorderColor = if (emailError != null) Color.Red else Color.White.copy(alpha = 0.15f),
                         errorBorderColor = Color.Red,
-                        disabledBorderColor = Color(0xFFE0E0E0),
+                        disabledBorderColor = Color.White.copy(alpha = 0.15f),
 
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
-                        errorContainerColor = Color.White,
-                        disabledContainerColor = Color.White,
-                        cursorColor = Purple
+                        focusedContainerColor = Color.White.copy(alpha = 0.08f),
+                        unfocusedContainerColor = Color.White.copy(alpha = 0.05f),
+                        errorContainerColor = Color.White.copy(alpha = 0.05f),
+                        disabledContainerColor = Color.White.copy(alpha = 0.05f),
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        disabledTextColor = Color.White.copy(alpha = 0.7f),
+                        cursorColor = Color(0xFFA78BFA)
                     ),
                     trailingIcon = {
                         if (hasEditedEmail && emailError == null && email.isNotEmpty()) {
@@ -219,30 +276,34 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                         errorMessage = null
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Password", color = Color.Gray) },
-                    shape = RoundedCornerShape(12.dp),
+                    label = { Text("Password", color = Color.White.copy(alpha = 0.6f)) },
+                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = Color.White.copy(alpha = 0.7f)) },
+                    shape = RoundedCornerShape(16.dp),
                     isError = passwordError != null,
                     enabled = !isLoading,
                     visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None
                     else androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = if (passwordError != null) Color.Red else Purple,
-                        unfocusedBorderColor = if (passwordError != null) Color.Red else Color(0xFFE0E0E0),
+                        focusedBorderColor = if (passwordError != null) Color.Red else Color(0xFFA78BFA),
+                        unfocusedBorderColor = if (passwordError != null) Color.Red else Color.White.copy(alpha = 0.15f),
                         errorBorderColor = Color.Red,
-                        disabledBorderColor = Color(0xFFE0E0E0),
+                        disabledBorderColor = Color.White.copy(alpha = 0.15f),
 
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
-                        errorContainerColor = Color.White,
-                        disabledContainerColor = Color.White,
-                        cursorColor = Purple
+                        focusedContainerColor = Color.White.copy(alpha = 0.08f),
+                        unfocusedContainerColor = Color.White.copy(alpha = 0.05f),
+                        errorContainerColor = Color.White.copy(alpha = 0.05f),
+                        disabledContainerColor = Color.White.copy(alpha = 0.05f),
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        disabledTextColor = Color.White.copy(alpha = 0.7f),
+                        cursorColor = Color(0xFFA78BFA)
                     ),
                     trailingIcon = {
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
                             Icon(
                                 if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                                 contentDescription = "Toggle password visibility",
-                                tint = Purple
+                                tint = Color.White.copy(alpha = 0.7f)
                             )
                         }
                     },
@@ -274,8 +335,8 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                             checked = rememberMe,
                             onCheckedChange = { rememberMe = it },
                             colors = CheckboxDefaults.colors(
-                                checkedColor = Purple,
-                                uncheckedColor = Color.Gray,
+                                checkedColor = Color(0xFF8B5CF6),
+                                uncheckedColor = Color.White.copy(alpha = 0.5f),
                                 checkmarkColor = Color.White
                             )
                         )
@@ -290,11 +351,10 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                     // Forgot password
                     Text(
                         text = "Forgot password?",
-                        color = Color.White,
                         fontSize = subtitleFontSize,
                         modifier = Modifier.clickable { navController.navigate("forgot-password") },
                         fontWeight = FontWeight.SemiBold,
-                        style = TextStyle(textDecoration = TextDecoration.Underline)
+                        color = Color(0xFFC4B5FD)
                     )
                 }
 
@@ -321,6 +381,7 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                     enabled = isValid && !isLoading,
                     isLoading = isLoading
                 )
+                } // fin de la carte vitrée
 
                 // Flexible spacer - pushes bottom content down
                 Spacer(modifier = Modifier.height(dimens.small2))
@@ -332,20 +393,20 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                 ) {
                     HorizontalDivider(
                         modifier = Modifier.weight(1f),
-                        color = Color.Gray.copy(alpha = 0.3f),
+                        color = Color.White.copy(alpha = 0.15f),
                         thickness = 1.dp
                     )
                     Text(
                         text = "or",
                         modifier = Modifier.padding(horizontal = dimens.small2),
                         style = TextStyle(
-                            color = Color.Gray,
+                            color = Color.White.copy(alpha = 0.6f),
                             fontSize = subtitleFontSize
                         )
                     )
                     HorizontalDivider(
                         modifier = Modifier.weight(1f),
-                        color = Color.Gray.copy(alpha = 0.3f),
+                        color = Color.White.copy(alpha = 0.15f),
                         thickness = 1.dp
                     )
                 }
@@ -359,10 +420,10 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                         .fillMaxWidth()
                         .height(dimens.buttonHeight),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = Color.White
+                        containerColor = Color.White.copy(alpha = 0.08f)
                     ),
                     shape = RoundedCornerShape(25.dp),
-                    border = BorderStroke(1.dp, Color.Gray)
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f))
                 ) {
                     Image(
                         painter = painterResource(R.drawable.google),
@@ -371,8 +432,8 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                     )
                     Spacer(modifier = Modifier.width(dimens.small1))
                     Text(
-                        text = "Sign in with Google",
-                        color = Color.Black,
+                        text = "Continue with Google",
+                        color = Color.White,
                         fontSize = buttonFontSize,
                         fontWeight = FontWeight.Medium
                     )
@@ -386,16 +447,15 @@ fun LoginScreen(navController: NavHostController, appViewModel: AppViewModel?) {
                     horizontalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = "Want to join MOVIQ? ",
-                        color = LightPurple,
+                        text = "New to MOVIQ? ",
+                        color = Color.White.copy(alpha = 0.7f),
                         fontSize = subtitleFontSize
                     )
                     Text(
-                        text = "Sign up",
-                        color = Color.White,
+                        text = "Create an account",
+                        color = Color(0xFFC4B5FD),
                         fontSize = subtitleFontSize,
                         fontWeight = FontWeight.SemiBold,
-                        style = TextStyle(textDecoration = TextDecoration.Underline),
                         modifier = Modifier.clickable { navController.navigate("register") }
                     )
                 }

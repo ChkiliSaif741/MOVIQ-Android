@@ -849,7 +849,7 @@ private fun StatisticsSection(stats: ViewingStatistics, navController: NavContro
             EnhancedStatCard(
                 icon = Icons.Default.LocalFireDepartment,
                 label = "Streak",
-                value = "${stats.streakDays}j",
+                value = "${stats.streakDays}d",
                 color = Color(0xFFFF6F00),
                 accentColor = Color(0xFFFF1744),
                 modifier = Modifier.weight(1f)

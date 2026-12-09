@@ -49,7 +49,7 @@ fun PreferenceProfileScreen(
         }
     }
 
-    // Fond "cinéma premium" identique à MovieRouletteScreen
+    // Fond "premium cinema" identique à MovieRouletteScreen
     val bgTransition = rememberInfiniteTransition(label = "bgCinemaProfile")
     val shift by bgTransition.animateFloat(
         initialValue = 0f,
@@ -330,7 +330,7 @@ fun PreferenceProfileScreen(
 }
 
 /**
- * Carte générique style "cinéma" (mêmes couleurs que la roulette).
+ * Carte générique style "cinema" (mêmes couleurs que la roulette).
  */
 @Composable
 fun CinemaCard(
@@ -514,8 +514,8 @@ fun AIAnalysisSection(insights: PreferenceInsights) {
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         ConfidenceBadge("Genres", scores.genres, modifier = Modifier.weight(1f))
-                        ConfidenceBadge("Thèmes", scores.themes, modifier = Modifier.weight(1f))
-                        ConfidenceBadge("Tonalité", scores.tone, modifier = Modifier.weight(1f))
+                        ConfidenceBadge("Themes", scores.themes, modifier = Modifier.weight(1f))
+                        ConfidenceBadge("Tone", scores.tone, modifier = Modifier.weight(1f))
                     }
                 }
 
@@ -567,7 +567,7 @@ fun AIAnalysisSection(insights: PreferenceInsights) {
                             fontSize = 22.sp
                         )
                         Text(
-                            text = "Points clés retenus",
+                            text = "Key insights",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color(0xFFFFD700)
