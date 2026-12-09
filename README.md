@@ -4,7 +4,7 @@ Native Android app for movie discovery and recommendations, built with **Kotlin*
 
 ## ▶️ Demo videos
 
-Click a preview to watch the full video.
+Click a preview to watch the full video in your browser.
 
 <table>
   <tr>
@@ -12,12 +12,12 @@ Click a preview to watch the full video.
     <th>Vertical 9:16 (3 min)</th>
   </tr>
   <tr>
-    <td><a href="docs/demo/MOVIQ_Demo_Horizontal.mp4"><img src="docs/demo/preview_horizontal.gif" width="520" alt="MOVIQ horizontal demo"></a></td>
-    <td><a href="docs/demo/MOVIQ_Demo_Vertical.mp4"><img src="docs/demo/preview_vertical.gif" width="220" alt="MOVIQ vertical demo"></a></td>
+    <td><a href="https://cdn.jsdelivr.net/gh/ChkiliSaif741/MOVIQ-Android@main/docs/demo/MOVIQ_Demo_Horizontal.mp4"><img src="docs/demo/preview_horizontal.gif" width="520" alt="MOVIQ horizontal demo"></a></td>
+    <td><a href="https://cdn.jsdelivr.net/gh/ChkiliSaif741/MOVIQ-Android@main/docs/demo/MOVIQ_Demo_Vertical.mp4"><img src="docs/demo/preview_vertical.gif" width="220" alt="MOVIQ vertical demo"></a></td>
   </tr>
 </table>
 
-📥 Direct links: [Horizontal video](docs/demo/MOVIQ_Demo_Horizontal.mp4) · [Vertical video](docs/demo/MOVIQ_Demo_Vertical.mp4)
+▶️ Watch: [Horizontal video](https://cdn.jsdelivr.net/gh/ChkiliSaif741/MOVIQ-Android@main/docs/demo/MOVIQ_Demo_Horizontal.mp4) · [Vertical video](https://cdn.jsdelivr.net/gh/ChkiliSaif741/MOVIQ-Android@main/docs/demo/MOVIQ_Demo_Vertical.mp4)
 
 ## ✨ Features
 
