@@ -261,6 +261,30 @@ object DemoBackend {
  {"videoId":"zSWdZVtXT7E","url":"https://youtu.be/zSWdZVtXT7E","title":"Interstellar Explained in 10 Minutes","channel_name":"Movie Lab","description":"Time, gravity and love."},
  {"videoId":"n9xhJrPXop4","url":"https://youtu.be/n9xhJrPXop4","title":"Dune: Visual Breakdown","channel_name":"Frame by Frame","description":"Villeneuve's cinematography."}]"""
 
+
+    private val emojiJson = """[
+ {"emojis":"🦁👑🌅","answer":"The Lion King"},
+ {"emojis":"🚢🧊💔","answer":"Titanic"},
+ {"emojis":"🌀💤🏙️","answer":"Inception"},
+ {"emojis":"🦇🃏🌃","answer":"The Dark Knight"},
+ {"emojis":"🚀🌽⏳","answer":"Interstellar"},
+ {"emojis":"🏜️🪱👁️","answer":"Dune"},
+ {"emojis":"🐟🔍🌊","answer":"Finding Nemo"},
+ {"emojis":"🧙‍♂️💍🌋","answer":"The Lord of the Rings"},
+ {"emojis":"👻🚫📞","answer":"Ghostbusters"},
+ {"emojis":"🦖🏝️🧬","answer":"Jurassic Park"}]"""
+    private fun aiHistory(id: String): String {
+        val (c, ph) = aiChars.firstOrNull { it.first.first == id } ?: aiChars[0]
+        val lines = when (id) {
+            "ac2" -> listOf("assistant" to "By order of the Peaky Blinders. What brings you to Birmingham?", "user" to "Which movie should I watch tonight?", "assistant" to "Something with ambition. Try The Godfather. Family, business, and nobody gets to say no twice.")
+            "ac3" -> listOf("assistant" to "The spice must flow. Ask me anything about Arrakis.", "user" to "What's the best sci-fi movie ever?", "assistant" to "Fear is the mind-killer, but I'd still say Interstellar. Time, love, and the stars.")
+            "ac4" -> listOf("assistant" to "Dreams feel real while we're in them.", "user" to "Is the top still spinning?", "assistant" to "I didn't look. I chose to go home to my children. That was the point.")
+            else -> listOf("assistant" to "Genius, billionaire, playboy, philanthropist. What do you need?", "user" to "Recommend me a movie like Iron Man", "assistant" to "Easy. Watch The Dark Knight. Different suit, same idea: a hero who builds his own rules.", "user" to "And something more fun?", "assistant" to "Guardians of the Galaxy. Great music, a talking raccoon, and almost as charming as me.")
+        }
+        val msgs = lines.mapIndexed { i, (r, t) -> """{"_id":"msg$i","role":"$r","content":"$t","createdAt":"2026-12-09T18:0$i:00Z"}""" }.joinToString(",")
+        return """{"chatId":"ch-$id","character":${aiChar(c.first, c.second, c.third, ph)},"messages":[$msgs]}"""
+    }
+
     private fun json(text: String, scope: MockRequestHandleScope) =
         scope.respond(text, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
 
@@ -359,7 +383,21 @@ object DemoBackend {
             path.contains("/actor/search/") -> actorDetails(actors.firstOrNull { java.net.URLDecoder.decode(path.substringAfterLast("/"), "UTF-8").contains(it.name.substringBefore(" "), true) } ?: actors[0])
             path.contains("/recommendations/actor/") -> actorDetails(actors.firstOrNull { it.id.toString() == path.substringAfterLast("/") } ?: actors[0])
             path.contains("/movies/by-actor") -> listOf("m1", "m2", "m3", "m5").map(::byId)
-            path.contains("/movies/by-country") -> listOf("m4", "m7", "m10", "m6", "m9").map(::byId)
+            path.contains("/movies/by-country") -> {
+                val c = request.url.parameters["country"].orEmpty().lowercase()
+                val top = when {
+                    "united states" in c || c == "usa" || c == "us" -> listOf("m1", "m2", "m3", "m11", "m6")
+                    "korea" in c -> listOf("m4", "m8", "m12")
+                    "japan" in c -> listOf("m7", "m9", "m6")
+                    "mexico" in c -> listOf("m9", "m6", "m7")
+                    "canada" in c -> listOf("m5", "m2", "m1")
+                    "kingdom" in c || "england" in c -> listOf("m3", "m1", "m2")
+                    "france" in c -> listOf("m6", "m1", "m10")
+                    else -> emptyList()
+                }
+                val rest = movies.map { it.id }.sortedBy { (it + c).hashCode() }
+                (top + rest).distinct().take(5).map(::byId)
+            }
             path.contains("/movies/upcoming") -> listOf("m5", "m11", "m2", "m6").map(::byId)
             path.endsWith("/watchlist") && get -> watchlists
             path.contains("/watchlist/add") || path.contains("/watchlist/remove") -> watchlists[0]
@@ -381,6 +419,10 @@ object DemoBackend {
             path.endsWith("/roulette/cooldown-info") -> CooldownInfo(false, 0, 0, 0, 0, null)
             path.contains("/roulette/recommendations") -> listOf("m2", "m5", "m1", "m4", "m6").map(::byId)
             path.contains("/roulette/reset") -> mapOf("success" to true)
+            path.contains("/emoji-game/generate") -> return json(emojiJson, scope)
+            path.contains("/emoji-game/validate") -> return json("""{"correct":true,"similarity":0.97}""", scope)
+            path.contains("/characters/") && path.endsWith("/chat") -> return json(aiHistory(path.substringAfter("/characters/").substringBefore("/")), scope)
+            path.contains("/vision/gemini/detect-film-subjects") -> return json("""{"decision":"film","subjects":[{"label":"Leonardo DiCaprio","type":"actor","confidence":0.96,"bounding_box":[0.19,0.04,0.48,0.45]}],"confidence":0.96,"timestamp":"2026-12-09T20:00:00Z"}""", scope)
             path.endsWith("/posts") || path.contains("/posts?") -> return json(postsJson, scope)
             path.contains("/memes/community") || path.contains("/memes/my") -> return json(memesJson, scope)
             path.endsWith("/characters/chats") -> return json(aiChatsJson, scope)

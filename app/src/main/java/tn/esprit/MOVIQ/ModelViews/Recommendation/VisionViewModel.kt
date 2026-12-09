@@ -400,10 +400,10 @@ class VisionViewModel : ViewModel() {
     // MARK: - Get Confidence Label
     fun getConfidenceLabel(): String {
         return when {
-            _confidence.value > 80 -> "Très confiant"
-            _confidence.value > 60 -> "Assez confiant"
-            _confidence.value > 40 -> "Modérément confiant"
-            else -> "Faible confiance"
+            _confidence.value > 80 -> "Very confident"
+            _confidence.value > 60 -> "Fairly confident"
+            _confidence.value > 40 -> "Moderately confident"
+            else -> "Low confidence"
         }
     }
 
@@ -527,18 +527,18 @@ class VisionViewModel : ViewModel() {
         return when (analysisType) {
             "actor" -> {
                 if (detectedElements.isNotEmpty()) {
-                    val actorName = detectedElements.firstOrNull()?.replace("acteur: ", "")?.replace("actor: ", "")?.trim() ?: "Acteur"
-                    "🎭 $actorName détecté avec ${confidence}% de confiance"
+                    val actorName = detectedElements.firstOrNull()?.replace("acteur: ", "")?.replace("actor: ", "")?.replace(" (actor)", "")?.trim() ?: "Actor"
+                    "🎭 $actorName identified with ${confidence}% confidence"
                 } else {
-                    "Aucun acteur détecté dans l'image"
+                    "No actor detected in the image"
                 }
             }
             "movie" -> {
                 if (detectedElements.isNotEmpty()) {
                     val movieTitle = detectedElements.firstOrNull() ?: "Film"
-                    "🎬 $movieTitle détecté avec ${confidence}% de confiance"
+                    "🎬 $movieTitle identified with ${confidence}% confidence"
                 } else {
-                    "Aucun poster de film détecté dans l'image"
+                    "No movie poster detected in the image"
                 }
             }
             else -> {

@@ -1699,8 +1699,8 @@ fun generateHookPhrase(
     
     movie.genres.forEach { genre ->
         when (genre.lowercase()) {
-            "thriller" -> phrases.add("Un thriller qui devrait vous tenir en haleine.")
-            "romance" -> phrases.add("Une histoire d’amour qui pourrait vous toucher.")
+            "thriller" -> phrases.add("A thriller that will keep you on the edge of your seat.")
+            "romance" -> phrases.add("A love story that might move you.")
             "comedy" -> phrases.add("A comedy picked to make you smile.")
             "action" -> phrases.add("Non-stop action from start to finish.")
             "horror" -> phrases.add("Get ready for some thrills.")
@@ -1710,7 +1710,7 @@ fun generateHookPhrase(
     }
 
     when {
-        movie.rating >= 8.5 -> phrases.add("Un film mis en avant comme un incontournable par MOVIQ.")
+        movie.rating >= 8.5 -> phrases.add("A must-see, highlighted by MOVIQ.")
         movie.rating >= 7.5 -> phrases.add("A highly rated movie worth your attention.")
         movie.rating >= 6.5 -> phrases.add("An interesting discovery picked for you.")
     }
