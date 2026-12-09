@@ -1,5 +1,11 @@
 package tn.esprit.MOVIQ.Views
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -44,7 +50,11 @@ fun HomeScreen(
     // Navigation host for recommendation screens
     NavHost(
         navController = recommendationNavController,
-        startDestination = "recommendation_home"
+        startDestination = "recommendation_home",
+        enterTransition = { fadeIn(tween(320)) + slideInHorizontally(tween(320)) { it / 6 } },
+        exitTransition = { fadeOut(tween(220)) },
+        popEnterTransition = { fadeIn(tween(320)) },
+        popExitTransition = { fadeOut(tween(220)) + slideOutHorizontally(tween(320)) { it / 6 } }
     ) {
         composable("recommendation_home") {
             RecommendationHomeScreen(

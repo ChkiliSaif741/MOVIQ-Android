@@ -72,11 +72,11 @@ fun SuggestionScreen(
     }
     
     // Collect similar movies from StateFlow
-    val similarMovies by if (recommendations.isNotEmpty()) {
-        viewModel.getSimilarMovies(recommendations[0].id, 3).collectAsState()
-    } else {
-        remember { mutableStateOf<List<Movie>>(emptyList()) }
-    }
+    val suggestedId = recommendations.firstOrNull()?.id
+    val similarMovies by remember(suggestedId) {
+        if (suggestedId != null) viewModel.getSimilarMovies(suggestedId, 3)
+        else kotlinx.coroutines.flow.MutableStateFlow(emptyList<Movie>())
+    }.collectAsState()
     
     Box(
         modifier = Modifier.fillMaxSize()

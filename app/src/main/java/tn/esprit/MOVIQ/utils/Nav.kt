@@ -29,13 +29,18 @@ import tn.esprit.MOVIQ.R
 // MARK: - Model
 class MyNavItem(val icon: ImageVector, val title: String, val route: String)
 
-val bottomNavigationItems = listOf(
+private val allNavigationItems = listOf(
     MyNavItem(Icons.Outlined.Home, "Home", "home"),
     MyNavItem(Icons.Outlined.Search, "Discover", "Discover"),
     MyNavItem(Icons.Outlined.People, "Community", "Community"),
     MyNavItem(Icons.Outlined.Games, "Games", "Games"),
     MyNavItem(Icons.Outlined.AccountCircle, "Profile", "profile")
 )
+
+// En mode démo, seuls les onglets terminés sont affichés
+val bottomNavigationItems = if (DemoBackend.ENABLED)
+    allNavigationItems.filter { it.route == "home" || it.route == "profile" }
+else allNavigationItems
 
 // MARK: - Custom Bottom Navigation Bar
 @Composable
@@ -48,11 +53,12 @@ fun CustomBottomNavigationBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 8.dp)
-            .shadow(8.dp, RoundedCornerShape(24.dp))
-            .navigationBarsPadding(),
-        color = Color.Black.copy(alpha = 0.35f),
-        shape = RoundedCornerShape(24.dp)
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        // Fond plus opaque et sans ombre : une ombre sous une surface translucide laissait voir un rectangle
+        color = Color(0xFF1B1035).copy(alpha = 0.72f),
+        shape = RoundedCornerShape(24.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
     ) {
         Row(
             modifier = Modifier

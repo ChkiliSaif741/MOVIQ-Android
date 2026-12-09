@@ -62,7 +62,8 @@ dependencies {
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.cio)
     implementation(libs.ktor.client.content.negotiation)
-    implementation("io.ktor:ktor-client-auth:2.3.7")
+    implementation("io.ktor:ktor-client-auth:3.3.1")
+    implementation("io.ktor:ktor-client-mock:3.3.1") // mode démo (DemoBackend)
     implementation(libs.ktor.serialization.gson)
 
     // Security

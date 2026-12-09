@@ -23,7 +23,7 @@ object KtorConfig {
         tokenManager = TokenManager(context)
     }
 
-    val client = HttpClient(CIO) {
+    val client = HttpClient(DemoBackend.engine()) {
         install(ContentNegotiation) {
             gson()
         }

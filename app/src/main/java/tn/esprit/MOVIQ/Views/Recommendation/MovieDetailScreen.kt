@@ -32,8 +32,8 @@ fun MovieDetailScreen(
     viewModel: RecommendationViewModel
 ) {
     var selectedTab by remember { mutableStateOf("synopsis") }
-    val movieDetails by viewModel.getMovieDetails(movieId).collectAsState()
-    val similarMovies by viewModel.getSimilarMovies(movieId).collectAsState()
+    val movieDetails by remember(movieId) { viewModel.getMovieDetails(movieId) }.collectAsState()
+    val similarMovies by remember(movieId) { viewModel.getSimilarMovies(movieId) }.collectAsState()
     
     Box(
         modifier = Modifier

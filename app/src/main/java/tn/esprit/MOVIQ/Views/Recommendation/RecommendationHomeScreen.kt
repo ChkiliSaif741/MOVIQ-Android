@@ -76,9 +76,9 @@ fun RecommendationHomeScreen(
         // Content
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(bottom = 80.dp),
+                modifier = Modifier.fillMaxSize(),
+                // Marge en bas dans le contenu (et non sur la liste) : les cartes défilent jusqu'à la barre sans être coupées
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 130.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
                 // Header

@@ -123,7 +123,8 @@ class MainActivity : ComponentActivity() {
                     NavHost(
                         navController = navController,
                         startDestination = "splash",
-                        modifier = Modifier.padding(innerPadding)
+                        // Seul le haut est réservé : le contenu passe sous la barre de navigation flottante
+                        modifier = Modifier.padding(top = innerPadding.calculateTopPadding())
                     ) {
                         composable("splash") {
                             showBottomBar = false

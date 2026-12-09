@@ -22,7 +22,7 @@ fun AnimatedBackground() {
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3000, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 6000, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "gradient_shift"
@@ -32,15 +32,17 @@ fun AnimatedBackground() {
         val width = constraints.maxWidth.toFloat()
         val height = constraints.maxHeight.toFloat()
         val diagonal = min(width, height) * 0.8f
+        // Écart minimal entre les deux points : évite une arête nette quand l'animation passe par 0
+        val progress = 0.45f + 0.55f * animateProgress
 
         // 🌈 Direction : haut-gauche → bas-droite (identique iOS ajusté)
         val startOffset = Offset(
-            x = width / 2f - diagonal * animateProgress,
-            y = height / 2f - diagonal * animateProgress
+            x = width / 2f - diagonal * progress,
+            y = height / 2f - diagonal * progress
         )
         val endOffset = Offset(
-            x = width / 2f + diagonal * animateProgress,
-            y = height / 2f + diagonal * animateProgress
+            x = width / 2f + diagonal * progress,
+            y = height / 2f + diagonal * progress
         )
 
         androidx.compose.foundation.layout.Box(
@@ -51,6 +53,7 @@ fun AnimatedBackground() {
                         // 🎨 Couleurs identiques à SwiftUI
                         colors = listOf(
                             Color(0xFFA46AF5), // primaryPurple.opacity(0.85)
+                            Color(0xFF3A1D6E),
                             Color.Black
                         ),
                         start = startOffset,

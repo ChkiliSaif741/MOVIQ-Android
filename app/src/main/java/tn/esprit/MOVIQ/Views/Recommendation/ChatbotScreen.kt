@@ -23,6 +23,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import tn.esprit.MOVIQ.Models.ChatMessage
+import tn.esprit.MOVIQ.utils.DemoBackend
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import tn.esprit.MOVIQ.ModelViews.Recommendation.RecommendationViewModel
 
 @Composable
@@ -31,8 +34,19 @@ fun ChatbotScreen(
     viewModel: RecommendationViewModel
 ) {
     var messageText by remember { mutableStateOf("") }
-    var messages by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
+    var messages by remember {
+        mutableStateOf(
+            listOf(
+                ChatMessage(
+                    content = "Bonjour ! Je suis l'assistant MOVIQ. Dis-moi ton humeur, le temps dont tu disposes ou un genre, et je te propose des films.",
+                    isFromUser = false,
+                    timestamp = System.currentTimeMillis()
+                )
+            )
+        )
+    }
     val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
@@ -82,14 +96,18 @@ fun ChatbotScreen(
                             isFromUser = true,
                             timestamp = System.currentTimeMillis()
                         )
+                        val question = messageText
                         messageText = ""
-                        
-                        // Simulate bot response
-                        messages = messages + ChatMessage(
-                            content = "Merci pour votre message! Je suis en train de traiter votre demande...",
-                            isFromUser = false,
-                            timestamp = System.currentTimeMillis()
-                        )
+                        scope.launch {
+                            val typing = ChatMessage(content = "…", isFromUser = false, timestamp = System.currentTimeMillis())
+                            messages = messages + typing
+                            delay(1100)
+                            messages = messages - typing + ChatMessage(
+                                content = DemoBackend.chatReply(question),
+                                isFromUser = false,
+                                timestamp = System.currentTimeMillis()
+                            )
+                        }
                     }
                 }
             )
@@ -178,6 +196,7 @@ private fun ChatInput(
 ) {
     Row(
         modifier = Modifier
+            .navigationBarsPadding()
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
