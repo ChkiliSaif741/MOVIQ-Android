@@ -12,12 +12,12 @@ Click a preview to watch the full video in your browser.
     <th>Vertical 9:16 (3 min 40)</th>
   </tr>
   <tr>
-    <td><a href="https://cdn.jsdelivr.net/gh/ChkiliSaif741/MOVIQ-Android@main/docs/demo/MOVIQ_Demo_Horizontal.mp4"><img src="docs/demo/preview_horizontal.gif" width="520" alt="MOVIQ horizontal demo"></a></td>
-    <td><a href="https://cdn.jsdelivr.net/gh/ChkiliSaif741/MOVIQ-Android@main/docs/demo/MOVIQ_Demo_Vertical.mp4"><img src="docs/demo/preview_vertical.gif" width="220" alt="MOVIQ vertical demo"></a></td>
+    <td><a href="https://cdn.jsdelivr.net/gh/ChkiliSaif741/MOVIQ-Android@2154d0fe026d68f6073d9de9dbf4689204d54dd3/docs/demo/MOVIQ_Demo_Horizontal.mp4"><img src="docs/demo/preview_horizontal.gif" width="520" alt="MOVIQ horizontal demo"></a></td>
+    <td><a href="https://cdn.jsdelivr.net/gh/ChkiliSaif741/MOVIQ-Android@2154d0fe026d68f6073d9de9dbf4689204d54dd3/docs/demo/MOVIQ_Demo_Vertical.mp4"><img src="docs/demo/preview_vertical.gif" width="220" alt="MOVIQ vertical demo"></a></td>
   </tr>
 </table>
 
-▶️ Watch: [Horizontal video](https://cdn.jsdelivr.net/gh/ChkiliSaif741/MOVIQ-Android@main/docs/demo/MOVIQ_Demo_Horizontal.mp4) · [Vertical video](https://cdn.jsdelivr.net/gh/ChkiliSaif741/MOVIQ-Android@main/docs/demo/MOVIQ_Demo_Vertical.mp4)
+▶️ Watch: [Horizontal video](https://cdn.jsdelivr.net/gh/ChkiliSaif741/MOVIQ-Android@2154d0fe026d68f6073d9de9dbf4689204d54dd3/docs/demo/MOVIQ_Demo_Horizontal.mp4) · [Vertical video](https://cdn.jsdelivr.net/gh/ChkiliSaif741/MOVIQ-Android@2154d0fe026d68f6073d9de9dbf4689204d54dd3/docs/demo/MOVIQ_Demo_Vertical.mp4)
 
 ## ✨ Features
 
