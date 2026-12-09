@@ -8,8 +8,8 @@ Click a preview to watch the full video in your browser.
 
 <table>
   <tr>
-    <th>Horizontal 16:9 (3 min)</th>
-    <th>Vertical 9:16 (3 min)</th>
+    <th>Horizontal 16:9 (3 min 40)</th>
+    <th>Vertical 9:16 (3 min 40)</th>
   </tr>
   <tr>
     <td><a href="https://cdn.jsdelivr.net/gh/ChkiliSaif741/MOVIQ-Android@main/docs/demo/MOVIQ_Demo_Horizontal.mp4"><img src="docs/demo/preview_horizontal.gif" width="520" alt="MOVIQ horizontal demo"></a></td>
@@ -23,17 +23,31 @@ Click a preview to watch the full video in your browser.
 
 | Feature | What it does |
 | --- | --- |
+| AI Vision | Upload a photo: face detection, actor recognition, his movies |
 | AI Movie Roulette | Swipe movies right or left, the AI learns your taste |
 | Ciné-Talk | Chat with the characters of a movie |
-| Movie Globe | 3D globe, tap a country to see its movies |
+| World Tour | 3D globe, automatic tour of top movies country by country |
+| AI Characters | Real-time chat with characters (Socket.IO) |
+| Emoji Movie game | Guess the movie from emojis against the clock |
 | Mood-based suggestion | Mood + free time → the perfect film |
-| Community hub | Feed, AI memes, AI characters, cinema news |
+| Community hub | Feed, AI memes, cinema news |
 | Personalized home | Picks for you, stats, trending movies, daily trailers |
-| Movie details | Trailer, cast, where to watch |
+| Details & Cinematic Universe | Trailer, cast, where to watch, graph of related movies |
 | Smart search | Instant suggestions and advanced filters |
 | Playlists, actors & events | Playlists, followed actors and rumors, award events |
 | Stats & profile | Movie DNA, favorite genres, profile |
-| Movie games | Emoji Movie, multiplayer, visual quiz |
+
+## 🏗 Architecture
+
+```
+UI       Jetpack Compose · Material 3 · Navigation · Coil
+  ↓
+State    ViewModels · StateFlow · Coroutines (MVVM)
+  ↓
+Data     Ktor Client · REST · Bearer auth + token refresh · Socket.IO
+  ↓
+Backend  NestJS API · AI services (vision, chat, recommendations)
+```
 
 ## 🛠 Tech stack
 
