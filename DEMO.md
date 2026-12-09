@@ -4,7 +4,7 @@ Native Android movie recommendation app built with **Kotlin** and **Jetpack Comp
 
 ![Demo preview](docs/demo/preview.gif)
 
-▶️ **Full demo, horizontal 16:9 (2 min 20):** [docs/demo/MOVIQ_Demo_Horizontal.mp4](docs/demo/MOVIQ_Demo_Horizontal.mp4)
+▶️ **Full demo, horizontal 16:9 (3 min):** [docs/demo/MOVIQ_Demo_Horizontal.mp4](docs/demo/MOVIQ_Demo_Horizontal.mp4)
 📱 **Full demo, vertical 9:16:** [docs/demo/MOVIQ_Demo_Vertical.mp4](docs/demo/MOVIQ_Demo_Vertical.mp4)
 
 ## Features shown
@@ -20,7 +20,8 @@ Native Android movie recommendation app built with **Kotlin** and **Jetpack Comp
 | 07 | Movie details | Trailer, cast, where to watch |
 | 08 | Smart search | Instant suggestions and advanced filters |
 | 09 | Playlists, actors & events | Playlists, followed actors and rumors, award events |
-| 10 | Stats, community & profile | Movie DNA, community hub, profile |
+| 10 | Community hub | Feed, AI memes, AI characters, news |
+| 11 | Stats & profile | Movie DNA, profile |
 | 11 | Movie games | Emoji Movie, multiplayer, visual quiz |
 
 ## Tech stack

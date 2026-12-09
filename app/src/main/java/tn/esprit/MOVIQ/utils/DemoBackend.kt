@@ -216,6 +216,51 @@ object DemoBackend {
     private val rouletteOrder = listOf("m5", "m4", "m2", "m6", "m3", "m9", "m12", "m7", "m1", "m10", "m8", "m11")
     private fun nextRoulette() = RouletteMovieResponse(byId(rouletteOrder[rouletteIndex++ % rouletteOrder.size]), true, 20, null)
 
+
+    // ---------- Community (demo) ----------
+    private fun u(id: String, name: String) = """{"_id":"$id","email":"$name@moviq.app","username":"$name"}"""
+    private fun post(id: String, user: String, mid: String, text: String, mood: String, likes: Int, comments: Int, ago: String): String {
+        val m = byId(mid)
+        return """{"_id":"$id","user":$user,"tmdb_movie_id":${100 + id.length},"movie_data":{"title":"${m.title}","poster":"${m.posterUrl}","genres":["${m.genre.firstOrNull() ?: "Drama"}"],"releaseDate":"${m.releaseDate}","rating":${m.rating}},"content":"$text","mood":"$mood","tags":["${m.title.replace(" ", "")}","MovieNight"],"likes_count":$likes,"comments_count":$comments,"createdAt":"$ago","updatedAt":"$ago","isLikedByCurrentUser":${likes % 2 == 0}}"""
+    }
+    private val postsJson by lazy { """{"data":[""" + listOf(
+        post("p1", u("u2", "sarah.films"), "m1", "Rewatched Inception tonight. The hallway fight still has no business being this good.", "excited", 248, 32, "2026-12-09T19:40:00Z"),
+        post("p2", u("u3", "cinephile_amine"), "m3", "Dune is pure visual poetry. Hans Zimmer deserved every award.", "happy", 187, 21, "2026-12-09T17:10:00Z"),
+        post("p3", u("u4", "nour.watches"), "m5", "Parasite's third act had me holding my breath for 20 minutes straight.", "thriller", 312, 44, "2026-12-09T14:05:00Z"),
+        post("p4", u("u5", "yassine_dev"), "m7", "Interstellar soundtrack + rain outside = the perfect Sunday.", "sad", 156, 18, "2026-12-08T21:30:00Z")
+    ).joinToString(",") + """],"hasMore":false,"total":4,"page":1,"limit":10,"totalPages":1}""" }
+    private fun meme(id: String, mid: String, top: String, bottom: String, likes: Int): String {
+        val m = byId(mid)
+        return """{"_id":"$id","userId":"u2","tmdbId":${100 + likes},"tmdbType":"movie","title":"${m.title}","posterPath":"${m.posterUrl}","templateId":"t1","templateName":"Classic","captions":{"top":"$top","bottom":"$bottom"},"memeUrl":"${m.backdropUrl}","creationMethod":"ai","isPublic":true,"likes":$likes,"shares":${likes / 4},"createdAt":"2026-12-09T10:00:00Z"}"""
+    }
+    private val memesJson by lazy { """{"memes":[""" + listOf(
+        meme("me1", "m1", "When the movie ends", "But you're still not sure if it's a dream", 421),
+        meme("me2", "m3", "Me after one episode", "The spice must flow", 318),
+        meme("me3", "m7", "One hour on that planet", "Seven years on my watchlist", 502),
+        meme("me4", "m5", "Rich family's basement", "Plot twist incoming", 276)
+    ).joinToString(",") + """],"total":4,"page":1,"limit":20,"hasMore":false}""" }
+    private fun aiChar(id: String, name: String, media: String, photo: String) =
+        """{"_id":"$id","name":"$name","source_media":"$media","tmdb_id":null,"avatar_url":"https://image.tmdb.org/t/p/w185$photo","avatar_source_url":null,"tvdb_character_id":null,"media_type":"movie"}"""
+    private val aiChars by lazy { listOf(
+        Triple("ac1", "Tony Stark", "Iron Man") to "/5qHNjhtjMD4YWH3UP0rm4tKwxCL.jpg",
+        Triple("ac2", "Thomas Shelby", "Peaky Blinders") to "/llkbyWKwpfowZ6C8peBjIV9jj99.jpg",
+        Triple("ac3", "Paul Atreides", "Dune") to "/BE2sdjpgsa2rNTFa66f7upkaOP.jpg",
+        Triple("ac4", "Dom Cobb", "Inception") to "/wo2hJpn04vbtmh0B9utCFdsQhxM.jpg"
+    ) }
+    private val aiLast = listOf("Genius, billionaire, playboy, philanthropist. What do you need?", "By order of the Peaky Blinders.", "The spice must flow.", "Dreams feel real while we're in them.")
+    private val aiChatsJson by lazy { "[" + aiChars.mapIndexed { i, (c, ph) ->
+        """{"chatId":"ch${i + 1}","character":${aiChar(c.first, c.second, c.third, ph)},"lastMessage":"${aiLast[i]}","lastMessageRole":"assistant","lastMessageAt":"2026-12-09T1${8 - i}:00:00Z"}"""
+    }.joinToString(",") + "]" }
+    private val articlesJson = """[
+ {"_id":"a1","title":"Christopher Nolan's The Odyssey: first footage revealed","link":"https://example.com/1","image":"$TMDB/xlaY2zyzMfkhk0HSC5VUwzoZPU1.jpg"},
+ {"_id":"a2","title":"Dune: Part Three officially starts filming","link":"https://example.com/2","image":"$TMDB/d5NXSklXo0qyIYkgV94XAgMIckC.jpg"},
+ {"_id":"a3","title":"The 10 most anticipated movies of 2027","link":"https://example.com/3","image":"$TMDB/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg"},
+ {"_id":"a4","title":"Interstellar returns to IMAX for its anniversary","link":"https://example.com/4","image":"$TMDB/rAiYTfKGqDCRIIqo664sY9XZIvQ.jpg"}]"""
+    private val ytJson = """[
+ {"videoId":"YoHD9XEInc0","url":"https://youtu.be/YoHD9XEInc0","title":"Inception — Full Review: A Masterpiece of Modern Cinema","channel_name":"CineCritic","description":"Why Inception still holds up."},
+ {"videoId":"zSWdZVtXT7E","url":"https://youtu.be/zSWdZVtXT7E","title":"Interstellar Explained in 10 Minutes","channel_name":"Movie Lab","description":"Time, gravity and love."},
+ {"videoId":"n9xhJrPXop4","url":"https://youtu.be/n9xhJrPXop4","title":"Dune: Visual Breakdown","channel_name":"Frame by Frame","description":"Villeneuve's cinematography."}]"""
+
     private fun json(text: String, scope: MockRequestHandleScope) =
         scope.respond(text, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
 
@@ -336,6 +381,12 @@ object DemoBackend {
             path.endsWith("/roulette/cooldown-info") -> CooldownInfo(false, 0, 0, 0, 0, null)
             path.contains("/roulette/recommendations") -> listOf("m2", "m5", "m1", "m4", "m6").map(::byId)
             path.contains("/roulette/reset") -> mapOf("success" to true)
+            path.endsWith("/posts") || path.contains("/posts?") -> return json(postsJson, scope)
+            path.contains("/memes/community") || path.contains("/memes/my") -> return json(memesJson, scope)
+            path.endsWith("/characters/chats") -> return json(aiChatsJson, scope)
+            path == "/community-scraping/articles" -> return json(articlesJson, scope)
+            path.contains("/youtube/") -> return json(ytJson, scope)
+            path.contains("/whatif/stories") -> return json("[]", scope)
             path == "/api/events" || path.startsWith("/api/events/status") -> return json(eventsJson, scope)
             path.contains("/movies/trending") -> listOf("m5", "m3", "m11", "m4", "m12").map(::byId)
             path.contains("/similar/") -> byId(path.substringAfterLast("/")).let { ref ->
